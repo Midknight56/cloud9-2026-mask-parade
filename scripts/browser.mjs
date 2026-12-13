@@ -133,7 +133,23 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
       }
     }
     for (let i = 1; i <= choices; i++) await choose(i);
-    if (screenshots && act === 5) await capture(page, '04-answer-six-mobile');
+    if (screenshots && act === 5) {
+      await capture(page, '04-answer-six-mobile');
+      for (const [width, height] of [[844, 390], [640, 360], [1280, 600]]) {
+        await page.setViewportSize({ width, height });
+        const layout = await page.evaluate(() => {
+          const inside = node => {
+            const box = node.getBoundingClientRect();
+            return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth;
+          };
+          return { masks: [...document.querySelectorAll('[data-choose]')].filter(inside).length,
+            confirm: inside(document.getElementById('confirm')), timer: inside(document.getElementById('timer')) };
+        });
+        assert.deepEqual(layout, { masks: 6, confirm: true, timer: true }, width + '×' + height);
+        await capture(page, '16-answer-' + width + 'x' + height);
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
     if (act !== 3) {
       if (input === 'keyboard' && screenshots && act === 5) await page.keyboard.down('Enter');
       else if (input === 'keyboard') await page.keyboard.press('Enter');
@@ -154,7 +170,20 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
   await expect(page.locator('#results-panel')).toBeVisible();
   const points = Number((await page.locator('#result-points').innerText()).replace(/[^0-9]/g, ''));
   assert.ok(points >= expected[1] && points <= expected[0], `Score ${points} outside expected bounds`);
-  if (screenshots) await capture(page, '06-playbill');
+  if (screenshots) {
+    await capture(page, '06-playbill');
+    await page.setViewportSize({ width: 640, height: 360 });
+    const ticket = await page.evaluate(() => {
+      const elements = ['result-title', 'result-points', 'result-rank', 'again'].map(id => {
+        const { top, bottom } = document.getElementById(id).getBoundingClientRect();
+        return top >= 0 && bottom <= innerHeight;
+      });
+      return { elements, stage: getComputedStyle(document.querySelector('.stage-side')).display };
+    });
+    assert.deepEqual(ticket, { elements: [true, true, true, true], stage: 'none' });
+    await capture(page, '17-playbill-640x360');
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   return points;
 }
 async function inspectPixels(page) {
@@ -332,6 +361,19 @@ async function probeInputDeadline(page) {
     return { loggedPickMs: pick.ms, replayMove: move, replayPoints: replay.summary().points };
   });
   assert.deepEqual(saved, { loggedPickMs: 9999, replayMove: 'picked', replayPoints: 100 });
+  await page.locator('#again').click({ force: true });
+  await page.evaluate(async () => {
+    const { BoothStore, LEASE_MS } = await import('/booth/store.js');
+    const probe = await BoothStore.open();
+    try {
+      if (!await probe.claim('replacement-active-seat', Date.now() + LEASE_MS + 500)) {
+        throw new Error('Could not simulate a replacement tab taking the play seat');
+      }
+    } finally { probe.close(); }
+  });
+  await go(page, 1550);
+  await expect(page.locator('#spectator-panel')).toBeVisible();
+  await expect(page.locator('#announcer')).toContainText('The play seat moved to another tab');
   return { focus, samples, points: 100, saved };
 }
 
@@ -508,9 +550,16 @@ try {
   await expect(page.getByRole('dialog')).toContainText('unranked');
   await page.getByRole('button', { name: 'Resume as practice', exact: true }).click({ force: true });
   await expect(page.locator('#play-mode')).toHaveText('Unranked practice');
+  await page.keyboard.press('1');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#selection-count')).toHaveText('Answer sealed');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Resume as practice', exact: true }).click({ force: true });
+  await expect(page.locator('#announcer')).toHaveText('Answer sealed. Wait for the bell.');
   await page.keyboard.press('Escape');
   await go(page, 10033);
   await expect(page.locator('#start')).toBeEnabled();
+  await expect(page.locator('#announcer')).toHaveText('');
 
   await page.locator('#start').click({ force: true });
   const first = await controlledShow(page, 'keyboard', [1000, 0], true);
@@ -601,12 +650,15 @@ try {
 
   const faults = await context.newPage();
   monitor(faults, issues);
+  await faults.emulateMedia({ contrast: 'more' });
   await faults.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked by operator', 'SecurityError'); } });
     Object.defineProperty(window, 'indexedDB', { get() { throw new DOMException('Blocked by operator', 'SecurityError'); } });
     Object.defineProperty(window, 'BroadcastChannel', { value: class { constructor() { throw new Error('Channel unavailable'); } } });
   });
   await faults.goto(url);
   await expect(faults.locator('#load-state')).toContainText('Local scores are unavailable');
+  await expect(faults.locator('html')).toHaveClass(/high-contrast/);
   await faults.locator('#practice').click();
   await expect(faults.locator('#play-mode')).toHaveText('Unranked practice');
   await expect(faults.locator('#phase-title')).toHaveText('Places, please');
@@ -682,7 +734,8 @@ try {
     manifestSha256: createHash('sha256').update(manifest).digest('hex'), measuredMarquee, measuredDeadline,
     regressionChecks: ['held Enter across reset', 'fresh key after reset', 'mouse double click', 'rapid touch undo', 'saved score with rank read failure',
       'stale clear confirmation', 'clear across midnight', 'input straddling the reveal', 'stored staff replay', 'gamepad focus after mouse start',
-      'full marquee before and during a cue', 'marquee after failed read and recovery'],
+      'full marquee before and during a cue', 'marquee after failed read and recovery', 'short-screen answer and playbill',
+      'sealed pause announcements', 'active seat transfer announcement', 'system contrast with storage denied'],
     browser: browser.version(), first, second, touch, simulatedGamepad: controller, sealed: 2, maskedPixelComparisons: pixelChecks, viewport: '1280×720, 1920×1080 and 390×844', externalRequests: outbound.length, issues });
   await context.close();
   console.log(JSON.stringify(reports, null, 2));

@@ -35,6 +35,9 @@ The follow-up review then reproduced production defects. The 0.1.1 regression su
 | A full marquee clipped scores at 720p and moved the rows when the cue arrived. | All ten rows and the footer fit at 1280×600, 1280×720 and 1920×1080. At 720p the last row stayed at y=577.47 both before and during the cue. |
 | A standings read failure described a committed result as temporary. | After a forced rank lookup failure the score remained in the database and the playbill confirmed the local save. An unavailable marquee dropped its stale count and recovered its rows on a successful refresh. |
 | Direction-pad focus had no outline after a mouse start. | The focused mask showed a visible outline while remaining unselected. |
+| A short landscape window hid choices, the timer and the playbill. | The compact stage keeps the dancers and timer together. The playbill takes priority over the final curtain when space is limited. The isolated review exercised answer layouts at 17 sizes and scored playbills at 14 sizes. |
+| Resuming a sealed choice announced an open question. Reset retained old status text. | The live region announces the remaining choice, a ready confirmation or a sealed answer. Reset clears old messages, while a lost play seat still announces the transfer. |
+| Storage denial discarded the browser's requested contrast. | The fallback derives contrast and motion from the browser's media preferences. |
 
 The follow-up staff audit found that rounding could log a valid pick at 9,999.9 ms as 10,000 ms, when the replay already considered answers closed. The live score was already correct. The fix floors stored milliseconds, keeping the audit event in the same phase. The focused test reproduces this issue before the fix and verifies picks, undo, confirm and ordering among inputs sharing a stored millisecond. It also verifies that a fresh pick at the exact 10,000 ms cutoff is excluded.
 

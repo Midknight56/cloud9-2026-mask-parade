@@ -71,6 +71,7 @@ export class Screens {
     byId<HTMLButtonElement>('practice').disabled = !available;
     byId('load-state').textContent = seat === 'storage' ? 'Local scores are unavailable. You can still play.' : available ? '' : 'Preparing the theatre…';
     this.clearMarks();
+    this.announce('');
     this.mode = null;
   }
 
@@ -124,7 +125,13 @@ export class Screens {
         description.textContent = `Choose ${dance.act.lightCount} numbered mask${plural}.`;
         this.makeMarks(dance);
         this.updateChoices(show);
-        this.announce(`Choose from masks 1 through ${dance.act.count}. Choose ${dance.act.lightCount}. ${Math.round(show.timing.answer / 1000)} seconds.`);
+        if (show.locked) this.alertAnswer('Answer sealed. Wait for the bell.');
+        else if (show.chosen.size === dance.act.lightCount) this.alertAnswer('Ready to confirm.');
+        else {
+          const left = dance.act.lightCount - show.chosen.size;
+          const seconds = Math.ceil((scene.duration - scene.elapsed) / 1000);
+          this.announce(`Choose from masks 1 through ${dance.act.count}. Choose ${left}${show.chosen.size ? ' more' : ''}. ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`);
+        }
         break;
       case 'reveal': {
         const result = show.results[scene.act];

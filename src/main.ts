@@ -28,7 +28,7 @@ function readPreferences(): Preferences {
       contrast: typeof saved.contrast === 'boolean' ? saved.contrast : matchMedia('(prefers-contrast: more)').matches,
     };
   } catch {
-    return { sound: true, quiet: matchMedia('(prefers-reduced-motion: reduce)').matches, contrast: false };
+    return { sound: true, quiet: matchMedia('(prefers-reduced-motion: reduce)').matches, contrast: matchMedia('(prefers-contrast: more)').matches };
   }
 }
 
@@ -157,8 +157,8 @@ class Theatre {
       this.acquiring = false;
     }
     if (this.seat === 'spectator' && this.show && this.show.scene.phase !== 'results') {
-      this.screens.announce('The play seat moved to another tab. This performance was abandoned.');
       this.idle();
+      this.screens.announce('The play seat moved to another tab. This performance was abandoned.');
     } else if (this.seat === 'storage' && this.show?.mode === 'ranked') {
       this.show.mode = 'temporary';
       this.screens.updateMode(this.show);

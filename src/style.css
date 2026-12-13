@@ -377,3 +377,49 @@ dialog :is(p, ol):not(.eyebrow) { margin-bottom: .65rem; }
   .mark span { min-width: 1.42rem; min-height: 1.42rem; font-size: .79rem; bottom: -.31rem; }
   .mark[aria-pressed="true"] span { min-width: 1.55rem; min-height: 1.55rem; }
 }
+
+/* Keep the full stage and its countdown together on short displays. */
+@media (max-height: 719px), (min-aspect-ratio: 9/5) and (max-height: 860px) {
+  .house:has(.game:is([data-screen="show"], [data-screen="results"])) .mast { display: none; }
+  .game[data-screen="show"] { padding-top: 6px; gap: 8px; }
+  [data-screen="show"] .stage-head { min-height: 30px; padding-block: .18rem; }
+  [data-screen="show"] .stage-footer { min-height: 32px; padding-block: 1px; }
+  [data-screen="show"] .stage-footer > #play-footer { min-height: 19px; }
+  .live-panel { padding: .75rem .85rem; }
+  .live-panel h2 { margin-block: .21em; font-size: clamp(1.55rem, 3vw, 2.4rem); }
+  .live-panel .lede { font-size: 1rem; }
+  .selection { margin-top: .42rem; }
+  .selection p { margin-bottom: .3rem; }
+  .feedback { margin-block: .25rem .35rem; min-height: 0; }
+  .play-score { margin-bottom: 0; padding-block: .3rem; }
+  .play-score b { font-size: 1.5rem; }
+  @media (min-width: 568px) {
+    .game[data-screen="show"] {
+      grid-template-columns: minmax(0, 2.5fr) minmax(188px, 1fr);
+      max-width: max(520px, calc((100svh - 84px) * 7 / 3));
+      margin-inline: auto;
+    }
+  }
+}
+
+/* The playbill resets after eight seconds. Give it priority over the final bow. */
+@media (max-height: 569px), (max-width: 690px) and (max-height: 780px) {
+  .game[data-screen="results"] { grid-template-columns: 1fr; max-width: 420px; margin-inline: auto; }
+  [data-screen="results"] .stage-side { display: none; }
+  @media (min-width: 568px) {
+    .game[data-screen="results"] { max-width: 740px; }
+    [data-screen="results"] .ticket {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(5, auto);
+      grid-auto-flow: column;
+      column-gap: 1.5rem;
+      align-items: center;
+      padding: 1.25rem;
+    }
+    .ticket-tip { grid-row: span 2; }
+    .ticket-points { font-size: 3.4rem; }
+    .ticket h2 { font-size: 1.65rem; }
+    .tallies { padding-bottom: 0; }
+  }
+}
