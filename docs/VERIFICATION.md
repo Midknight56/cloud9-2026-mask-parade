@@ -12,7 +12,7 @@ December 13, 2026 · Version 0.1.1 · Local build.
 | Scoring controls | A reproducible random model averaged 348.92 points over 2,500 runs, with standard error of 2.67. A scripted perfect reference scored 1,000 in each run. These are program controls. |
 | Clock and scoring | Eleven test cases cover phase boundaries, score locking, a phase skip, partial choices, the 700-point mixed example, maximum and unattended scores, interruptions, tied ranks and the scoring controls. |
 | Tooling | WebStorm 2026.3.1 inspected the project sources using the checked-in Contest profile. The 17:07:29 recheck confirmed that the timer custom-property and caught-local-error findings were gone. It retained 120 external or dynamic CSS-selector reports, three exports used from tests, and four style suggestions. Dynamic selectors and their rendered states are checked through the Chrome suite. The inspection was on the source snapshot taken at that time. |
-| Packaged functional run | A headless Chrome 158.0.8127.108 run on the compiled release gave the same 300 points through keyboard, mouse, touch and a simulated gamepad at 1280×720, 1920×1080 and 390×844. It checked six-act transitions, practice after pause, ten-second abandonment, automatic reset, a second same-origin tab without input, stored standings, blocked storage and the clear confirmation. Two sealed performances shared a board. The run made zero external requests and reported no browser errors. |
+| Packaged functional run | On the final package, headless Chrome 158.0.8127.108 passed 16 regression checks and gave the same 300 points through keyboard, mouse, touch and a simulated gamepad at 1280×720, 1920×1080 and 390×844. It checked six-act transitions, practice after pause, ten-second abandonment, automatic reset, a second same-origin tab without input, stored standings, blocked storage and the clear confirmation. Two sealed performances shared a board. The run made zero external requests and reported no browser errors. |
 
 ## Issues the booth and raster tests caught
 
@@ -39,7 +39,7 @@ The follow-up review then reproduced production defects. The 0.1.1 regression su
 | Resuming a sealed choice announced an open question. Reset retained old status text. | The live region announces the remaining choice, a ready confirmation or a sealed answer. Reset clears old messages, while a lost play seat still announces the transfer. |
 | Storage denial discarded the browser's requested contrast. | The fallback derives contrast and motion from the browser's media preferences. |
 
-The follow-up staff audit found that rounding could log a valid pick at 9,999.9 ms as 10,000 ms, when the replay already considered answers closed. The live score was already correct. The fix floors stored milliseconds, keeping the audit event in the same phase. The focused test reproduces this issue before the fix and verifies picks, undo, confirm and ordering among inputs sharing a stored millisecond. It also verifies that a fresh pick at the exact 10,000 ms cutoff is excluded.
+The follow-up staff audit found that rounding could log a valid pick at 9,999.9 ms as 10,000 ms, when the replay already considered answers closed. The live score was already correct. The fix floors stored milliseconds, keeping the audit event in the same phase. The focused test reproduces this issue before the fix and verifies picks, undo, confirm and ordering among inputs sharing a stored millisecond. It also verifies that a fresh pick at the exact 10,000 ms cutoff is excluded. The browser saved the 9,999.9 ms case as 9,999 ms in IndexedDB and replayed its 100-point playbill.
 
 The 0.1.1 package uses its own daily ranking family. The versioned storage keys retain earlier playbills under their original version until normal expiry.
 
@@ -49,16 +49,20 @@ Chrome 158.0.8127.108 recorded two consecutive 0.1.1 performances at 1280×720 o
 
 | Turn | Time to playbill | Automatic reset after playbill | 95th percentile active frame interval | 95th percentile input-to-DOM feedback | Marquee update |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 56.020 s | 7.975 s | 8.5 ms | 1.0 ms | 14.9 ms |
-| 2 | 56.009 s | 8.001 s | 8.5 ms | 0.8 ms | 13.2 ms |
+| 1 | 56.021 s | 7.979 s | 8.5 ms | 2.3 ms | 17.7 ms |
+| 2 | 56.012 s | 8.000 s | 8.5 ms | 0.6 ms | 20.6 ms |
 
-Marquee update measures from the playbill DOM mutation to the sealed-count DOM mutation on the second page. Both results persisted with unique run keys. The Chrome DevTools Protocol reported 4,270,628 and 3,569,920 bytes of JavaScript heap in use at the two stage checkpoints. The functional receipt and both timed turns share the same compiled manifest SHA-256, `206bc3b063c9f72036bd770942cf76029053b44b970f2120b68a2b80280f9124`.
+Marquee update measures from the playbill DOM mutation to the sealed-count DOM mutation on the second page. Both results persisted with unique run keys. The Chrome DevTools Protocol reported 4,495,044 and 4,067,684 bytes of JavaScript heap in use at the two stage checkpoints. The functional receipt and both timed turns share the same compiled manifest SHA-256, `50ffeab935ccc0150929db6bf62864762ccf2f8dd4f5a044a9e063edcd3e4db3`.
 
-## 0.1.0 accelerated offline reference
+## One hundred accelerated offline performances
 
-The archived 0.1.0 package completed 100 consecutive performances in the same play window with the read-only marquee open. The browser context was offline after the two windows loaded. The virtual clock advanced in steps under the interruption threshold. Each act received a trusted keyboard press, and every playbill reset to the lobby. All 100 results had distinct keys. The run reported zero browser errors, outbound app requests, missed results, duplicate score rows or leaked choice controls.
+The final 0.1.1 package on manifest `50ffeab9` completed 100 consecutive performances with the read-only marquee open. The browser context went offline after both windows loaded. Each dance received a trusted keyboard press and each playbill returned to the lobby. All 100 results had distinct keys. The run reported zero browser errors, outbound app requests, missing score rows, duplicate score rows or leaked choice controls.
 
-The stage's document count held at 182 elements from turn 10 through turn 100. The virtual performance clock did not supply a JS heap reading. Two separate Windows process snapshots saw nine owned Chrome processes at turns 61 and 88, with 470.1 MB and 479.1 MB of total private bytes. These operating system samples measure the browser processes rather than JavaScript objects. They do not establish a long-run heap trend. The marquee was observed within 48.7 ms of the driver's playbill check on every turn; the 95th percentile was 10.5 ms. The virtual-clock run measures functional endurance. The real-time run above measures timing and frames.
+The stage held 182 document elements at every checkpoint from turn 10 to turn 100. The Chrome DevTools Protocol measured 3,640,972 bytes of JavaScript heap at turn 1 and 4,346,512 at turn 100, with checkpoints ranging from 3,186,472 to 5,763,764 bytes. The driver saw the marquee within 63.5 ms of its playbill check on all turns, with a 95th percentile of 10.8 ms. These virtual-clock checks establish functional endurance. Real-time frame and display measurements are recorded separately above.
+
+## Offline archive check
+
+A clean offline source archive reproduced the final shipping manifest. The existing ZIP has exactly its 20 listed files plus the manifest. The build guard checks the named assets and compiled TypeScript output before hashing the bundle. `node scripts/test-package.mjs` built a disposable copy, rejected a stray JavaScript file in its reused output, and reproduced the same manifest after removal. The guard and the documentation changes preserve the tested ZIP SHA-256 `db966f0c71bb43d25dbd94258c899af4bec6e90c7a7fa385fb179fbe521ca187`.
 
 ## Evidence limits
 

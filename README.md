@@ -8,7 +8,7 @@
 | Design | Follow the lantern shapes, numbered floor marks, then patterned ribbons that show where the bearers went. |
 | Potential Impact | Run a one-minute attention game at a local booth. A spare screen can show the daily board while the next guest plays. |
 | Quality of the Idea | Follow identities through motion. Coats, shadows, masks, labels and audio give the same signals for each dancer after the lanterns go out. |
-| Presentation | Play the silent rehearsal, a 56-second ranked performance and the automatically sealed playbill. |
+| Presentation | Watch the silent rehearsal, play a 56-second ranked show and check the playbill. |
 
 ## In short
 
@@ -16,7 +16,11 @@ Mask Parade is a visual tracking game for a guest at an event booth. Spot one or
 
 ## Take your seat
 
-Use a current Chrome, Edge, Firefox or Safari with Canvas 2D. In the project folder, run the build once.
+Use Node.js 22.18 or newer and a current browser with Canvas 2D. We tested in Chrome.
+
+**Offline ZIP.** Extract the whole folder. From the folder containing `serve.mjs`, run `node serve.mjs`. Leave the terminal open. With Node installed, the game needs no network or extra packages.
+
+**From source.** Install dependencies and build before going offline. Run the following commands from the project folder.
 
 ```powershell
 npm ci
@@ -24,17 +28,24 @@ npm run build
 npm run serve
 ```
 
-Open [the stage](http://127.0.0.1:4179/) and choose **Take your seat**. Watch for the first lantern and follow its bearer through the movement. When the masks are numbered, click or tap, press `1`–`6`, or use arrows and `Space`. Select the required count and use **Confirm** or `Enter`. On a standard gamepad use the D-pad, A and X. Use Menu to pause. Picks still count at the answer deadline. A correct pick earns 100 points.
+Open [the stage](http://127.0.0.1:4179/) and choose **Take your seat**. Watch for the first lantern and follow its bearer through the movement. When the masks are numbered, click or tap, press `1`–`6`, or use arrows and `Space`. Select the required count and use **Confirm** or `Enter`. On a standard gamepad move with the D-pad, choose with A and confirm with X. Use Menu to pause. Picks still count at the answer deadline. A correct pick earns 100 points.
 
 **Slow practice** gives longer cue, motion and answer windows. Settings include sound, reduced visual decoration and increased control contrast. The game requires visual tracking. No account or name is required.
 
-The offline package is the resulting `dist` folder. Transfer the entire folder and run `node serve.mjs` from within it. The bundle needs no network or package install after build. Serve it at the same loopback port on every booth day. Press `Ctrl+C` to stop. Open [the second screen](http://127.0.0.1:4179/?marquee) in the same browser profile. Put that window on the second display before the performance. The lobby also shows the top three when there is one display.
+## Running the booth
+
+For a source build, copy the entire `dist` folder to the booth PC and use the ZIP instructions above. Keep the same address, port and browser profile between visits. Press `Ctrl+C` in the terminal to stop the server.
+
+- **Second display.** Before play, choose **Second screen** or open [the read-only marquee](http://127.0.0.1:4179/?marquee) in another window of the same browser profile. Move it to the second display, then return focus to the stage. With one display, the lobby shows the top three.
+- **Interrupted turn.** Pressing `Esc` or losing focus makes the turn unranked. Choose **Resume as practice** to finish or **Return to the lobby** then **Take your seat** for a fresh ranked turn. After ten seconds unattended, the lobby returns. **Again** after practice starts practice.
+- **Play seat in use.** Return to the active stage. If that window crashed, allow seven seconds for its claim to expire, then choose **Check play seat** in the remaining stage window. Reopen a closed marquee between turns.
+- **Scores.** A temporary result has no daily place. A saved result can lack a rank if the standings were unavailable. Reopen the marquee to see the top ten. A normal handoff keeps the board. **Settings** → **Clear today's board** → **Clear today’s scores** removes today's results for this version.
 
 ## Technological Implementation
 
 - [Choreography](src/dance/paths.ts) assigns one independent carousel shift per act with uniform sampling and replacement. Each shift applies a permutation between two choreographed crossing phrases. Repeating a complete set of motion motifs changes a crossover's curvature while preserving destinations. [The geometry audit](src/dance/validate.ts) checks continuous margins by subtracting a speed bound from sampled distances.
 - [Timing and scoring](src/play/phases.ts) use half-open intervals. The phase advances before a click or key can submit. Confirm closes the choices immediately and the reveal waits for the scheduled beat. At the deadline a partial choice still earns its hits.
-- [Local booth storage](src/booth/store.ts) gives the day one board with tied ranks. A transactional lease gates the play seat. Both windows read sealed rows; polling recovers missed messages. The board keeps at most seven local days and staff verification logs are cleared at day rollover. When storage fails, the playbill shows a temporary result.
+- [Local booth storage](src/booth/store.ts) gives the day one board with tied ranks. A transactional lease gates the play seat. Both windows read saved scores. Polling recovers missed messages. Scores stay on the local day the show started and expire after seven local days. The app clears expired verification logs at day rollover or when it next opens. A show finishing the next day saves its score without a prior-day log.
 - `npm test` runs the clock, geometry, masked-frame and scoring checks. `npm run test:browser` runs the packaged site against installed Chrome in a separate headless profile. Run `node scripts/sustain.mjs 2` for two wall-clock offline turns. `node scripts/sustain.mjs 100 --accelerated` uses a virtual clock to check score and reset endurance. The report keeps the two clocks separate. Use [the verification record](docs/VERIFICATION.md) for measurements and open device checks.
 
 ## Design
@@ -53,6 +64,8 @@ Mask Parade strips away costume and label differences during the tracking interv
 
 A complete ranked run reaches its playbill at 56 seconds. Select **Again** or let the eight-second display expire to hand the booth to the next guest. The board updates after a score is sealed. [The release notes](docs/STATUS.md) and [verification record](docs/VERIFICATION.md) list the current proof and the public work still pending.
 
+The 172.40-second film demonstrates the 0.1.1 game from `a172761` (compiled manifest `50ffeab9…`). At 2:28, follow the [WebStorm inspection and render comparison](AI_SHOWCASE.md). At 2:44, the left image shows the original 0.1.0 deadline bug and the right shows the 0.1.1 correction. Measurements labeled `206bc3b0…` belong to an earlier 0.1.1 build.
+
 ## Asset and tool credits
 
-All runtime drawings and sound are original code in this repository. The app uses the browser's existing fonts and has no third-party runtime media. TypeScript and Playwright are build and test dependencies with their respective package licenses. Original source is under [the MIT license](LICENSE).
+All runtime drawings and sound are original code in this repository. The app uses the browser's existing fonts and has no third-party runtime media. TypeScript and Playwright are build and test dependencies with their respective package licenses. The [MIT license](LICENSE) covers the project source and original assets. The [rights and notices inventory](docs/RIGHTS.md) lists the assets, tools and notices.
