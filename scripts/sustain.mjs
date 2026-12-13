@@ -8,8 +8,10 @@ import { chromium, expect } from 'playwright/test';
 
 const turns = Number(process.argv[2] ?? 100);
 const accelerated = process.argv.includes('--accelerated');
+const record = process.argv.includes('--record');
+const takes = 'private/submission/takes';
 if (!Number.isSafeInteger(turns) || turns <= 0 || turns > 100) throw new Error('Provide a turn count from 1 to 100.');
-const port = 4190;
+const port = 4191;
 const url = `http://127.0.0.1:${port}/`;
 const server = spawn(process.execPath, ['dist/serve.mjs', String(port)], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
 const evidence = 'private/browser';
@@ -21,6 +23,8 @@ const report = {
   dimensions: '1280×720',
   clock: accelerated ? 'Virtual clock; functional endurance only' : 'Real time; active requestAnimationFrame sampling',
   offline: true,
+  recordingActive: record,
+  take: null,
   blockedOutboundRequests: 0,
   errors: [],
   completed: [],
@@ -73,14 +77,21 @@ try {
   await packagedServer();
   browser = await chromium.launch({ channel: process.env.MASK_PARADE_CHROME ?? 'chrome', headless: true });
   report.browser = browser.version();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  if (record) await mkdir(takes, { recursive: true });
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 720 },
+    recordVideo: record ? { dir: takes + '/raw', size: { width: 1280, height: 720 } } : undefined,
+  });
   await context.route('**/*', route => {
     if (route.request().url().startsWith(url)) return route.continue();
     report.blockedOutboundRequests++;
     return route.abort();
   });
+  const stageClock = performance.now();
   const stage = await context.newPage();
+  const boardClock = performance.now();
   const board = await context.newPage();
+  if (record) report.take = { starts: [], boardOffsetMs: boardClock - stageClock };
   for (const window of [stage, board]) {
     window.on('pageerror', error => report.errors.push(error.message));
     window.on('console', message => {
@@ -143,6 +154,7 @@ try {
   for (let turn = 1; turn <= turns; turn++) {
     let elapsed = 0;
     await stage.locator('#start').click({ force: accelerated });
+    report.take?.starts.push(performance.now() - stageClock);
     for (let act = 0; act < 6; act++) {
       if (accelerated) {
         const target = 7150 + act * 9000;
@@ -180,7 +192,15 @@ try {
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
   }
   assert.equal(report.blockedOutboundRequests, 0);
+  const stageVideo = stage.video();
+  const boardVideo = board.video();
+  await context.setOffline(false);
+  assert.ok(await fetch(url + 'release.json').then(response => response.ok));
   await context.close();
+  if (record) {
+    await stageVideo.saveAs(takes + '/stage.webm');
+    await boardVideo.saveAs(takes + '/marquee.webm');
+  }
   console.log(`Evidence: ${reportPath}`);
 } finally {
   await browser?.close();

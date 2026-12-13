@@ -1,8 +1,9 @@
 export const WIDTH = 1000;
 export const HEIGHT = 600;
 export const CENTER = { x: WIDTH / 2, y: 305 };
-export const SILHOUETTE_RADIUS = 43;
-export const TOUCH_GAP = 10;
+// Covers the boots, stroke, shadow and maximum animated vertical shift.
+export const SILHOUETTE_RADIUS = 46;
+export const TOUCH_GAP = 7;
 export const MIN_SEPARATION = SILHOUETTE_RADIUS * 2 + TOUCH_GAP;
 export const CAST_LIMITS = { left: 145, right: 855, top: 27, bottom: 579 };
 

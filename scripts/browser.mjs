@@ -256,6 +256,8 @@ try {
   await capture(page, '01-title-1280');
   await page.setViewportSize({ width: 1920, height: 1080 });
   await capture(page, '02-title-1920');
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await capture(page, '11-title-3x2');
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.locator('#help').click();
   await expect(page.getByRole('dialog')).toContainText('visual tracking');
