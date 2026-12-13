@@ -2,7 +2,7 @@
 
 **Task.** Change which dancers carry the lights while holding every path fixed. Look for a visual clue that survives after the masks close.
 
-**Inspection.** We ran the [Contest profile](.idea/inspectionProfiles/Contest.xml) in WebStorm 2026.3.1. It flagged an unused tracking constant and an unresolved countdown property. The [clock](src/play/phases.ts#L12) now imports the shared tracking duration. The [timeline segment](src/style.css#L140) now starts with `--fill: 0%`. The December 13, 2026 recheck cleared that finding. Other inspection suggestions remained.
+**Inspection.** WebStorm 2026.3.1 ran the [Contest profile](.idea/inspectionProfiles/Contest.xml). The 16:57:24 report flagged the unresolved `--fill` property, the unused `TRACK_MS` constant, and four locally caught throws. The [timeline segment](src/style.css#L140) now declares the property, the [ranked clock](src/play/phases.ts#L12) imports the constant, and the booth paths handle expected storage outcomes explicitly. The 17:07:29 recheck cleared those findings and retained 127 other reports. [Dated WebStorm record](docs/WEBSTORM.md)
 
 **Reproduce the checks.** Build as described in the [README](README.md). Open [Mask Parade geometry and clock](.run/Mask%20Parade%20geometry%20and%20clock.run.xml) in WebStorm or use `npm test`. With Chrome installed, run `npm run test:browser` for the separate pixel and booth checks. In the 172.40-second film, the inspection starts at 2:28 and the pixel comparison at 2:36.
 
