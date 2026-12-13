@@ -6,4 +6,6 @@ The render test changes which dancers carry lanterns while holding the choreogra
 
 The booth test caught a separate real failure at commit. When the play lease expired just before a playbill saved, the game showed a temporary score even though the same tab still owned the seat. The score transaction now renews that lease if ownership is unchanged. It rejects a score after another tab takes ownership. Browser tests also force a failure during the paired staff audit write and check for a full rollback.
 
+An independent review of the first ZIP found a race at the answering deadline. The input handler could sample the time, then sample it again after the reveal had begun. A cast ribbon appeared under four stale answer controls in the reproduced case. The fix passes the same timestamp to the input and the phase transition. The 0.1.1 check uses a controlled press near the bell and verifies that the reveal has zero choice buttons. The film shows the original and revised capture of that same boundary.
+
 See [the verification record](docs/VERIFICATION.md), [the browser comparison](scripts/browser.mjs), [the motion drawing](src/dance/art.ts), and [the lease](src/booth/store.ts). These are local workflow results. A JetBrains Air session and a public workflow link have not been verified.

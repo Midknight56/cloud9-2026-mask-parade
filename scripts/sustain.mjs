@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { cpus, totalmem } from 'node:os';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -15,11 +16,12 @@ const port = 4191;
 const url = `http://127.0.0.1:${port}/`;
 const server = spawn(process.execPath, ['dist/serve.mjs', String(port)], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
 const evidence = 'private/browser';
-const version = JSON.parse(await readFile('dist/release.json', 'utf8')).version;
+const manifest = await readFile('dist/release.json');
+const { version } = JSON.parse(manifest);
 const reportPath = `${evidence}/sustain-${turns}-${accelerated ? 'accelerated' : 'real'}.json`;
 let browser;
 const report = {
-  version, browser: '', node: process.version, hardware: cpus()[0]?.model, memoryBytes: totalmem(),
+  version, manifestSha256: createHash('sha256').update(manifest).digest('hex'), browser: '', node: process.version, hardware: cpus()[0]?.model, memoryBytes: totalmem(),
   dimensions: '1280×720',
   clock: accelerated ? 'Virtual clock; functional endurance only' : 'Real time; active requestAnimationFrame sampling',
   offline: true,
@@ -91,7 +93,20 @@ try {
   const stage = await context.newPage();
   const boardClock = performance.now();
   const board = await context.newPage();
+  const devtools = await context.newCDPSession(stage);
   if (record) report.take = { starts: [], boardOffsetMs: boardClock - stageClock };
+  await board.addInitScript(() => {
+    window.boardMeasures = {};
+    window.addEventListener('DOMContentLoaded', () => {
+      const total = document.getElementById('marquee-total');
+      new MutationObserver(() => {
+        const count = total.textContent.match(/^(\d+) sealed /)?.[1];
+        if (count && !window.boardMeasures[count]) {
+          window.boardMeasures[count] = performance.timeOrigin + performance.now();
+        }
+      }).observe(total, { childList: true });
+    });
+  });
   for (const window of [stage, board]) {
     window.on('pageerror', error => report.errors.push(error.message));
     window.on('console', message => {
@@ -118,6 +133,7 @@ try {
         }
         if (game.dataset.screen === 'results') {
           sample.results = performance.now();
+          sample.resultEpochMs = performance.timeOrigin + sample.results;
           sample.turnMs = sample.results - sample.started;
         }
         if (game.dataset.screen === 'title' && sample.results > 0) {
@@ -172,20 +188,25 @@ try {
     const observed = performance.now();
     await expect(board.locator('#marquee-total')).toHaveText(`${turn} sealed ${turn === 1 ? 'performance' : 'performances'}`, { timeout: 2000 });
     const boardDelayEstimate = performance.now() - observed;
+    const marqueeEpochMs = await board.evaluate(turn => window.boardMeasures[turn], turn);
+    assert.ok(Number.isFinite(marqueeEpochMs), 'Missing marquee mutation timestamp');
     if (accelerated) await advance(stage, 8001);
     await expect(stage.locator('#title-panel')).toBeVisible({ timeout: 8500 });
     await expect(stage.locator('#marks')).toBeHidden();
     await expect(stage.locator('#results-panel')).toBeHidden();
     const sample = await stage.evaluate(() => window.boothMeasure);
     assert.equal(sample.feedbackMs.length, 6, 'Missing input feedback event');
-    report.completed.push({ run: turn, elapsedMs: sample.turnMs, resetMs: sample.resetMs, boardDelayEstimate,
+    const marqueeUpdateMs = accelerated ? null : marqueeEpochMs - sample.resultEpochMs;
+    report.completed.push({ run: turn, elapsedMs: sample.turnMs, resetMs: sample.resetMs, boardDelayEstimate, marqueeUpdateMs,
       feedbackP95Ms: percentile(sample.feedbackMs, .95), framesP95Ms: accelerated ? null : percentile(sample.frameMs, .95),
       feedback: sample.feedbackMs.length, frames: sample.frameMs.length });
     if (turn === 1 || turn % 10 === 0 || turn === turns) {
       const storage = await tallyStored(stage);
       assert.deepEqual(storage, { total: turn, distinct: turn });
-      const snapshot = await stage.evaluate(() => ({ heap: performance.memory?.usedJSHeapSize ?? null, documentElements: document.querySelectorAll('*').length }));
-      report.checkpoints.push({ turn, ...storage, ...snapshot });
+      const snapshot = await stage.evaluate(() => ({ documentElements: document.querySelectorAll('*').length }));
+      const heap = await devtools.send('Runtime.getHeapUsage');
+      assert.ok(heap.usedSize > 0 && heap.totalSize >= heap.usedSize);
+      report.checkpoints.push({ turn, ...storage, ...snapshot, jsHeapUsedBytes: heap.usedSize, jsHeapTotalBytes: heap.totalSize });
       console.log(`Mask Parade: ${turn}/${turns} sealed turns. ${accelerated ? 'Virtual clock.' : 'Real time.'}`);
     }
     assert.deepEqual(report.errors, []);

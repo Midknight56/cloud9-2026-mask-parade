@@ -30,6 +30,7 @@ export async function openMarquee() {
       store?.close();
       store = undefined;
       showLeaders(byId('full-leaders'), [], 10);
+      byId('marquee-total').textContent = 'Board unavailable';
       empty.textContent = 'Local scores are unavailable. The stage can keep playing.';
     } finally {
       refreshing = false;

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import { setTimeout } from 'node:timers/promises';
 import assert from 'node:assert/strict';
@@ -10,6 +11,7 @@ const url = `http://127.0.0.1:${port}/`;
 const server = spawn(process.execPath, ['dist/serve.mjs', String(port)], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
 const evidence = 'private/browser';
 const reports = [];
+const manifest = await readFile('dist/release.json');
 let browser;
 await mkdir(evidence, { recursive: true });
 
@@ -70,8 +72,8 @@ async function padButton(page, index, step) {
   await step(37);
 }
 
-async function controlledShow(page, input = 'keyboard', expected = [1000, 0], screenshots = false) {
-  let elapsed = 0;
+async function controlledShow(page, input = 'keyboard', expected = [1000, 0], screenshots = false, from = 0) {
+  let elapsed = from;
   const step = async ms => { await go(page, ms); elapsed += ms; };
   if (screenshots) {
     await step(2400);
@@ -81,7 +83,7 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
   }
   for (let act = 0; act < 6; act++) {
     const answerStart = 7000 + 9000 * act + 100;
-    await step(answerStart - elapsed);
+    await step(Math.max(0, answerStart - elapsed));
     const size = act < 2 ? 4 : act < 4 ? 5 : 6;
     await expect(page.locator('[data-choose]')).toHaveCount(size);
     const choices = act < 2 ? 1 : 2;
@@ -98,6 +100,23 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
         else await mark.click({ force: true });
       }
     };
+    if (input === 'touch' && act === 0) {
+      await page.evaluate(() => {
+        window.touchClicks = [];
+        addEventListener('click', event => {
+          if (event.pointerType === 'touch') window.touchClicks.push(event.detail);
+        }, { passive: true });
+      });
+      const firstMask = await page.getByRole('button', { name: 'Mask 1', exact: true }).boundingBox();
+      assert.ok(firstMask);
+      const x = firstMask.x + firstMask.width / 2;
+      const y = firstMask.y + firstMask.height / 2;
+      await page.touchscreen.tap(x, y);
+      await expect(page.locator('#selection-count')).toHaveText('1 of 1 chosen');
+      await page.touchscreen.tap(x, y);
+      await expect(page.locator('#selection-count')).toHaveText('0 of 1 chosen');
+      assert.deepEqual(await page.evaluate(() => window.touchClicks), [1, 2]);
+    }
     if (screenshots && act === 0) {
       await capture(page, '03-answer-desktop');
       await choose(1);
@@ -116,7 +135,8 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
     for (let i = 1; i <= choices; i++) await choose(i);
     if (screenshots && act === 5) await capture(page, '04-answer-six-mobile');
     if (act !== 3) {
-      if (input === 'keyboard') await page.keyboard.press('Enter');
+      if (input === 'keyboard' && screenshots && act === 5) await page.keyboard.down('Enter');
+      else if (input === 'keyboard') await page.keyboard.press('Enter');
       else if (input === 'controller') await padButton(page, 2, step);
       else if (input === 'touch') await page.locator('#confirm').tap({ force: true });
       else await page.locator('#confirm').click({ force: true });
@@ -172,6 +192,159 @@ async function inspectPixels(page) {
     canvas.remove();
     return comparisons;
   });
+}
+
+async function probeMarquee(board) {
+  await board.goto(url + '?marquee');
+  await board.evaluate(async () => {
+    const { BoothStore, boardKey, localDay, ticketKey } = await import('/booth/store.js');
+    const store = await BoothStore.open();
+    try {
+      const owner = 'marquee-fixture';
+      if (!await store.claim(owner)) throw new Error('Unable to claim the disposable fixture seat');
+      const day = localDay();
+      for (let index = 0; index < 10; index++) {
+        const entry = { key: ticketKey(day, 'fixture-' + index), board: boardKey(day), day,
+          finish: Date.now() + index, alias: 'Golden Plover ' + (800 + index),
+          points: 1000 - index * 100, hits: 10 - index, perfect: 0 };
+        if (await store.seal(owner, { entry, seed: '0'.repeat(24), log: [] }) !== 'saved') {
+          throw new Error('Synthetic board fixture did not save');
+        }
+      }
+      await store.relinquish(owner);
+      window.dispatchEvent(new Event('focus'));
+    } finally { store.close(); }
+  });
+  await expect(board.locator('#full-leaders li')).toHaveCount(10);
+  const extents = async () => board.evaluate(() => {
+    const rows = [...document.querySelectorAll('#full-leaders li')].map(row => row.getBoundingClientRect());
+    const footer = document.querySelector('.marquee-board footer').getBoundingClientRect();
+    return { visible: rows.filter(row => row.top >= 0 && row.bottom <= innerHeight).length,
+      firstTop: rows.at(0).top, lastBottom: rows.at(-1).bottom, footerBottom: footer.bottom, height: innerHeight };
+  });
+  const compact = await extents();
+  assert.equal(compact.visible, 10, JSON.stringify(compact));
+  assert.ok(compact.footerBottom <= compact.height, JSON.stringify(compact));
+  await capture(board, '12-marquee-ten-720');
+  await board.evaluate(() => {
+    const channel = new BroadcastChannel('mask-parade-marquee');
+    channel.postMessage({ type: 'curtain', until: Date.now() + 1950 });
+    channel.close();
+  });
+  await expect(board.locator('#marquee-cue')).toBeVisible();
+  const cue = await extents();
+  assert.equal(cue.visible, 10, JSON.stringify(cue));
+  assert.ok(cue.footerBottom <= cue.height, JSON.stringify(cue));
+  assert.ok(Math.abs(cue.firstTop - compact.firstTop) < .25, JSON.stringify({ compact, cue }));
+  await capture(board, '13-marquee-cue-720');
+  await board.setViewportSize({ width: 1280, height: 600 });
+  const short = await extents();
+  assert.equal(short.visible, 10, JSON.stringify(short));
+  assert.ok(short.footerBottom <= short.height, JSON.stringify(short));
+  await board.setViewportSize({ width: 1920, height: 1080 });
+  const large = await extents();
+  assert.equal(large.visible, 10, JSON.stringify(large));
+  assert.ok(large.footerBottom <= large.height, JSON.stringify(large));
+  await board.evaluate(async () => {
+    const { BoothStore } = await import('/booth/store.js');
+    window.restoreStandings = BoothStore.prototype.standings;
+    BoothStore.prototype.standings = async () => { throw new Error('Induced board read failure'); };
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(board.locator('#marquee-empty')).toContainText('unavailable');
+  await expect(board.locator('#full-leaders li')).toHaveCount(0);
+  assert.ok(!await board.locator('#marquee-total').isVisible() ||
+    !/\d/.test(await board.locator('#marquee-total').textContent()));
+  await board.evaluate(async () => {
+    const { BoothStore } = await import('/booth/store.js');
+    BoothStore.prototype.standings = window.restoreStandings;
+    window.dispatchEvent(new Event('focus'));
+  });
+  await expect(board.locator('#full-leaders li')).toHaveCount(10);
+  return { compact, cue, short, large };
+}
+
+async function probeInputDeadline(page) {
+  await page.goto(url);
+  await expect(page.locator('#start')).toBeEnabled();
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 190));
+  await page.locator('#start').click({ force: true });
+  await go(page, 7210);
+  await page.evaluate(() => {
+    window.testPad = { index: 0, connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [window.testPad] });
+  });
+  await go(page, 40);
+  await padButton(page, 15, ms => go(page, ms));
+  const focus = await page.evaluate(() => {
+    const element = document.activeElement;
+    return { floor: element.dataset.choose, outline: getComputedStyle(element).outlineStyle };
+  });
+  assert.deepEqual(focus, { floor: '1', outline: 'solid' });
+  await capture(page, '14-pad-focus-after-mouse');
+  await go(page, 9900 - (7210 + 40 + 2 * 37));
+  await page.evaluate(() => {
+    const base = performance.now();
+    const prior = Object.getOwnPropertyDescriptor(performance, 'now');
+    window.deadlineReads = [];
+    Object.defineProperty(performance, 'now', { configurable: true, value: () => {
+      const delta = window.deadlineReads.length < 2 ? 99.9 : 100.1;
+      window.deadlineReads.push(delta);
+      return base + delta;
+    } });
+    window.restoreClock = () => {
+      if (prior) Object.defineProperty(performance, 'now', prior);
+      else delete performance.now;
+    };
+  });
+  await page.keyboard.press('1');
+  const samples = await page.evaluate(() => { window.restoreClock(); return window.deadlineReads; });
+  await go(page, 140);
+  await expect(page.locator('#length-state')).toHaveText('Reveal');
+  await expect(page.locator('#phase-title')).toHaveText('Bravo!');
+  await expect(page.locator('[data-choose]')).toHaveCount(0);
+  await expect(page.locator('#points')).toHaveText('100');
+  assert.deepEqual(samples, [99.9, 99.9]);
+  await capture(page, '15-deadline-reveal');
+  return { focus, samples, points: 100 };
+}
+
+async function probeClearAcrossMidnight(page) {
+  const before = new Date('2026-12-13T23:57:00-05:00');
+  await page.clock.install({ time: before });
+  await page.clock.pauseAt(new Date(+before + 250));
+  await page.goto(url);
+  await expect(page.locator('#start')).toBeEnabled();
+  await page.locator('#settings').click({ force: true });
+  await page.locator('#clear-board').click({ force: true });
+  await page.clock.setSystemTime(new Date('2026-12-14T00:01:00-05:00'));
+  await go(page, 1550);
+  await page.evaluate(async () => {
+    const { DB_NAME, boardKey, localDay, ticketKey } = await import('/booth/store.js');
+    const day = localDay();
+    await new Promise((resolve, reject) => {
+      const open = indexedDB.open(DB_NAME);
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction('results', 'readwrite');
+        tx.objectStore('results').add({ key: ticketKey(day, 'after-midnight'), board: boardKey(day), day,
+          finish: Date.now(), alias: 'Ivory Lark 700', points: 700, hits: 7, perfect: 4 });
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+      };
+    });
+  });
+  await page.getByRole('button', { name: 'Clear today’s scores', exact: true }).click({ force: true });
+  await expect(page.getByRole('dialog')).toContainText('The booth day changed');
+  assert.deepEqual((await getStandings(page)).map(place => place.points), [700]);
+  await page.getByRole('button', { name: 'Close', exact: true }).click({ force: true });
+  await page.locator('#settings').click({ force: true });
+  await page.locator('#clear-board').click({ force: true });
+  await page.getByRole('button', { name: 'Clear today’s scores', exact: true }).click({ force: true });
+  await expect(page.getByRole('dialog')).toBeHidden();
+  assert.equal((await getStandings(page)).length, 0);
 }
 
 async function probeStore(page) {
@@ -243,11 +416,12 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const issues = [];
   const outbound = [];
-  await context.route('**/*', route => {
+  const monitorTraffic = current => current.route('**/*', route => {
     if (route.request().url().startsWith(url)) return route.continue();
     outbound.push(route.request().url());
     return route.abort();
   });
+  await monitorTraffic(context);
   await stableChoreography(context);
   const page = await context.newPage();
   monitor(page, issues);
@@ -323,10 +497,34 @@ try {
   await expect(page.locator('#title-panel')).toBeVisible();
   await expect(page.locator('#marks')).toBeHidden();
   await expect(page.locator('#results-panel')).toBeHidden();
-  await page.locator('#start').click({ force: true });
-  await page.evaluate(() => { window.lastSeal = null; });
-  const second = await controlledShow(page, 'pointer');
-  await expect(page.locator('#result-note')).not.toContainText('Sealing');
+  await page.keyboard.down('Enter');
+  await expect(page.locator('#title-panel')).toBeVisible();
+  await page.keyboard.up('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#phase-title')).toHaveText('Places, please');
+  assert.equal(await page.locator('#length-state').textContent(), 'Opening cue');
+  await page.evaluate(async () => {
+    const { BoothStore } = await import('/booth/store.js');
+    const save = BoothStore.prototype.seal;
+    BoothStore.prototype.seal = async function (...args) {
+      const result = await save.apply(this, args);
+      BoothStore.prototype.seal = save;
+      this.standings = async () => {
+        delete this.standings;
+        throw new Error('Induced rank lookup failure after commit');
+      };
+      return result;
+    };
+    window.lastSeal = null;
+  });
+  await go(page, 7110);
+  const firstMask = page.getByRole('button', { name: 'Mask 1', exact: true });
+  await firstMask.dblclick({ force: true, delay: 25 });
+  await expect(page.locator('#selection-count')).toHaveText('1 of 1 chosen');
+  await firstMask.click({ force: true });
+  await expect(page.locator('#selection-count')).toHaveText('0 of 1 chosen');
+  const second = await controlledShow(page, 'pointer', [1000, 0], false, 7110);
+  await expect(page.locator('#result-note')).toContainText('Score saved locally');
   assert.equal(await page.evaluate(() => window.lastSeal), 'saved');
   await expect(board.locator('#full-leaders li')).toHaveCount(2);
   await board.reload();
@@ -347,6 +545,29 @@ try {
   await page.getByRole('button', { name: 'Keep scores', exact: true }).click({ force: true });
   assert.equal((await getStandings(page)).length, 2);
   await page.locator('#clear-board').click({ force: true });
+  await page.evaluate(async () => {
+    const { BoothStore, LEASE_MS } = await import('/booth/store.js');
+    const probe = await BoothStore.open();
+    try {
+      if (!await probe.claim('replacement-booth', Date.now() + LEASE_MS + 500)) {
+        throw new Error('Unable to set up the synthetic transfer of the play seat');
+      }
+    } finally { probe.close(); }
+  });
+  await page.getByRole('button', { name: 'Clear today’s scores', exact: true }).click({ force: true });
+  await expect(page.getByRole('dialog')).toContainText(/seat/i);
+  assert.equal((await getStandings(page)).length, 2);
+  await page.evaluate(async () => {
+    const { BoothStore } = await import('/booth/store.js');
+    const probe = await BoothStore.open();
+    try { await probe.relinquish('replacement-booth'); } finally { probe.close(); }
+  });
+  await page.getByRole('button', { name: 'Close', exact: true }).click({ force: true });
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await go(page, 1450);
+  await expect(page.locator('#start')).toBeEnabled();
+  await page.locator('#settings').click({ force: true });
+  await page.locator('#clear-board').click({ force: true });
   await page.getByRole('button', { name: 'Clear today’s scores', exact: true }).click({ force: true });
   await expect(board.locator('#full-leaders li')).toHaveCount(0);
 
@@ -365,7 +586,30 @@ try {
   assert.ok(pixelChecks.every(check => check.cue > 0 && check.track === 0 && check.answer === 0 && check.labels), JSON.stringify(pixelChecks));
   await context.close();
 
+  const boardContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await monitorTraffic(boardContext);
+  const boardProbe = await boardContext.newPage();
+  monitor(boardProbe, issues);
+  const measuredMarquee = await probeMarquee(boardProbe);
+  await boardContext.close();
+
+  const edgeContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await monitorTraffic(edgeContext);
+  await stableChoreography(edgeContext);
+  const edgePage = await edgeContext.newPage();
+  monitor(edgePage, issues);
+  const measuredDeadline = await probeInputDeadline(edgePage);
+  await edgeContext.close();
+
+  const dateContext = await browser.newContext({ timezoneId: 'America/Bogota' });
+  await monitorTraffic(dateContext);
+  const dateProbe = await dateContext.newPage();
+  monitor(dateProbe, issues);
+  await probeClearAcrossMidnight(dateProbe);
+  await dateContext.close();
+
   const testContext = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await monitorTraffic(testContext);
   await stableChoreography(testContext);
   const testPage = await testContext.newPage();
   monitor(testPage, issues);
@@ -406,7 +650,12 @@ try {
   assert.deepEqual([first, second, touch, controller], [300, 300, 300, 300]);
   assert.deepEqual(issues, []);
   assert.deepEqual(outbound, []);
-  reports.push({ browser: browser.version(), first, second, touch, simulatedGamepad: controller, sealed: 2, maskedPixelComparisons: pixelChecks, viewport: '1280×720, 1920×1080 and 390×844', externalRequests: outbound.length, issues });
+  reports.push({ version: JSON.parse(manifest).version,
+    manifestSha256: createHash('sha256').update(manifest).digest('hex'), measuredMarquee, measuredDeadline,
+    regressionChecks: ['held Enter across reset', 'fresh key after reset', 'mouse double click', 'rapid touch undo', 'saved score with rank read failure',
+      'stale clear confirmation', 'clear across midnight', 'input straddling the reveal', 'gamepad focus after mouse start',
+      'full marquee before and during a cue', 'marquee after failed read and recovery'],
+    browser: browser.version(), first, second, touch, simulatedGamepad: controller, sealed: 2, maskedPixelComparisons: pixelChecks, viewport: '1280×720, 1920×1080 and 390×844', externalRequests: outbound.length, issues });
   await context.close();
   console.log(JSON.stringify(reports, null, 2));
   await writeFile(`${evidence}/functional.json`, JSON.stringify(reports, null, 2) + '\n');

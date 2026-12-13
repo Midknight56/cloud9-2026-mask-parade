@@ -8,6 +8,7 @@ import { minimumViewportWidth, validateCueIndependence, validateGeometry } from 
 import { RANKED, sceneAt, Show } from '../src/play/phases.ts';
 import { scoreDance, tally } from '../src/play/score.ts';
 import { maskLabels } from '../src/screens.ts';
+import { VERSION } from '../src/version.ts';
 
 const launch = (draw = () => 0) => new Show(makePerformance('', draw), 'ranked', 1000, 'controlled', '2026-12-13');
 const startOfAnswer = (index: number) => 8000 + index * 9000;
@@ -129,7 +130,7 @@ test('interruption voids ranking, resumes at the same instant and abandons at te
 test('one daily board combines seeds and gives ties a shared place', () => {
   const day = localDay(new Date(2026, 11, 13, 23, 59));
   const key = boardKey(day);
-  assert.match(key, /mask-parade\/0\.1\.0\/parade-01\/2026-12-13/u);
+  assert.equal(key, 'mask-parade/' + VERSION + '/parade-01/2026-12-13');
   const result = rankEntries([
     { key: 'b', board: key, day, finish: 2, alias: alias('cafecafe'), hits: 8, perfect: 3, points: 800 },
     { key: 'a', board: key, day, finish: 1, alias: alias('deadbeef'), hits: 8, perfect: 3, points: 800 },

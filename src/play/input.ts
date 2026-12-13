@@ -5,7 +5,7 @@ type Listener = (action: Action, controller?: number) => boolean;
 
 export class Inputs {
   private readonly keys = new Set<string>();
-  private readonly pointers = new WeakMap<HTMLElement, { phase: string; time: number; id: number }>();
+  private readonly pointers = new WeakMap<HTMLElement, { phase: string; time: number; pointerType: string }>();
   private readonly pads = new Map<number, boolean[]>();
   private phase = '';
   private controller: number | undefined;
@@ -18,7 +18,7 @@ export class Inputs {
     window.addEventListener('pointerdown', event => {
       const button = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-fresh]') : null;
       if (button && event.isPrimary && event.button === 0) {
-        this.pointers.set(button, { phase: this.current(), time: performance.now(), id: event.pointerId });
+        this.pointers.set(button, { phase: this.current(), time: performance.now(), pointerType: event.pointerType });
       }
     }, true);
     window.addEventListener('pointercancel', event => {
@@ -32,6 +32,7 @@ export class Inputs {
     const pressed = this.pointers.get(button);
     this.pointers.delete(button);
     if (event.detail === 0) return !pressed; // Browser accessibility activation or a keyboard-generated click.
+    if (event.detail > 1 && pressed?.pointerType === 'mouse' && button.hasAttribute('data-choose')) return false;
     return Boolean(pressed && pressed.phase === phase && performance.now() - pressed.time < 1100);
   }
 
@@ -75,7 +76,9 @@ export class Inputs {
     const native = event.target instanceof HTMLElement ? event.target.closest('button, a, summary') : null;
     this.current();
     if (event.repeat || this.keys.has(event.code)) {
-      if (this.phase === 'answer' && /^(Arrow|Digit|Numpad|Space|Enter)/u.test(event.code)) event.preventDefault();
+      // Enter repeats can natively click the start button when the lobby regains focus.
+      if ((native?.matches('[data-fresh]') && (event.key === 'Enter' || event.code === 'Space')) ||
+        (this.phase === 'answer' && /^(Arrow|Digit|Numpad|Space|Enter)/u.test(event.code))) event.preventDefault();
       return;
     }
     this.keys.add(event.code);

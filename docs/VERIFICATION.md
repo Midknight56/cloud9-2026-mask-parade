@@ -1,6 +1,6 @@
 # Mask Parade verification
 
-December 13, 2026 · Version 0.1.0 · Local build.
+December 13, 2026 · Version 0.1.1 · Local build.
 
 ## Checks
 
@@ -20,20 +20,38 @@ On the accelerated browser clock, a visible playbill sometimes had no stored sco
 
 The raster comparison changed the lantern assignment while holding the choreography, clock, draw size and stage decoration fixed. One of the first track-frame pairs differed by two RGBA bytes even though their draw inputs matched. The renderer now clears the complete canvas with the identity transform before repainting. The passing check measured zero different bytes for all six track and answer pairs, with 2,795 to 3,643 changed bytes in their cue frames as a positive control. Choice labels matched in all six comparisons.
 
+## Independent release review
+
+A separate automated player tried the 0.1.0 ZIP before any look at the source or the plan. Two full automated turns scored 500 and 400. Both anonymous results survived closing and reopening the server and browser with the same isolated profile. This establishes one automated first-try path and recovery, using simulated input.
+
+The follow-up review then reproduced production defects. The 0.1.1 regression suite exercised the fixes in a separate profile.
+
+| Finding | 0.1.1 check |
+| --- | --- |
+| An old tab could clear scores after the play seat transferred or the day changed. | The deletion transaction checks seat ownership, lease expiry and the confirmed day. Both stale confirmations preserved their records. A fresh confirmation cleared today's records. |
+| An input could straddle a phase boundary and put a reveal ribbon under live controls. | One time sample drives the action and screen. A controlled press immediately before the bell scored 100 points, and the reveal had zero numbered buttons. |
+| Native key repeat could activate the newly focused Start button. | A held Enter across reset stayed in the lobby. The next fresh Enter started a clean curtain cue. |
+| A native mouse double click could undo a choice. | The duplicate mouse click kept one choice. An independent mouse click toggled it off. Two rapid touch taps remained independent, even when Chrome reported click details 1 and 2. |
+| A full marquee clipped scores at 720p and moved the rows when the cue arrived. | All ten rows and the footer fit at 1280×600, 1280×720 and 1920×1080. At 720p the last row stayed at y=577.47 both before and during the cue. |
+| A standings read failure described a committed result as temporary. | After a forced rank lookup failure the score remained in the database and the playbill confirmed the local save. An unavailable marquee dropped its stale count and recovered its rows on a successful refresh. |
+| Direction-pad focus had no outline after a mouse start. | The focused mask showed a visible outline while remaining unselected. |
+
+The 0.1.1 package uses its own daily ranking family. The versioned storage keys retain earlier playbills under their original version until normal expiry.
+
 ## Two real-time offline performances
 
-Chrome 158.0.8127.108 recorded two consecutive performances at 1280×720 on an AMD Ryzen 9 9950X with about 94 GiB of RAM. The browser context was offline after loading both windows. The stage returned to the lobby after each attempt and the open marquee had both sealed scores. The browser recorded no errors or outbound requests.
+Chrome 158.0.8127.108 recorded two consecutive 0.1.1 performances at 1280×720 on an AMD Ryzen 9 9950X with about 94 GiB of RAM. The browser context was offline after loading both windows. The stage returned to the lobby after each attempt and the open marquee had both sealed scores. The browser recorded no errors or outbound app requests.
 
-| Turn | Time to playbill | Automatic reset after playbill | 95th percentile active frame interval | 95th percentile input-to-DOM feedback |
-| --- | --- | --- | --- | --- |
-| 1 | 56.019 s | 7.976 s | 8.5 ms | 1.1 ms |
-| 2 | 56.004 s | 7.999 s | 8.4 ms | 0.6 ms |
+| Turn | Time to playbill | Automatic reset after playbill | 95th percentile active frame interval | 95th percentile input-to-DOM feedback | Marquee update |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 56.020 s | 7.975 s | 8.5 ms | 1.0 ms | 14.9 ms |
+| 2 | 56.009 s | 8.001 s | 8.5 ms | 0.8 ms | 13.2 ms |
 
-The driver saw the marquee update within 7 ms of observing each playbill. These are driver observation intervals. Both results persisted with unique run keys. The document element count changed from 174 to 178 as the board gained a row. Chrome reported 4,306,975 and 3,838,913 bytes in its JS heap at the two checkpoints. The video and real-time sample preceded a tightening of the geometry audit from 43 to 46 units of performer clearance and a 7-unit gap. The subsequent package differs only in these test-only values in the emitted stage module. Motion, rendering, input, score and marquee code are byte-for-byte unchanged.
+Marquee update measures from the playbill DOM mutation to the sealed-count DOM mutation on the second page. Both results persisted with unique run keys. The Chrome DevTools Protocol reported 4,270,628 and 3,569,920 bytes of JavaScript heap in use at the two stage checkpoints. The functional receipt and both timed turns share the same compiled manifest SHA-256, `206bc3b063c9f72036bd770942cf76029053b44b970f2120b68a2b80280f9124`.
 
-## One hundred accelerated offline performances
+## 0.1.0 accelerated offline reference
 
-The final package completed 100 consecutive performances in the same play window with the read-only marquee open. The browser context was offline after the two windows loaded. The virtual clock advanced in steps under the interruption threshold. Each act received a trusted keyboard press, and every playbill reset to the lobby. All 100 results had distinct keys. The run reported zero browser errors, outbound app requests, missed results, duplicate score rows or leaked choice controls.
+The archived 0.1.0 package completed 100 consecutive performances in the same play window with the read-only marquee open. The browser context was offline after the two windows loaded. The virtual clock advanced in steps under the interruption threshold. Each act received a trusted keyboard press, and every playbill reset to the lobby. All 100 results had distinct keys. The run reported zero browser errors, outbound app requests, missed results, duplicate score rows or leaked choice controls.
 
 The stage's document count held at 182 elements from turn 10 through turn 100. The virtual performance clock did not supply a JS heap reading. Two separate Windows process snapshots saw nine owned Chrome processes at turns 61 and 88, with 470.1 MB and 479.1 MB of total private bytes. These operating system samples measure the browser processes rather than JavaScript objects. They do not establish a long-run heap trend. The marquee was observed within 48.7 ms of the driver's playbill check on every turn; the 95th percentile was 10.5 ms. The virtual-clock run measures functional endurance. The real-time run above measures timing and frames.
 

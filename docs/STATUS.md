@@ -16,3 +16,7 @@ The approved six-dance show and 56-second cutoff are the product contract. The r
 ## Local milestone
 
 The title, rehearsal, six-act play, results, recovery, settings and marquee are implemented. The project builds without external runtime packages. Product controls, scoring, path geometry, the original art and sound, the booth database and the offline server are in this branch. See [the verification record](VERIFICATION.md) for checked behavior and [the README](../README.md) for the one-minute route. Hardware, public media, live deployment and the contest form remain separate.
+
+## 0.1.1 review and release
+
+The independent release review led to changes in input, the answering deadline, the daily board and the marquee layout. See [the release verification](VERIFICATION.md#independent-release-review) for the original observations and checks. The 0.1.1 offline build uses a versioned daily board. Its final local film shows the exact release and the independently found deadline case.

@@ -80,6 +80,7 @@ class Theatre {
     this.applyPreferences();
     this.bindButtons();
     this.screens.idle('owned', false);
+    this.preview(performance.now());
     window.addEventListener('blur', () => this.interrupt('The play window lost focus.'));
     window.addEventListener('focus', () => {
       this.sync();
@@ -123,6 +124,7 @@ class Theatre {
     this.sound.stop();
     if (this.dialogKind === 'pause') this.screens.dialog.close();
     this.screens.idle(this.seat, this.ready);
+    if (!document.hidden) this.preview(this.previewAt);
     if (focus && this.seat !== 'spectator') byId('start').focus({ preventScroll: true });
     void this.readStandings();
   }
@@ -207,6 +209,8 @@ class Theatre {
     this.input.setController(controller);
     this.input.setScene(running.scene);
     this.screens.start(running);
+    this.screens.tick(running.scene);
+    this.art.draw(stageFrame(performancePlan.dances[0], 'curtain', 0), 0);
     window.scrollTo(0, 0);
     void this.sound.unlock().then(ok => {
       this.audioOk = ok;
@@ -301,22 +305,25 @@ class Theatre {
     const showTemporary = () => {
       if (this.show === show) byId('result-note').textContent = 'Temporary result. This playbill could not be saved.';
     };
-    if (!this.store) {
+    const store = this.store;
+    if (!store) {
       showTemporary();
       return;
     }
     try {
-      const result = await this.store.seal(this.owner, { entry, seed: show.performance.seed, log: show.log });
+      const result = await store.seal(this.owner, { entry, seed: show.performance.seed, log: show.log });
       if (result === 'lost-seat') {
         showTemporary();
         return;
       }
-      this.channel.send({ type: 'sealed' });
-      const match = (await this.store.standings(show.day)).find(place => place.key === key);
-      if (this.show === show) this.screens.ranking(match);
     } catch {
       showTemporary();
+      return;
     }
+    this.channel.send({ type: 'sealed' });
+    // A failed rank lookup cannot undo a committed score.
+    const places = await store.standings(show.day).catch(() => []);
+    if (this.show === show) this.screens.ranking(places.find(place => place.key === key));
   }
 
   private interrupt(reason: string, wallTime = Date.now()) {
@@ -357,7 +364,9 @@ class Theatre {
   }
 
   private handle(action: 'primary' | 'focus-next' | 'focus-prev' | 'confirm' | 'pause' | { floor: number }, controller?: number): boolean {
-    const phaseToken = this.sync();
+    // Keep the UI transition and this input on the same side of the deadline.
+    const inputAt = performance.now();
+    const phaseToken = this.sync(inputAt);
     if (document.hidden || !document.hasFocus()) return false;
     const show = this.show;
     if (this.screens.dialog.open) {
@@ -383,7 +392,7 @@ class Theatre {
     }
     if (action === 'focus-next' || action === 'focus-prev') return this.screens.focusChoice(action === 'focus-next' ? 1 : -1);
     if (action === 'confirm') {
-      const locked = show.confirm(show.scene.key, performance.now());
+      const locked = show.confirm(show.scene.key, inputAt);
       if (locked === 'locked') {
         this.sound.lock();
         this.screens.updateChoices(show);
@@ -395,7 +404,7 @@ class Theatre {
     if (floor === undefined) return this.screens.focusChoice(1);
     const stamp = `${show.runId}/${show.scene.key}/${show.locked}`;
     if (stamp !== phaseToken) return false;
-    const result = show.toggle(floor, show.scene.key, performance.now());
+    const result = show.toggle(floor, show.scene.key, inputAt);
     if (result === 'over') this.screens.alertAnswer('All lanterns assigned. Remove a mask to change your pick.');
     if (result === 'picked' || result === 'removed') {
       this.sound.select(result === 'removed');
@@ -469,6 +478,7 @@ class Theatre {
 
   private confirmClear() {
     if (!this.store || this.seat !== 'owned' || this.show) return;
+    const day = localDay();
     this.dialogKind = 'clear';
     const body = this.screens.modal('Clear the daily board?');
     const clear = button('Clear today’s scores');
@@ -483,7 +493,11 @@ class Theatre {
           info.textContent = 'The play seat moved. Close this dialog and check the play seat.';
           return;
         }
-        await this.store.clearDay(localDay());
+        if (localDay() !== day) {
+          info.textContent = 'The booth day changed. Reopen settings to clear today’s scores.';
+          return;
+        }
+        await this.store.clearDay(day, this.owner);
         this.channel.send({ type: 'sealed' });
         void this.readStandings();
         this.screens.dialog.close();

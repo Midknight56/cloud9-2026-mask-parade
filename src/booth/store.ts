@@ -159,16 +159,25 @@ export class BoothStore {
   }
 
   async purge(day = localDay(), cutoff = expirationDay()) {
-    await this.removeOld(day, cutoff);
-  }
-
-  async clearDay(day: string) {
-    await this.removeOld(day, '', true);
-  }
-
-  private async removeOld(day: string, cutoff: string, clearDay = false) {
     const tx = this.db.transaction(['results', 'staff'], 'readwrite');
+    this.removeOld(tx, day, cutoff);
+    await complete(tx);
+  }
+
+  async clearDay(day: string, owner: string) {
+    // A confirmation dialog may outlive its day or its play seat.
+    const tx = this.db.transaction(['meta', 'results', 'staff'], 'readwrite');
     const changed = complete(tx);
+    const check = request<Lease | undefined>(tx.objectStore('meta').get(LEASE_KEY)).then(lease => {
+      if (!lease || lease.owner !== owner || lease.expires <= Date.now() || day !== localDay()) {
+        throw new Error('The play seat or booth day changed.');
+      }
+      this.removeOld(tx, day, '', true);
+    });
+    await Promise.all([check, changed]);
+  }
+
+  private removeOld(tx: IDBTransaction, day: string, cutoff: string, clearDay = false) {
     const sweep = (name: 'results' | 'staff') => {
       const cursor = tx.objectStore(name).openCursor();
       cursor.onsuccess = () => {
@@ -184,6 +193,5 @@ export class BoothStore {
     };
     sweep('results');
     sweep('staff');
-    await changed;
   }
 }
