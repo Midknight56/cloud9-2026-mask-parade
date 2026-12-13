@@ -29,7 +29,13 @@ Chrome 158.0.8127.108 recorded two consecutive performances at 1280×720 on an A
 | 1 | 56.019 s | 7.976 s | 8.5 ms | 1.1 ms |
 | 2 | 56.004 s | 7.999 s | 8.4 ms | 0.6 ms |
 
-The driver saw the marquee update within 7 ms of observing each playbill. These are driver observation intervals. Both results persisted with unique run keys. The document element count changed from 174 to 178 as the board gained a row. The video and real-time sample preceded a tightening of the geometry audit from 43 to 46 units of performer clearance and a 7-unit gap. The subsequent package differs only in these test-only values in the emitted stage module. Motion, rendering, input, score and marquee code are byte-for-byte unchanged.
+The driver saw the marquee update within 7 ms of observing each playbill. These are driver observation intervals. Both results persisted with unique run keys. The document element count changed from 174 to 178 as the board gained a row. Chrome reported 4,306,975 and 3,838,913 bytes in its JS heap at the two checkpoints. The video and real-time sample preceded a tightening of the geometry audit from 43 to 46 units of performer clearance and a 7-unit gap. The subsequent package differs only in these test-only values in the emitted stage module. Motion, rendering, input, score and marquee code are byte-for-byte unchanged.
+
+## One hundred accelerated offline performances
+
+The final package completed 100 consecutive performances in the same play window with the read-only marquee open. The browser context was offline after the two windows loaded. The virtual clock advanced in steps under the interruption threshold. Each act received a trusted keyboard press, and every playbill reset to the lobby. All 100 results had distinct keys. The run reported zero browser errors, outbound app requests, missed results, duplicate score rows or leaked choice controls.
+
+The stage's document count held at 182 elements from turn 10 through turn 100. The virtual performance clock did not supply a JS heap reading. Two separate Windows process snapshots saw nine owned Chrome processes at turns 61 and 88, with 470.1 MB and 479.1 MB of total private bytes. These operating system samples measure the browser processes rather than JavaScript objects. They do not establish a long-run heap trend. The marquee was observed within 48.7 ms of the driver's playbill check on every turn; the 95th percentile was 10.5 ms. The virtual-clock run measures functional endurance. The real-time run above measures timing and frames.
 
 ## Evidence limits
 
