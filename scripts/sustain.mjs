@@ -1,0 +1,192 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { cpus, totalmem } from 'node:os';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { setTimeout } from 'node:timers/promises';
+import assert from 'node:assert/strict';
+import { chromium, expect } from 'playwright/test';
+
+const turns = Number(process.argv[2] ?? 100);
+const accelerated = process.argv.includes('--accelerated');
+if (!Number.isSafeInteger(turns) || turns <= 0 || turns > 100) throw new Error('Provide a turn count from 1 to 100.');
+const port = 4190;
+const url = `http://127.0.0.1:${port}/`;
+const server = spawn(process.execPath, ['dist/serve.mjs', String(port)], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+const evidence = 'private/browser';
+const version = JSON.parse(await readFile('dist/release.json', 'utf8')).version;
+const reportPath = `${evidence}/sustain-${turns}-${accelerated ? 'accelerated' : 'real'}.json`;
+let browser;
+const report = {
+  version, browser: '', node: process.version, hardware: cpus()[0]?.model, memoryBytes: totalmem(),
+  dimensions: '1280×720',
+  clock: accelerated ? 'Virtual clock; functional endurance only' : 'Real time; active requestAnimationFrame sampling',
+  offline: true,
+  blockedOutboundRequests: 0,
+  errors: [],
+  completed: [],
+  checkpoints: [],
+};
+await mkdir(evidence, { recursive: true });
+
+function percentile(samples, fraction) {
+  if (!samples.length) return null;
+  const sorted = [...samples].sort((a, b) => a - b);
+  return sorted[Math.ceil(sorted.length * fraction) - 1];
+}
+
+async function advance(page, ms) {
+  if (!accelerated) return setTimeout(ms);
+  while (ms > 0) {
+    const chunk = Math.min(ms, 190);
+    await page.clock.fastForward(chunk);
+    ms -= chunk;
+  }
+}
+
+async function packagedServer() {
+  for (let i = 0; i < 40; i++) {
+    if (server.exitCode !== null) throw new Error('Loopback server exited early');
+    try { if ((await fetch(url)).ok) return; } catch { /* still starting */ }
+    await setTimeout(100);
+  }
+  throw new Error('Loopback server did not start');
+}
+
+async function tallyStored(page) {
+  return await page.evaluate(() => new Promise((resolve, reject) => {
+    const open = indexedDB.open('mask-parade-booth', 1);
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const ask = db.transaction('results', 'readonly').objectStore('results').getAll();
+      ask.onerror = () => { reject(ask.error); db.close(); };
+      ask.onsuccess = () => {
+        const rows = ask.result;
+        resolve({ total: rows.length, distinct: new Set(rows.map(row => row.key)).size });
+        db.close();
+      };
+    };
+  }));
+}
+
+try {
+  await packagedServer();
+  browser = await chromium.launch({ channel: process.env.MASK_PARADE_CHROME ?? 'chrome', headless: true });
+  report.browser = browser.version();
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await context.route('**/*', route => {
+    if (route.request().url().startsWith(url)) return route.continue();
+    report.blockedOutboundRequests++;
+    return route.abort();
+  });
+  const stage = await context.newPage();
+  const board = await context.newPage();
+  for (const window of [stage, board]) {
+    window.on('pageerror', error => report.errors.push(error.message));
+    window.on('console', message => {
+      if (message.type() === 'error') report.errors.push(message.location().url + ': ' + message.text());
+    });
+  }
+  await stage.addInitScript(() => {
+    window.boothMeasure = { turnMs: 0, resetMs: 0, previous: 0, started: 0, results: 0, keyAt: 0, frameMs: [], feedbackMs: [] };
+    window.addEventListener('keydown', event => {
+      if (event.code === 'Digit1') window.boothMeasure.keyAt = performance.now();
+    }, true);
+    window.addEventListener('DOMContentLoaded', () => {
+      const game = document.getElementById('game');
+      const picks = document.getElementById('selection-count');
+      const sample = window.boothMeasure;
+      new MutationObserver(() => {
+        if (game.dataset.screen === 'show') {
+          sample.started = performance.now();
+          sample.ended = 0;
+          sample.resetMs = 0;
+          sample.frameMs = [];
+          sample.feedbackMs = [];
+          sample.previous = 0;
+        }
+        if (game.dataset.screen === 'results') {
+          sample.results = performance.now();
+          sample.turnMs = sample.results - sample.started;
+        }
+        if (game.dataset.screen === 'title' && sample.results > 0) {
+          sample.resetMs = performance.now() - sample.results;
+        }
+      }).observe(game, { attributes: true, attributeFilter: ['data-screen'] });
+      new MutationObserver(() => {
+        if (sample.keyAt && !document.getElementById('selection-row').hidden) {
+          sample.feedbackMs.push(performance.now() - sample.keyAt);
+          sample.keyAt = 0;
+        }
+      }).observe(picks, { childList: true });
+      const frame = now => {
+        if (game.dataset.screen === 'show' && sample.previous) sample.frameMs.push(now - sample.previous);
+        sample.previous = game.dataset.screen === 'show' ? now : 0;
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+  });
+  await stage.goto(url);
+  await board.goto(url + '?marquee');
+  await expect(board.locator('#marquee-total')).toHaveText('0 sealed performances');
+  await stage.bringToFront();
+  await expect(stage.locator('#start')).toBeEnabled();
+  await stage.locator('#settings').click();
+  await stage.locator('#sound-setting').uncheck();
+  await stage.getByRole('button', { name: 'Done', exact: true }).click();
+  if (accelerated) {
+    await stage.clock.install();
+    await stage.clock.pauseAt(new Date(Date.now() + 200));
+  }
+  await context.setOffline(true);
+  for (let turn = 1; turn <= turns; turn++) {
+    let elapsed = 0;
+    await stage.locator('#start').click({ force: accelerated });
+    for (let act = 0; act < 6; act++) {
+      if (accelerated) {
+        const target = 7150 + act * 9000;
+        await advance(stage, target - elapsed);
+        elapsed = target;
+      }
+      await expect(stage.locator('#phase-title')).toHaveText('Pick their masks', { timeout: 11500 });
+      await expect(stage.locator('#act-marker')).toHaveText(`0${act + 1} / 06`);
+      await stage.keyboard.press('1');
+      await expect(stage.locator('#selection-count')).toHaveText(act < 2 ? '1 of 1 chosen' : '1 of 2 chosen');
+      if (!accelerated && act < 5) await expect(stage.locator('#phase-title')).not.toHaveText('Pick their masks', { timeout: 3800 });
+    }
+    if (accelerated) await advance(stage, 56100 - elapsed);
+    await expect(stage.locator('#results-panel')).toBeVisible({ timeout: 5500 });
+    const observed = performance.now();
+    await expect(board.locator('#marquee-total')).toHaveText(`${turn} sealed ${turn === 1 ? 'performance' : 'performances'}`, { timeout: 2000 });
+    const boardDelayEstimate = performance.now() - observed;
+    if (accelerated) await advance(stage, 8001);
+    await expect(stage.locator('#title-panel')).toBeVisible({ timeout: 8500 });
+    await expect(stage.locator('#marks')).toBeHidden();
+    await expect(stage.locator('#results-panel')).toBeHidden();
+    const sample = await stage.evaluate(() => window.boothMeasure);
+    assert.equal(sample.feedbackMs.length, 6, 'Missing input feedback event');
+    report.completed.push({ run: turn, elapsedMs: sample.turnMs, resetMs: sample.resetMs, boardDelayEstimate,
+      feedbackP95Ms: percentile(sample.feedbackMs, .95), framesP95Ms: accelerated ? null : percentile(sample.frameMs, .95),
+      feedback: sample.feedbackMs.length, frames: sample.frameMs.length });
+    if (turn === 1 || turn % 10 === 0 || turn === turns) {
+      const storage = await tallyStored(stage);
+      assert.deepEqual(storage, { total: turn, distinct: turn });
+      const snapshot = await stage.evaluate(() => ({ heap: performance.memory?.usedJSHeapSize ?? null, documentElements: document.querySelectorAll('*').length }));
+      report.checkpoints.push({ turn, ...storage, ...snapshot });
+      console.log(`Mask Parade: ${turn}/${turns} sealed turns. ${accelerated ? 'Virtual clock.' : 'Real time.'}`);
+    }
+    assert.deepEqual(report.errors, []);
+    await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
+  }
+  assert.equal(report.blockedOutboundRequests, 0);
+  await context.close();
+  console.log(`Evidence: ${reportPath}`);
+} finally {
+  await browser?.close();
+  if (server.exitCode === null) {
+    const finished = once(server, 'exit');
+    server.kill();
+    await finished;
+  }
+}

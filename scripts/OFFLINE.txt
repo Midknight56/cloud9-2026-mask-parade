@@ -1,0 +1,15 @@
+MASK PARADE · OFFLINE EDITION
+
+Unpack this entire folder. In its terminal, run:
+
+    node serve.mjs
+
+Requires Node 22.18 or later. There are no runtime packages to install.
+Open http://127.0.0.1:4179/ in a current desktop browser.
+For the same-origin second screen, open http://127.0.0.1:4179/?marquee
+in the same browser profile. Put that window on the second display before
+starting a performance. Use Ctrl+C in the terminal to stop the loopback server.
+
+Use the same URL and port on each booth day to retain standings. Choose
+Settings to mute, reduce decoration, turn on high contrast, or clear the day.
+The board retains the last seven local days. Slow practice remains unranked.

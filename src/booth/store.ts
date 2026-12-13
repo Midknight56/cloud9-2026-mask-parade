@@ -1,0 +1,189 @@
+import { COURSE } from '../dance/paths.ts';
+import type { PlayEvent } from '../play/phases.ts';
+import { VERSION } from '../version.ts';
+
+export const DB_NAME = 'mask-parade-booth';
+export const KEEP_DAYS = 7;
+export const LEASE_MS = 6500;
+const LEASE_KEY = 'play-seat';
+const DB_VERSION = 1;
+
+export interface Entry {
+  key: string;
+  board: string;
+  day: string;
+  finish: number;
+  alias: string;
+  points: number;
+  hits: number;
+  perfect: number;
+}
+export interface Ticket { entry: Entry; seed: string; log: PlayEvent[]; }
+export interface Place extends Entry { rank: number; }
+type Lease = { owner: string; expires: number };
+
+export function localDay(date = new Date()): string {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
+}
+
+export const boardKey = (day: string) => `mask-parade/${VERSION}/${COURSE}/${day}`;
+export const ticketKey = (day: string, runId: string) => `${boardKey(day)}/${runId}`;
+
+function expirationDay() {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - KEEP_DAYS + 1);
+  return localDay(cutoff);
+}
+
+const NAMES = ['Copper Wren', 'Paper Hare', 'Amber Finch', 'Velvet Fox', 'Ivory Lark', 'Russet Moth', 'Silver Rook', 'Golden Plover'];
+export function alias(runId: string): string {
+  const slot = Number.parseInt(runId.slice(0, 4), 16);
+  const suffix = Number.parseInt(runId.slice(4, 8), 16) % 900 + 100;
+  return `${NAMES[slot % NAMES.length]} ${suffix}`;
+}
+
+export function rankEntries(entries: Entry[]): Place[] {
+  let rank = 1;
+  return [...entries].sort((a, b) => b.points - a.points || a.finish - b.finish || a.key.localeCompare(b.key)).map((entry, index, sorted) => {
+    if (index > 0 && entry.points !== sorted[index - 1].points) rank = index + 1;
+    return { ...entry, rank };
+  });
+}
+
+function request<T>(operation: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    operation.onsuccess = () => resolve(operation.result);
+    operation.onerror = () => reject(operation.error ?? new Error('Storage request failed'));
+  });
+}
+
+function complete(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error ?? new Error('Storage transaction stopped'));
+    transaction.onerror = () => reject(transaction.error ?? new Error('Storage transaction failed'));
+  });
+}
+
+export class BoothStore {
+  private constructor(private readonly db: IDBDatabase) {}
+
+  static async open(): Promise<BoothStore> {
+    const opening = indexedDB.open(DB_NAME, DB_VERSION);
+    opening.onupgradeneeded = () => {
+      opening.result.createObjectStore('meta');
+      const results = opening.result.createObjectStore('results', { keyPath: 'key' });
+      results.createIndex('board', 'board');
+      opening.result.createObjectStore('staff', { keyPath: 'key' });
+    };
+    let timer = 0;
+    let timedOut = false;
+    const openingDb = request(opening).then(db => {
+      if (timedOut) {
+        db.close();
+        throw new Error('Booth storage opened after its timeout');
+      }
+      return db;
+    });
+    try {
+      const db = await Promise.race([openingDb, new Promise<never>((_, reject) => {
+        timer = globalThis.setTimeout(() => {
+          timedOut = true;
+          reject(new Error('Booth storage could not open'));
+        }, 2400) as unknown as number;
+      })]);
+      db.onversionchange = () => db.close();
+      return new BoothStore(db);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  close() { this.db.close(); }
+
+  async claim(owner: string, now = Date.now()): Promise<boolean> {
+    const tx = this.db.transaction('meta', 'readwrite');
+    const store = tx.objectStore('meta');
+    const changed = complete(tx);
+    const task = async () => {
+      const lease = await request<Lease | undefined>(store.get(LEASE_KEY));
+      if (lease && lease.owner !== owner && lease.expires > now) return false;
+      await request(store.put({ owner, expires: now + LEASE_MS } satisfies Lease, LEASE_KEY));
+      return true;
+    };
+    const [accepted] = await Promise.all([task(), changed]);
+    return accepted;
+  }
+
+  async relinquish(owner: string) {
+    const tx = this.db.transaction('meta', 'readwrite');
+    const store = tx.objectStore('meta');
+    const changed = complete(tx);
+    const task = async () => {
+      const lease = await request<Lease | undefined>(store.get(LEASE_KEY));
+      if (lease?.owner === owner) await request(store.delete(LEASE_KEY));
+    };
+    await Promise.all([task(), changed]);
+  }
+
+  async seal(owner: string, ticket: Ticket, liveDay = localDay()): Promise<'saved' | 'duplicate' | 'lost-seat'> {
+    const tx = this.db.transaction(['meta', 'results', 'staff'], 'readwrite', { durability: 'strict' });
+    const changed = complete(tx);
+    const task = async () => {
+      const scores = tx.objectStore('results');
+      const meta = tx.objectStore('meta');
+      const lease = await request<Lease | undefined>(meta.get(LEASE_KEY));
+      if (lease?.owner !== owner) return 'lost-seat' as const;
+      // Recover an expired renewal only if no other tab has acquired the seat.
+      // This runs in the same transaction as the score, so a transfer cannot race it.
+      const expires = Date.now() + LEASE_MS;
+      await request(meta.put({ owner, expires } satisfies Lease, LEASE_KEY));
+      if (await request<Entry | undefined>(scores.get(ticket.entry.key))) return 'duplicate' as const;
+      await request(scores.add(ticket.entry));
+      if (ticket.entry.day === liveDay) {
+        await request(tx.objectStore('staff').add({ key: ticket.entry.key, day: ticket.entry.day, seed: ticket.seed, log: ticket.log }));
+      }
+      return 'saved' as const;
+    };
+    const sealed = task().catch(error => {
+      try { tx.abort(); } catch { /* an asynchronous IDB error may already have aborted */ }
+      throw error;
+    });
+    const [result] = await Promise.all([sealed, changed]);
+    return result;
+  }
+
+  async standings(day = localDay()): Promise<Place[]> {
+    const tx = this.db.transaction('results', 'readonly');
+    return rankEntries(await request<Entry[]>(tx.objectStore('results').index('board').getAll(boardKey(day))));
+  }
+
+  async purge(day = localDay(), cutoff = expirationDay()) {
+    await this.removeOld(day, cutoff);
+  }
+
+  async clearDay(day: string) {
+    await this.removeOld(day, '', true);
+  }
+
+  private async removeOld(day: string, cutoff: string, clearDay = false) {
+    const tx = this.db.transaction(['results', 'staff'], 'readwrite');
+    const changed = complete(tx);
+    const sweep = (name: 'results' | 'staff') => {
+      const cursor = tx.objectStore(name).openCursor();
+      cursor.onsuccess = () => {
+        const position = cursor.result;
+        if (!position) return;
+        const row = position.value as Pick<Entry, 'day' | 'board'>;
+        const remove = clearDay
+          ? row.day === day && (name === 'staff' ? String(position.primaryKey).startsWith(boardKey(day) + '/') : row.board === boardKey(day))
+          : name === 'staff' ? row.day !== day : row.day < cutoff;
+        if (remove) position.delete();
+        position.continue();
+      };
+    };
+    sweep('results');
+    sweep('staff');
+    await changed;
+  }
+}

@@ -1,0 +1,5 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Mask Parade geometry and clock" type="NodeJSConfigurationType" node-parameters="--experimental-transform-types --disable-warning=ExperimentalWarning" path-to-js-file="tests/core.test.ts" working-dir="$PROJECT_DIR$">
+    <method v="2" />
+  </configuration>
+</component>

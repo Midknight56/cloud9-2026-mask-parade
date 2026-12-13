@@ -1,0 +1,515 @@
+import { BoothChannel } from './booth/channel.ts';
+import { openMarquee } from './booth/marquee.ts';
+import { alias, boardKey, BoothStore, localDay, ticketKey, type Entry } from './booth/store.ts';
+import { StageArt, stageFrame } from './dance/art.ts';
+import { makePerformance, PREVIEW } from './dance/paths.ts';
+import { Inputs } from './play/input.ts';
+import { INTERRUPT_MS, MAX_GAP, READY_MS, Show, type Mode } from './play/phases.ts';
+import { scoreDance } from './play/score.ts';
+import { TheatreSound } from './play/sound.ts';
+import { byId, Screens, showLeaders, versionTags } from './screens.ts';
+
+type Seat = 'owned' | 'spectator' | 'storage';
+type Preferences = { sound: boolean; quiet: boolean; contrast: boolean };
+
+const PREF_KEY = 'mask-parade-settings';
+const MOTIF_KEY = 'mask-parade-motifs';
+
+function token(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, '0')).join('');
+}
+
+function readPreferences(): Preferences {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}');
+    return {
+      sound: typeof saved.sound === 'boolean' ? saved.sound : true,
+      quiet: typeof saved.quiet === 'boolean' ? saved.quiet : matchMedia('(prefers-reduced-motion: reduce)').matches,
+      contrast: typeof saved.contrast === 'boolean' ? saved.contrast : matchMedia('(prefers-contrast: more)').matches,
+    };
+  } catch {
+    return { sound: true, quiet: matchMedia('(prefers-reduced-motion: reduce)').matches, contrast: false };
+  }
+}
+
+function button(label: string, main = true): HTMLButtonElement {
+  const option = document.createElement('button');
+  option.type = 'button';
+  option.className = `button ${main ? 'gold' : 'outline'}`;
+  option.textContent = label;
+  return option;
+}
+
+function paragraph(copy: string): HTMLElement {
+  const p = document.createElement('p');
+  p.textContent = copy;
+  return p;
+}
+
+class Theatre {
+  private readonly screens = new Screens();
+  private readonly sound = new TheatreSound();
+  private readonly preferences = readPreferences();
+  private readonly owner = token();
+  private readonly input: Inputs;
+  private readonly channel: BoothChannel;
+  private readonly art: StageArt;
+  private store?: BoothStore;
+  private seat: Seat = 'storage';
+  private show?: Show;
+  private controller?: number;
+  private ready = false;
+  private acquiring = false;
+  private startedAt = 0;
+  private rafAt = 0;
+  private previewAt = 0;
+  private sequence = 0;
+  private day = localDay();
+  private dialogKind = '';
+  private audioOk = true;
+  private hiddenAt = 0;
+  private idleKey = 0;
+
+  constructor(art: StageArt) {
+    this.art = art;
+    this.input = new Inputs(() => this.sync(), (action, controller) => this.handle(action, controller),
+      () => this.interrupt('The controller was disconnected.'));
+    this.channel = new BoothChannel(signal => {
+      if (signal.type === 'sealed') void this.readStandings();
+    });
+    this.applyPreferences();
+    this.bindButtons();
+    this.screens.idle('owned', false);
+    window.addEventListener('blur', () => this.interrupt('The play window lost focus.'));
+    window.addEventListener('focus', () => {
+      this.sync();
+      if (!this.show) void this.claim();
+      else void this.readStandings();
+    });
+    window.addEventListener('pagehide', () => {
+      this.interrupt('The play window was hidden.');
+      void this.store?.relinquish(this.owner).catch(() => undefined);
+    });
+    window.addEventListener('pageshow', () => { if (this.ready && !this.show) void this.claim(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.interrupt('The play window was hidden.');
+      else this.sync();
+    });
+    window.setInterval(() => { void this.heartbeat(); }, 1250);
+    requestAnimationFrame(this.frame);
+    void this.init();
+  }
+
+  private async init() {
+    try {
+      this.store = await BoothStore.open();
+      await this.store.purge();
+      this.seat = await this.store.claim(this.owner) ? 'owned' : 'spectator';
+    } catch {
+      this.seat = 'storage';
+    }
+    this.ready = true;
+    this.screens.idle(this.seat, this.ready);
+    await this.readStandings();
+  }
+
+  private idle(focus = false) {
+    this.show = undefined;
+    this.input.setScene();
+    this.input.setController(undefined);
+    this.controller = undefined;
+    this.idleKey++;
+    this.previewAt = performance.now();
+    this.sound.stop();
+    if (this.dialogKind === 'pause') this.screens.dialog.close();
+    this.screens.idle(this.seat, this.ready);
+    if (focus && this.seat !== 'spectator') byId('start').focus({ preventScroll: true });
+    void this.readStandings();
+  }
+
+  private async heartbeat() {
+    if (!this.ready) return;
+    const today = localDay();
+    if (today !== this.day) {
+      this.day = today;
+      try { localStorage.removeItem(MOTIF_KEY); } catch { /* disabled */ }
+      try { await this.store?.purge(today); } catch { /* next refresh can recover */ }
+      await this.readStandings();
+    }
+    if (this.seat === 'owned' || (this.seat === 'storage' && !this.show && document.hasFocus())) await this.claim();
+    else if (!this.show) await this.readStandings();
+  }
+
+  private async claim() {
+    if (!this.ready || this.acquiring) return;
+    this.acquiring = true;
+    const previous = this.seat;
+    try {
+      this.store ??= await BoothStore.open();
+      this.seat = await this.store.claim(this.owner) ? 'owned' : 'spectator';
+    } catch {
+      this.store?.close();
+      this.store = undefined;
+      this.seat = 'storage';
+    } finally {
+      this.acquiring = false;
+    }
+    if (this.seat === 'spectator' && this.show && this.show.scene.phase !== 'results') {
+      this.screens.announce('The play seat moved to another tab. This performance was abandoned.');
+      this.idle();
+    } else if (this.seat === 'storage' && this.show?.mode === 'ranked') {
+      this.show.mode = 'temporary';
+      this.screens.updateMode(this.show);
+    } else if (previous !== this.seat && !this.show) {
+      this.screens.idle(this.seat, this.ready);
+    }
+    if (previous !== this.seat) await this.readStandings();
+  }
+
+  private async readStandings() {
+    const current = ++this.sequence;
+    const status = byId('board-status');
+    if (!this.store) {
+      showLeaders(byId('home-leaders'), [], 3);
+      status.textContent = 'The daily board is unavailable.';
+      return;
+    }
+    try {
+      const places = await this.store.standings();
+      if (current !== this.sequence) return;
+      showLeaders(byId('home-leaders'), places, 3);
+      status.textContent = places.length ? `${places.length} sealed ${places.length === 1 ? 'performance' : 'performances'} today` : 'Waiting for the first playbill.';
+    } catch {
+      if (current !== this.sequence) return;
+      showLeaders(byId('home-leaders'), [], 3);
+      status.textContent = 'The daily board is unavailable.';
+    }
+  }
+
+  private start(mode: Mode, controller?: number) {
+    if (!this.ready || this.seat === 'spectator' || document.hidden || !document.hasFocus() || this.screens.dialog.open ||
+      (this.show && this.show.scene.phase !== 'results')) return false;
+    const day = localDay();
+    let previous = '';
+    try {
+      const saved = localStorage.getItem(MOTIF_KEY)?.split('/');
+      if (saved?.[0] === day) previous = saved[1];
+    } catch { /* optional */ }
+    const performancePlan = makePerformance(previous);
+    try { localStorage.setItem(MOTIF_KEY, `${day}/${performancePlan.motifs}`); } catch { /* optional */ }
+    if (mode === 'ranked' && this.seat === 'storage') mode = 'temporary';
+    const now = performance.now();
+    const running = new Show(performancePlan, mode, now, token(), day);
+    this.show = running;
+    this.rafAt = now;
+    this.startedAt = now;
+    this.controller = controller;
+    this.input.setController(controller);
+    this.input.setScene(running.scene);
+    this.screens.start(running);
+    window.scrollTo(0, 0);
+    void this.sound.unlock().then(ok => {
+      this.audioOk = ok;
+      if (this.show === running && running.scene.phase === 'curtain' && running.interruptionAt === null) this.sound.phase('curtain');
+    });
+    this.channel.send({ type: 'curtain', until: Date.now() + READY_MS });
+    return true;
+  }
+
+  private sync(now = performance.now()): string {
+    const show = this.show;
+    if (!show) return `idle-${this.idleKey}`;
+    if (show.interruptionAt !== null) {
+      if (show.abandoned(Date.now())) this.idle(!document.hidden);
+      else {
+        const remaining = Math.ceil((INTERRUPT_MS - Date.now() + show.interruptionAt) / 1000);
+        const clock = document.getElementById('pause-time');
+        if (clock) clock.textContent = `${remaining} s`;
+      }
+      return 'pause';
+    }
+    const gap = now - this.rafAt;
+    const terminal = show.scene.phase === 'results' || show.scene.phase === 'expired';
+    if (!terminal && (gap > MAX_GAP || document.hidden)) {
+      this.interrupt(gap > MAX_GAP ? 'The performance clock stopped.' : 'The play window was hidden.', Date.now() - Math.max(0, gap));
+      if (show.abandoned(Date.now())) this.idle(!document.hidden);
+      return 'pause';
+    }
+    const before = show.scene.key;
+    const scene = show.advance(now);
+    if (scene.phase === 'expired') {
+      this.idle(!document.hidden);
+      return `idle-${this.idleKey}`;
+    }
+    if (before !== scene.key) {
+      this.input.setScene(scene);
+      this.sound.stop();
+      this.sound.phase(scene.phase, show.results[scene.act]?.hits);
+      if (scene.phase === 'results') {
+        this.screens.playbill(show);
+        if (show.canRank) void this.save(show);
+      } else {
+        this.screens.onPhase(show);
+      }
+    }
+    return `${show.runId}/${scene.key}/${show.locked}`;
+  }
+
+  private readonly frame = (now: number) => {
+    this.sync(now);
+    this.rafAt = now;
+    if (!document.hidden) {
+      this.input.poll();
+      const show = this.show;
+      if (show && show.interruptionAt === null) {
+        const scene = show.scene;
+        this.screens.tick(scene);
+        if (scene.phase === 'results') {
+          const seconds = String(Math.ceil((scene.duration - scene.elapsed) / 1000));
+          if (byId('reset-seconds').textContent !== seconds) byId('reset-seconds').textContent = seconds;
+          this.art.draw(stageFrame(PREVIEW, 'curtain', 0), now / 1000);
+        } else if (scene.phase !== 'expired') {
+          const frame = stageFrame(show.performance.dances[scene.act], scene.phase, scene.elapsed / scene.duration, show.results[scene.act]);
+          this.art.draw(frame, (now - this.startedAt) / 1000);
+        }
+      } else if (!show) {
+        this.preview(now);
+      }
+    }
+    requestAnimationFrame(this.frame);
+  };
+
+  private preview(now: number) {
+    const elapsed = (now - this.previewAt + 10800) % 10800;
+    const result = scoreDance(PREVIEW.answer, PREVIEW.answer);
+    const phase = elapsed < 2100 ? 'cue' : elapsed < 5900 ? 'track' : elapsed < 7300 ? 'answer' : elapsed < 9300 ? 'reveal' : 'curtain';
+    const time = phase === 'cue' ? elapsed / 2100
+      : phase === 'track' ? (elapsed - 2100) / 3800
+      : phase === 'answer' ? (elapsed - 5900) / 1400
+      : phase === 'reveal' ? (elapsed - 7300) / 2000 : (elapsed - 9300) / 1500;
+    const messages = { cue: 'Rehearsal · Find the light', track: 'Rehearsal · Follow the bearer',
+      answer: 'Rehearsal · The masks stop', reveal: 'Rehearsal · See the route', curtain: 'Silent rehearsal' };
+    const label = byId('preview-state');
+    if (label.textContent !== messages[phase]) label.textContent = messages[phase];
+    this.art.draw(stageFrame(PREVIEW, phase, time, result), now / 1000, PREVIEW);
+  }
+
+  private async save(show: Show) {
+    const { points, hits, perfect } = show.summary();
+    const key = ticketKey(show.day, show.runId);
+    const entry: Entry = { key, board: boardKey(show.day), day: show.day, finish: Date.now(), alias: alias(show.runId), points, hits, perfect };
+    const showTemporary = () => {
+      if (this.show === show) byId('result-note').textContent = 'Temporary result. This playbill could not be saved.';
+    };
+    if (!this.store) {
+      showTemporary();
+      return;
+    }
+    try {
+      const result = await this.store.seal(this.owner, { entry, seed: show.performance.seed, log: show.log });
+      if (result === 'lost-seat') {
+        showTemporary();
+        return;
+      }
+      this.channel.send({ type: 'sealed' });
+      const match = (await this.store.standings(show.day)).find(place => place.key === key);
+      if (this.show === show) this.screens.ranking(match);
+    } catch {
+      showTemporary();
+    }
+  }
+
+  private interrupt(reason: string, wallTime = Date.now()) {
+    const show = this.show;
+    if (!show || show.interruptionAt !== null || show.scene.phase === 'results' || show.scene.phase === 'expired') {
+      this.sound.stop();
+      return;
+    }
+    this.hiddenAt = wallTime;
+    show.interrupt(wallTime);
+    this.sound.stop();
+    this.screens.updateMode(show);
+    this.dialogKind = 'pause';
+    const body = this.screens.modal('Show paused');
+    const resume = button('Resume as practice');
+    const restart = button('Return to the lobby', false);
+    const wait = paragraph('Returns to the lobby after 10 seconds. ');
+    const timer = document.createElement('strong');
+    timer.id = 'pause-time';
+    timer.textContent = '10 s';
+    wait.append(timer);
+    body.append(paragraph(reason + ' This turn is now unranked.'), wait, resume, restart);
+    resume.addEventListener('click', () => this.resume());
+    restart.addEventListener('click', () => this.idle(true));
+  }
+
+  private resume() {
+    const now = performance.now();
+    if (!this.show?.resume(now, Date.now())) return;
+    this.startedAt += Math.max(0, Date.now() - this.hiddenAt);
+    this.rafAt = now;
+    this.controller = undefined;
+    this.input.setController(undefined);
+    this.screens.dialog.close();
+    this.screens.onPhase(this.show);
+    this.screens.updateChoices(this.show);
+    void this.sound.unlock();
+  }
+
+  private handle(action: 'primary' | 'focus-next' | 'focus-prev' | 'confirm' | 'pause' | { floor: number }, controller?: number): boolean {
+    const phaseToken = this.sync();
+    if (document.hidden || !document.hasFocus()) return false;
+    const show = this.show;
+    if (this.screens.dialog.open) {
+      if (this.dialogKind === 'pause' && controller !== undefined && action === 'primary') {
+        this.resume();
+        return true;
+      }
+      return false;
+    }
+    if (action === 'pause') {
+      if (!show) return controller !== undefined && this.start('ranked', controller);
+      if (show.scene.phase === 'results') this.idle(true);
+      else this.interrupt('You paused the show.');
+      return true;
+    }
+    if (action === 'primary' && (!show || show.scene.phase === 'results')) {
+      return this.start(show?.mode === 'practice' ? 'practice' : 'ranked', controller);
+    }
+    if (!show || show.scene.phase !== 'answer' || show.locked) return false;
+    if (controller !== undefined && this.controller !== controller) {
+      this.controller = controller;
+      this.input.setController(controller);
+    }
+    if (action === 'focus-next' || action === 'focus-prev') return this.screens.focusChoice(action === 'focus-next' ? 1 : -1);
+    if (action === 'confirm') {
+      const locked = show.confirm(show.scene.key, performance.now());
+      if (locked === 'locked') {
+        this.sound.lock();
+        this.screens.updateChoices(show);
+        this.screens.alertAnswer('Answer sealed. Wait for the bell.');
+      }
+      return true;
+    }
+    const floor = action === 'primary' ? this.screens.currentChoice() : action.floor;
+    if (floor === undefined) return this.screens.focusChoice(1);
+    const stamp = `${show.runId}/${show.scene.key}/${show.locked}`;
+    if (stamp !== phaseToken) return false;
+    const result = show.toggle(floor, show.scene.key, performance.now());
+    if (result === 'over') this.screens.alertAnswer('All lanterns assigned. Remove a mask to change your pick.');
+    if (result === 'picked' || result === 'removed') {
+      this.sound.select(result === 'removed');
+      this.screens.updateChoices(show);
+      const count = show.performance.dances[show.scene.act].act.lightCount - show.chosen.size;
+      this.screens.alertAnswer(count ? `Choose ${count} more.` : 'Ready to confirm.');
+    }
+    return result !== 'ignored';
+  }
+
+  private bindButtons() {
+    const fresh = (name: string, run: () => unknown) => {
+      const control = byId<HTMLButtonElement>(name);
+      control.addEventListener('click', event => { if (this.input.validClick(event, control)) run(); });
+    };
+    fresh('start', () => this.start('ranked'));
+    fresh('practice', () => this.start('practice'));
+    fresh('again', () => this.start(this.show?.mode === 'practice' ? 'practice' : 'ranked'));
+    fresh('confirm', () => this.handle('confirm'));
+    fresh('claim', () => this.claim());
+    this.screens.marks.addEventListener('click', event => {
+      const node = event.target instanceof HTMLElement ? event.target.closest<HTMLButtonElement>('[data-choose]') : null;
+      if (node && this.input.validClick(event, node)) this.handle({ floor: Number(node.dataset.choose) });
+    });
+    byId('pause').addEventListener('click', () => { this.sync(); this.interrupt('You paused the show.'); });
+    byId('help').addEventListener('click', () => this.openDialog('help', 'How to play'));
+    byId('credits').addEventListener('click', () => {
+      if (!this.show) this.openDialog('credits', 'Credits');
+    });
+    byId('settings').addEventListener('click', () => this.settings());
+    this.screens.dialog.addEventListener('cancel', event => { if (this.dialogKind === 'pause') event.preventDefault(); });
+    this.screens.dialog.addEventListener('close', () => {
+      if (this.dialogKind === 'pause' && this.show?.interruptionAt !== null && this.show) this.resume();
+      this.dialogKind = '';
+    });
+  }
+
+  private openDialog(kind: 'help' | 'credits' | 'settings', title: string) {
+    this.dialogKind = kind;
+    const body = this.screens.modal(title, byId<HTMLTemplateElement>(kind + '-copy'));
+    versionTags(body);
+  }
+
+  private settings() {
+    if (this.show) return;
+    this.openDialog('settings', 'Booth settings');
+    for (const [id, property] of [['sound', 'sound'], ['decor', 'quiet'], ['contrast', 'contrast']] as const) {
+      const box = byId<HTMLInputElement>(`${id}-setting`);
+      box.checked = this.preferences[property];
+      box.addEventListener('change', () => {
+        this.preferences[property] = box.checked;
+        this.applyPreferences();
+        try { localStorage.setItem(PREF_KEY, JSON.stringify(this.preferences)); } catch { /* current window still has the chosen settings */ }
+        if (property === 'sound' && box.checked) void this.sound.unlock().then(ok => {
+          this.audioOk = ok;
+          if (ok) this.sound.select();
+          this.audioStatus();
+        });
+        else this.audioStatus();
+      });
+    }
+    this.audioStatus();
+    byId<HTMLButtonElement>('clear-board').disabled = !this.store || this.seat !== 'owned';
+    byId('clear-board').addEventListener('click', () => this.confirmClear());
+  }
+
+  private audioStatus() {
+    const status = document.getElementById('audio-state');
+    if (status) status.textContent = this.preferences.sound ? this.audioOk ? '' : 'Audio could not start. All cues remain visible.' : 'Sound muted.';
+  }
+
+  private confirmClear() {
+    if (!this.store || this.seat !== 'owned' || this.show) return;
+    this.dialogKind = 'clear';
+    const body = this.screens.modal('Clear the daily board?');
+    const clear = button('Clear today’s scores');
+    const cancel = button('Keep scores', false);
+    const info = paragraph('This removes today’s playbills and staff verification logs from this booth.');
+    body.append(info, clear, cancel);
+    cancel.addEventListener('click', () => this.settings());
+    clear.addEventListener('click', async () => {
+      clear.disabled = true;
+      try {
+        if (!this.store || this.seat !== 'owned') {
+          info.textContent = 'The play seat moved. Close this dialog and check the play seat.';
+          return;
+        }
+        await this.store.clearDay(localDay());
+        this.channel.send({ type: 'sealed' });
+        void this.readStandings();
+        this.screens.dialog.close();
+      } catch {
+        info.textContent = 'The board could not be cleared. Check the play seat and try again.';
+        clear.disabled = false;
+      }
+    });
+  }
+
+  private applyPreferences() {
+    this.art.setQuiet(this.preferences.quiet);
+    this.sound.setEnabled(this.preferences.sound);
+    document.documentElement.classList.toggle('high-contrast', this.preferences.contrast);
+  }
+}
+
+versionTags();
+if (new URLSearchParams(location.search).has('marquee')) {
+  void openMarquee();
+} else {
+  try {
+    const art = new StageArt(byId<HTMLCanvasElement>('art'));
+    new Theatre(art);
+  } catch {
+    byId('load-state').textContent = 'Canvas or browser storage controls could not initialize. Try a current browser with JavaScript enabled.';
+    byId('art-fallback').hidden = false;
+  }
+}

@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { alias, boardKey, localDay, rankEntries } from '../src/booth/store.ts';
+import { stageFrame } from '../src/dance/art.ts';
+import { ACTS, makeDance, makePerformance, replayPerformance } from '../src/dance/paths.ts';
+import { MIN_SEPARATION } from '../src/dance/stage.ts';
+import { minimumViewportWidth, validateCueIndependence, validateGeometry } from '../src/dance/validate.ts';
+import { RANKED, sceneAt, Show } from '../src/play/phases.ts';
+import { scoreDance, tally } from '../src/play/score.ts';
+import { maskLabels } from '../src/screens.ts';
+
+const launch = (draw = () => 0) => new Show(makePerformance('', draw), 'ranked', 1000, 'controlled', '2026-12-13');
+const startOfAnswer = (index: number) => 8000 + index * 9000;
+
+test('all ranked variants preserve cast separation, placement, reach and continuous speed', () => {
+  const geometry = validateGeometry();
+  assert.equal(geometry.variants, 1232);
+  assert.equal(geometry.nearPasses, geometry.variants);
+  assert.ok(geometry.minimumGap > MIN_SEPARATION);
+  assert.ok(geometry.minimumClearance > 0);
+  assert.ok(geometry.maximumSpeed < 3500);
+  assert.ok(minimumViewportWidth() < 362);
+  console.log(JSON.stringify(geometry));
+});
+
+test('cue-only advantage is zero in every cue, offset, motif and round', () => {
+  const audit = validateCueIndependence();
+  assert.equal(audit.combinations, 2208);
+  assert.equal(audit.blindPoints, audit.baseline);
+  assert.ok(Math.abs(audit.baseline - 343 - 1 / 3) < 1e-9);
+});
+
+test('masked draw inputs and labels contain no information about target assignments', () => {
+  for (const [act] of ACTS.entries()) {
+    const a = makeDance(act, { motif: 5, shift: 1, offset: 1, cue: 0 });
+    const b = makeDance(act, { motif: 5, shift: 1, offset: 1, cue: 1 });
+    assert.notDeepEqual(a.answer, b.answer);
+    assert.notDeepEqual(stageFrame(a, 'cue', .5), stageFrame(b, 'cue', .5));
+    for (let sample = 0; sample <= 16; sample++) {
+      assert.deepEqual(stageFrame(a, 'track', sample / 16), stageFrame(b, 'track', sample / 16));
+      assert.deepEqual(stageFrame(a, 'answer', sample / 16), stageFrame(b, 'answer', sample / 16));
+    }
+    assert.deepEqual(maskLabels(a), maskLabels(b));
+  }
+});
+
+test('replaying a run recovers all frame positions and the prior choreography cannot repeat', () => {
+  const first = makePerformance('', () => 0);
+  const second = makePerformance(first.motifs, () => 0);
+  const replay = replayPerformance(second.seed);
+  assert.notEqual(first.motifs, second.motifs);
+  assert.deepEqual(first.dances.map(dance => dance.answer), second.dances.map(dance => dance.answer));
+  assert.deepEqual(second.dances.map(dance => stageFrame(dance, 'track', .62)),
+    replay.dances.map(dance => stageFrame(dance, 'track', .62)));
+  assert.throws(() => replayPerformance('x'.repeat(24)));
+  assert.throws(() => replayPerformance('f'.repeat(24)));
+});
+
+test('ranked intervals advance before taking fresh input at a boundary', () => {
+  assert.equal(sceneAt(1999.99, RANKED).phase, 'curtain');
+  assert.equal(sceneAt(2000, RANKED).phase, 'cue');
+  assert.equal(sceneAt(3500, RANKED).phase, 'track');
+  assert.equal(sceneAt(7000, RANKED).phase, 'answer');
+  assert.equal(sceneAt(10000, RANKED).phase, 'reveal');
+  assert.equal(sceneAt(55999, RANKED).phase, 'reveal');
+  assert.equal(sceneAt(56000, RANKED).phase, 'results');
+  assert.equal(sceneAt(64000, RANKED).phase, 'expired');
+  const show = launch();
+  assert.equal(show.toggle(1, '0-answer', 7999.999), 'ignored');
+  assert.equal(show.toggle(1, '0-answer', 8000), 'picked');
+  assert.equal(show.toggle(1, '0-track', 8000), 'ignored');
+  assert.equal(show.toggle(1, '0-answer', 11000), 'ignored');
+  assert.deepEqual(show.results[0].chosen, [1]);
+});
+
+test('deselection, excess picks, confirmation and multi-phase skips', () => {
+  const show = launch();
+  assert.equal(show.toggle(1, '0-answer', 8000), 'picked');
+  assert.equal(show.toggle(2, '0-answer', 8001), 'over');
+  assert.equal(show.toggle(1, '0-answer', 8002), 'removed');
+  assert.equal(show.confirm('0-answer', 8003), 'ignored');
+  assert.equal(show.toggle(2, '0-answer', 8004), 'picked');
+  assert.equal(show.confirm('0-answer', 8005), 'locked');
+  assert.equal(show.scene.phase, 'answer');
+  assert.equal(show.toggle(2, '0-answer', 8006), 'ignored');
+  show.advance(57000);
+  assert.equal(show.results.length, 6);
+  assert.ok(show.summary().supplied && show.canRank);
+  assert.deepEqual(show.results[0].chosen, [2]);
+  assert.equal(show.chosen.size, 0);
+});
+
+test('zero, mixed 700 and perfect 1000 plays match points with no speed bonus', () => {
+  const play = (recipe: number[]) => {
+    const show = launch();
+    for (const [index, correct] of recipe.entries()) {
+      const answer = show.performance.dances[index].answer;
+      for (const mark of answer.slice(0, correct)) show.toggle(mark, `${index}-answer`, startOfAnswer(index));
+    }
+    show.advance(57000);
+    return show;
+  };
+  const zero = play([0, 0, 0, 0, 0, 0]);
+  assert.equal(zero.summary().points, 0);
+  assert.equal(zero.canRank, false);
+  assert.equal(play([1, 0, 1, 2, 2, 1]).summary().points, 700);
+  const best = play([1, 1, 2, 2, 2, 2]);
+  assert.deepEqual(best.summary(), { points: 1000, hits: 10, perfect: 6, available: 10, supplied: true });
+  assert.equal(tally([scoreDance([1, 1, 4], [1, 5])]).points, 100);
+});
+
+test('interruption voids ranking, resumes at the same instant and abandons at ten seconds', () => {
+  const show = launch();
+  show.advance(8000);
+  show.interrupt(10000);
+  show.advance(9500);
+  assert.equal(show.toggle(1, '0-answer', 9501), 'ignored');
+  assert.equal(show.resume(10000, 16000), true);
+  assert.equal(show.scene.elapsed, 0);
+  assert.equal(show.mode, 'practice');
+  assert.equal(show.toggle(1, '0-answer', 10001), 'picked');
+  show.interrupt(20000);
+  assert.equal(show.abandoned(29999), false);
+  assert.equal(show.abandoned(30000), true);
+  assert.equal(show.resume(31000, 30000), false);
+  assert.equal(show.canRank, false);
+});
+
+test('one daily board combines seeds and gives ties a shared place', () => {
+  const day = localDay(new Date(2026, 11, 13, 23, 59));
+  const key = boardKey(day);
+  assert.match(key, /mask-parade\/0\.1\.0\/parade-01\/2026-12-13/u);
+  const result = rankEntries([
+    { key: 'b', board: key, day, finish: 2, alias: alias('cafecafe'), hits: 8, perfect: 3, points: 800 },
+    { key: 'a', board: key, day, finish: 1, alias: alias('deadbeef'), hits: 8, perfect: 3, points: 800 },
+    { key: 'c', board: key, day, finish: 0, alias: alias('86753090'), hits: 1, perfect: 1, points: 100 },
+  ]);
+  assert.deepEqual(result.map(({ key: run, rank }) => [run, rank]), [['a', 1], ['b', 1], ['c', 3]]);
+});
+test('labeled random and perfect scoring controls', () => {
+  let state = 0x9e3779b9;
+  const draw = (limit: number) => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) % limit;
+  };
+  const turns = 2500;
+  let sum = 0;
+  let square = 0;
+  for (let i = 0; i < turns; i++) {
+    const { dances } = makePerformance('', draw);
+    const scores = dances.map(dance => {
+      const choices = [...dance.floorNumbers];
+      for (let slot = 0; slot < dance.act.lightCount; slot++) {
+        const swap = slot + draw(choices.length - slot);
+        [choices[slot], choices[swap]] = [choices[swap], choices[slot]];
+      }
+      return scoreDance(choices.slice(0, dance.act.lightCount), dance.answer);
+    });
+    assert.equal(tally(dances.map(dance => scoreDance(dance.answer, dance.answer))).points, 1000);
+    const points = tally(scores).points;
+    sum += points;
+    square += points ** 2;
+  }
+  const mean = sum / turns;
+  const standardError = Math.sqrt((square / turns - mean ** 2) / turns);
+  assert.ok(Math.abs(mean - (343 + 1 / 3)) < standardError * 4);
+  console.log(JSON.stringify({ simulatedRandomTurns: turns, mean, standardError, perfectReference: 1000 }));
+});
