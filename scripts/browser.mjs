@@ -307,7 +307,32 @@ async function probeInputDeadline(page) {
   await expect(page.locator('#points')).toHaveText('100');
   assert.deepEqual(samples, [99.9, 99.9]);
   await capture(page, '15-deadline-reveal');
-  return { focus, samples, points: 100 };
+  await go(page, 46060);
+  await expect(page.locator('#result-rank')).toHaveText('#1');
+  const saved = await page.evaluate(async () => {
+    const { DB_NAME } = await import('/booth/store.js');
+    const { replayPerformance } = await import('/dance/paths.js');
+    const { Show } = await import('/play/phases.js');
+    const audit = await new Promise((resolve, reject) => {
+      const open = indexedDB.open(DB_NAME);
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const read = db.transaction('staff').objectStore('staff').getAll();
+        read.onerror = () => { db.close(); reject(read.error); };
+        read.onsuccess = () => { db.close(); resolve(read.result); };
+      };
+    });
+    if (audit.length !== 1) throw new Error('Expected exactly one sealed staff log');
+    const [{ seed, day, log }] = audit;
+    const replay = new Show(replayPerformance(seed), 'ranked', 0, 'replay', day);
+    const pick = log.find(event => event.action === 'pick');
+    const move = replay.toggle(pick.floor, pick.act + '-answer', pick.ms);
+    replay.advance(56000);
+    return { loggedPickMs: pick.ms, replayMove: move, replayPoints: replay.summary().points };
+  });
+  assert.deepEqual(saved, { loggedPickMs: 9999, replayMove: 'picked', replayPoints: 100 });
+  return { focus, samples, points: 100, saved };
 }
 
 async function probeClearAcrossMidnight(page) {
@@ -656,7 +681,7 @@ try {
   reports.push({ version: JSON.parse(manifest).version,
     manifestSha256: createHash('sha256').update(manifest).digest('hex'), measuredMarquee, measuredDeadline,
     regressionChecks: ['held Enter across reset', 'fresh key after reset', 'mouse double click', 'rapid touch undo', 'saved score with rank read failure',
-      'stale clear confirmation', 'clear across midnight', 'input straddling the reveal', 'gamepad focus after mouse start',
+      'stale clear confirmation', 'clear across midnight', 'input straddling the reveal', 'stored staff replay', 'gamepad focus after mouse start',
       'full marquee before and during a cue', 'marquee after failed read and recovery'],
     browser: browser.version(), first, second, touch, simulatedGamepad: controller, sealed: 2, maskedPixelComparisons: pixelChecks, viewport: '1280×720, 1920×1080 and 390×844', externalRequests: outbound.length, issues });
   await context.close();
