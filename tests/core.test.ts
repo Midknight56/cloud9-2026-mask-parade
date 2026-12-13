@@ -74,6 +74,57 @@ test('ranked intervals advance before taking fresh input at a boundary', () => {
   assert.deepEqual(show.results[0].chosen, [1]);
 });
 
+test('staff replay preserves accepted picks and edits at the answer deadline', () => {
+  const seed = '0'.repeat(24);
+  const show = () => new Show(replayPerformance(seed), 'ranked', 0, 'staff-test', '2026-12-13');
+  const assertReplay = (live: Show) => {
+    live.advance(56000);
+    const replay = show();
+    for (const event of live.log) {
+      const key = event.act + '-answer';
+      if (event.action === 'pick') assert.equal(replay.toggle(event.floor!, key, event.ms), 'picked');
+      else if (event.action === 'undo') assert.equal(replay.toggle(event.floor!, key, event.ms), 'removed');
+      else if (event.action === 'lock') assert.equal(replay.confirm(key, event.ms), 'locked');
+      else replay.advance(event.ms);
+    }
+    assert.deepEqual(replay.results, live.results);
+    assert.deepEqual(replay.summary(), live.summary());
+  };
+
+  for (const ms of [6999.9, 7000, 9999.45, 9999.5, 9999.9, 10000]) {
+    const live = show();
+    const floor = live.performance.dances[0].answer[0];
+    const inside = ms >= 7000 && ms < 10000;
+    assert.equal(live.toggle(floor, '0-answer', ms), inside ? 'picked' : 'ignored');
+    assertReplay(live);
+    assert.equal(live.summary().points, inside ? 100 : 0);
+    assert.equal(live.log.find(event => event.action === 'pick')?.ms, inside ? Math.floor(ms) : undefined);
+  }
+  const undo = show();
+  const lock = show();
+  for (const live of [undo, lock]) {
+    const floor = live.performance.dances[0].answer[0];
+    assert.equal(live.toggle(floor, '0-answer', 7000), 'picked');
+  }
+  assert.equal(undo.toggle(undo.performance.dances[0].answer[0], '0-answer', 9999.9), 'removed');
+  assert.equal(lock.confirm('0-answer', 9999.9), 'locked');
+  assertReplay(undo);
+  assertReplay(lock);
+  assert.equal(undo.summary().points, 0);
+  assert.equal(lock.summary().points, 100);
+
+  const tied = show();
+  const floor = tied.performance.dances[0].answer[0];
+  assert.equal(tied.toggle(floor, '0-answer', 9999.1), 'picked');
+  assert.equal(tied.toggle(floor, '0-answer', 9999.2), 'removed');
+  assert.equal(tied.toggle(floor, '0-answer', 9999.3), 'picked');
+  assert.equal(tied.confirm('0-answer', 9999.4), 'locked');
+  assert.deepEqual(tied.log.map(event => [event.ms, event.action]),
+    [[9999, 'pick'], [9999, 'undo'], [9999, 'pick'], [9999, 'lock']]);
+  assertReplay(tied);
+  assert.equal(tied.summary().points, 100);
+});
+
 test('deselection, excess picks, confirmation and multi-phase skips', () => {
   const show = launch();
   assert.equal(show.toggle(1, '0-answer', 8000), 'picked');

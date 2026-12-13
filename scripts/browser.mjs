@@ -532,6 +532,9 @@ try {
   const results = await getStandings(page);
   assert.equal(results.length, 2);
   assert.equal(results[0].board, results[1].board);
+  assert.deepEqual(results.map(place => place.rank), [1, 1]);
+  assert.ok(results[0].finish <= results[1].finish);
+
   await expect(page.locator('#again')).toBeVisible();
   await page.locator('#again').click({ force: true });
   await expect(page.locator('#phase-title')).toHaveText('Places, please');

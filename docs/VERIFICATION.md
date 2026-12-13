@@ -10,7 +10,7 @@ December 13, 2026 · Version 0.1.1 · Local build.
 | Cue-only baseline | The 2,208 groups conditioned on the highlighted set, layout motif and offset distributed lanterns equally across every ending number. A chooser without motion has an expected 343⅓ points. |
 | Distance and repetition | Mean travel distance was the same for all starting positions within an act. Individual routes can be longer or shorter in a particular show. Repeating the complete set of motion motifs changes crossover direction and preserves the ending marks. |
 | Scoring controls | A reproducible random model averaged 348.92 points over 2,500 runs, with standard error of 2.67. A scripted perfect reference scored 1,000 in each run. These are program controls. |
-| Clock and scoring | Ten test cases cover phase boundaries, score locking, a phase skip, partial choices, the 700-point mixed example, maximum and unattended scores, interruptions, tied ranks and the scoring controls. |
+| Clock and scoring | Eleven test cases cover phase boundaries, score locking, a phase skip, partial choices, the 700-point mixed example, maximum and unattended scores, interruptions, tied ranks and the scoring controls. |
 | Tooling | WebStorm 2026.3.1 inspected the project sources using the checked-in Contest profile. The 17:07:29 recheck confirmed that the timer custom-property and caught-local-error findings were gone. It retained 120 external or dynamic CSS-selector reports, three exports used from tests, and four style suggestions. Dynamic selectors and their rendered states are checked through the Chrome suite. The inspection was on the source snapshot taken at that time. |
 | Packaged functional run | A headless Chrome 158.0.8127.108 run on the compiled release gave the same 300 points through keyboard, mouse, touch and a simulated gamepad at 1280×720, 1920×1080 and 390×844. It checked six-act transitions, practice after pause, ten-second abandonment, automatic reset, a second same-origin tab without input, stored standings, blocked storage and the clear confirmation. Two sealed performances shared a board. The run made zero external requests and reported no browser errors. |
 
@@ -35,6 +35,8 @@ The follow-up review then reproduced production defects. The 0.1.1 regression su
 | A full marquee clipped scores at 720p and moved the rows when the cue arrived. | All ten rows and the footer fit at 1280×600, 1280×720 and 1920×1080. At 720p the last row stayed at y=577.47 both before and during the cue. |
 | A standings read failure described a committed result as temporary. | After a forced rank lookup failure the score remained in the database and the playbill confirmed the local save. An unavailable marquee dropped its stale count and recovered its rows on a successful refresh. |
 | Direction-pad focus had no outline after a mouse start. | The focused mask showed a visible outline while remaining unselected. |
+
+The follow-up staff audit found that rounding could log a valid pick at 9,999.9 ms as 10,000 ms, when the replay already considered answers closed. The live score was already correct. The fix floors stored milliseconds, keeping the audit event in the same phase. The focused test reproduces this issue before the fix and verifies picks, undo, confirm and ordering among inputs sharing a stored millisecond. It also verifies that a fresh pick at the exact 10,000 ms cutoff is excluded.
 
 The 0.1.1 package uses its own daily ranking family. The versioned storage keys retain earlier playbills under their original version until normal expiry.
 

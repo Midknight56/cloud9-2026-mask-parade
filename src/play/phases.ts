@@ -139,6 +139,7 @@ export class Show {
   }
 
   private record(action: PlayEvent['action'], act: number, floor?: number) {
-    this.log.push({ ms: Math.round(this.elapsed), act, action, floor });
+    // Keep a valid input inside its half-open answer window on replay.
+    this.log.push({ ms: Math.floor(this.elapsed), act, action, floor });
   }
 }
