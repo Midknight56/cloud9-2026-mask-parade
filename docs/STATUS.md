@@ -19,4 +19,4 @@ The title, rehearsal, six-act play, results, recovery, settings and marquee are 
 
 ## 0.1.1 review and release
 
-The independent release review led to changes in input, the answering deadline, the daily board and the marquee layout. See [the release verification](VERIFICATION.md#independent-release-review) for the original observations and checks. The 0.1.1 offline build uses a versioned daily board. Its final local film shows the exact release and the independently found deadline case.
+The independent release review led to changes in input, the answering deadline, the daily board and the marquee layout. See [the release verification](VERIFICATION.md#independent-release-review) for the original observations and checks. The 0.1.1 offline build uses a versioned daily board. The local film predates the review fixes for cleanup retries and the restart fanfare. See the [latest checks](VERIFICATION.md).

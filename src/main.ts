@@ -65,6 +65,8 @@ class Theatre {
   private previewAt = 0;
   private sequence = 0;
   private day = localDay();
+  private purgedDay?: string;
+  private purging = false;
   private dialogKind = '';
   private audioOk = true;
   private hiddenAt = 0;
@@ -104,7 +106,7 @@ class Theatre {
   private async init() {
     try {
       this.store = await BoothStore.open();
-      await this.store.purge();
+      await this.purgeIfDue();
       this.seat = await this.store.claim(this.owner) ? 'owned' : 'spectator';
     } catch {
       this.seat = 'storage';
@@ -129,17 +131,30 @@ class Theatre {
     void this.readStandings();
   }
 
+  private async purgeIfDue() {
+    const today = localDay();
+    if (!this.store || this.purging || this.purgedDay === today) return;
+    this.purging = true;
+    try {
+      await this.store.purge(today);
+      this.purgedDay = today;
+    } finally {
+      this.purging = false;
+    }
+  }
+
   private async heartbeat() {
     if (!this.ready) return;
     const today = localDay();
     if (today !== this.day) {
       this.day = today;
       try { localStorage.removeItem(MOTIF_KEY); } catch { /* disabled */ }
-      try { await this.store?.purge(today); } catch { /* next refresh can recover */ }
       await this.readStandings();
     }
     if (this.seat === 'owned' || (this.seat === 'storage' && !this.show && document.hasFocus())) await this.claim();
     else if (!this.show) await this.readStandings();
+    // A recovered seat may have missed startup or midnight cleanup.
+    try { await this.purgeIfDue(); } catch { /* Retry on the next heartbeat. */ }
   }
 
   private async claim() {
@@ -191,6 +206,7 @@ class Theatre {
   private start(mode: Mode, controller?: number) {
     if (!this.ready || this.seat === 'spectator' || document.hidden || !document.hasFocus() || this.screens.dialog.open ||
       (this.show && this.show.scene.phase !== 'results')) return false;
+    this.sound.stop();
     const day = localDay();
     let previous = '';
     try {

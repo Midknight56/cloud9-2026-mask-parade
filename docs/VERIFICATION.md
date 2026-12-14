@@ -2,7 +2,17 @@
 
 December 13, 2026 · Version 0.1.1 · Local build.
 
-## Checks
+## Independent review of `7f09508` and follow-up tests
+
+This build retries the previous day's staff log cleanup if the database is temporarily unavailable. It also stops the last performance's fanfare before a guest starts another show. Three new browser tests cover a failed midnight cleanup, recovery after a blocked startup and the order of sound events on immediate replay.
+
+All 11 core tests and 19 browser checks passed. A separate package check rejected an unexpected script. The current ZIP has SHA-256 `fbf26d1bb972efe3d0e90e8b2208a1d25bc1c108a5f603018fb8c622c76a6e7f`. Its 20 files match the manifest with SHA-256 `aca13558a80753bf4005b9ec26e3d854fbef63e3cb6e697435e737a4408b7152`.
+
+The packaged game completed 100 accelerated offline turns with 100 distinct saved results. Two real-time turns reached the playbill in 56.019 and 56.006 seconds. The slower 95th percentile was 8.4 ms for active frames and 0.7 ms for input feedback. The board updated within 9.6 ms. Both runs logged zero browser errors and zero blocked outbound requests.
+
+The film and the earlier measurements below refer to the previous 0.1.1 build.
+
+## Earlier checks
 
 | Area | Observed result |
 | --- | --- |
@@ -12,7 +22,7 @@ December 13, 2026 · Version 0.1.1 · Local build.
 | Scoring controls | A reproducible random model averaged 348.92 points over 2,500 runs, with standard error of 2.67. A scripted perfect reference scored 1,000 in each run. These are program controls. |
 | Clock and scoring | Eleven test cases cover phase boundaries, score locking, a phase skip, partial choices, the 700-point mixed example, maximum and unattended scores, interruptions, tied ranks and the scoring controls. |
 | Tooling | WebStorm 2026.3.1 inspected the project sources using the checked-in Contest profile. The 17:07:29 recheck confirmed that the timer custom property, unused tracking constant and locally caught throws no longer appeared. It retained 120 external or dynamic CSS-selector reports, three exports used from tests, and four style suggestions. Dynamic selectors and their rendered states are checked through the Chrome suite. The inspection was on the source snapshot taken at that time. [Dated WebStorm record](WEBSTORM.md). |
-| Packaged functional run | On the final package, headless Chrome 158.0.8127.108 passed 16 regression checks and gave the same 300 points through keyboard, mouse, touch and a simulated gamepad at 1280×720, 1920×1080 and 390×844. It checked six-act transitions, practice after pause, ten-second abandonment, automatic reset, a second same-origin tab without input, stored standings, blocked storage and the clear confirmation. Two sealed performances shared a board. The run made zero external requests and reported no browser errors. |
+| Packaged functional run | On the previous package, headless Chrome 158.0.8127.108 passed 16 regression checks and gave the same 300 points through keyboard, mouse, touch and a simulated gamepad at 1280×720, 1920×1080 and 390×844. It checked six-act transitions, practice after pause, ten-second abandonment, automatic reset, a second same-origin tab without input, stored standings, blocked storage and the clear confirmation. Two sealed performances shared a board. The run made zero external requests and reported no browser errors. |
 
 ## Issues the booth and raster tests caught
 
@@ -56,13 +66,13 @@ Marquee update measures from the playbill DOM mutation to the sealed-count DOM m
 
 ## One hundred accelerated offline performances
 
-The final 0.1.1 package on manifest `50ffeab9` completed 100 consecutive performances with the read-only marquee open. The browser context went offline after both windows loaded. Each dance received a trusted keyboard press and each playbill returned to the lobby. All 100 results had distinct keys. The run reported zero browser errors, outbound app requests, missing score rows, duplicate score rows or leaked choice controls.
+The recorded 0.1.1 package on manifest `50ffeab9` completed 100 consecutive performances with the read-only marquee open. The browser context went offline after both windows loaded. Each dance received a trusted keyboard press and each playbill returned to the lobby. All 100 results had distinct keys. The run reported zero browser errors, outbound app requests, missing score rows, duplicate score rows or leaked choice controls.
 
 The stage held 182 document elements at every checkpoint from turn 10 to turn 100. The Chrome DevTools Protocol measured 3,640,972 bytes of JavaScript heap at turn 1 and 4,346,512 at turn 100, with checkpoints ranging from 3,186,472 to 5,763,764 bytes. The driver saw the marquee within 63.5 ms of its playbill check on all turns, with a 95th percentile of 10.8 ms. These virtual-clock checks establish functional endurance. Real-time frame and display measurements are recorded separately above.
 
 ## Offline archive check
 
-A clean offline source archive reproduced the final shipping manifest. The existing ZIP has exactly its 20 listed files plus the manifest. The build guard checks the named assets and compiled TypeScript output before hashing the bundle. `node scripts/test-package.mjs` built a disposable copy, rejected a stray JavaScript file in its reused output, and reproduced the same manifest after removal. The guard and the documentation changes preserve the tested ZIP SHA-256 `db966f0c71bb43d25dbd94258c899af4bec6e90c7a7fa385fb179fbe521ca187`.
+A clean offline source archive reproduced the recorded manifest. That earlier ZIP has exactly its 20 listed files plus the manifest. The build guard checks the named assets and compiled TypeScript output before hashing the bundle. `node scripts/test-package.mjs` built a disposable copy, rejected a stray JavaScript file in its reused output, and reproduced the same manifest after removal. The guard and the documentation changes preserve the tested ZIP SHA-256 `db966f0c71bb43d25dbd94258c899af4bec6e90c7a7fa385fb179fbe521ca187`.
 
 ## Evidence limits
 

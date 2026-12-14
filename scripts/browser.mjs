@@ -361,7 +361,21 @@ async function probeInputDeadline(page) {
     return { loggedPickMs: pick.ms, replayMove: move, replayPoints: replay.summary().points };
   });
   assert.deepEqual(saved, { loggedPickMs: 9999, replayMove: 'picked', replayPoints: 100 });
+  await page.evaluate(async () => {
+    const { TheatreSound } = await import('/play/sound.js');
+    const { stop, phase } = TheatreSound.prototype;
+    window.restartCues = [];
+    TheatreSound.prototype.stop = function () {
+      window.restartCues.push('stop');
+      return stop.call(this);
+    };
+    TheatreSound.prototype.phase = function (name, hits) {
+      window.restartCues.push(name);
+      return phase.call(this, name, hits);
+    };
+  });
   await page.locator('#again').click({ force: true });
+  await expect.poll(() => page.evaluate(() => window.restartCues)).toEqual(['stop', 'curtain']);
   await page.evaluate(async () => {
     const { BoothStore, LEASE_MS } = await import('/booth/store.js');
     const probe = await BoothStore.open();
@@ -412,6 +426,63 @@ async function probeClearAcrossMidnight(page) {
   await page.getByRole('button', { name: 'Clear today’s scores', exact: true }).click({ force: true });
   await expect(page.getByRole('dialog')).toBeHidden();
   assert.equal((await getStandings(page)).length, 0);
+}
+
+async function probePurgeRecovery(page) {
+  // Continue the paused Bogotá clock from the clear-dialog test on December 14.
+  const staff = (seed = false) => page.evaluate(async seed => {
+    const { DB_NAME, ticketKey } = await import('/booth/store.js');
+    return new Promise((resolve, reject) => {
+      const open = indexedDB.open(DB_NAME);
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction('staff', seed ? 'readwrite' : 'readonly');
+        const store = tx.objectStore('staff');
+        const day = '2026-12-14';
+        const key = ticketKey(day, 'retention-probe');
+        if (seed) store.add({ key, day, seed: '0'.repeat(24), log: [] });
+        const read = store.count(key);
+        tx.oncomplete = () => { db.close(); resolve(read.result); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+      };
+    });
+  }, seed);
+  assert.equal(await staff(true), 1);
+  await page.evaluate(async () => {
+    const { BoothStore } = await import('/booth/store.js');
+    const purge = BoothStore.prototype.purge;
+    window.purgeAttempts = 0;
+    BoothStore.prototype.purge = async function (...args) {
+      if (++window.purgeAttempts === 1) throw new Error('Induced midnight cleanup failure');
+      return purge.apply(this, args);
+    };
+  });
+  await page.clock.setSystemTime(new Date('2026-12-15T00:01:00-05:00'));
+  await go(page, 1250);
+  await expect.poll(() => page.evaluate(() => window.purgeAttempts)).toBe(1);
+  assert.equal(await staff(), 1);
+  await go(page, 1250);
+  await expect.poll(() => staff()).toBe(0);
+  await go(page, 1250);
+  assert.equal(await page.evaluate(() => window.purgeAttempts), 2);
+
+  // A temporarily blocked database at startup must recover without another rollover.
+  assert.equal(await staff(true), 1);
+  await page.addInitScript(() => {
+    const open = IDBFactory.prototype.open;
+    window.blockOpening = true;
+    IDBFactory.prototype.open = function (...args) {
+      if (window.blockOpening) throw new DOMException('Induced startup block', 'SecurityError');
+      return open.apply(this, args);
+    };
+  });
+  await page.reload();
+  await expect(page.locator('#load-state')).toContainText('Local scores are unavailable');
+  await page.evaluate(() => { window.blockOpening = false; });
+  assert.equal(await staff(), 1);
+  await go(page, 1550);
+  await expect.poll(() => staff()).toBe(0);
 }
 
 async function probeStore(page) {
@@ -686,6 +757,7 @@ try {
   const dateProbe = await dateContext.newPage();
   monitor(dateProbe, issues);
   await probeClearAcrossMidnight(dateProbe);
+  await probePurgeRecovery(dateProbe);
   await dateContext.close();
 
   const testContext = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -733,7 +805,8 @@ try {
   reports.push({ version: JSON.parse(manifest).version,
     manifestSha256: createHash('sha256').update(manifest).digest('hex'), measuredMarquee, measuredDeadline,
     regressionChecks: ['held Enter across reset', 'fresh key after reset', 'mouse double click', 'rapid touch undo', 'saved score with rank read failure',
-      'stale clear confirmation', 'clear across midnight', 'input straddling the reveal', 'stored staff replay', 'gamepad focus after mouse start',
+      'stale clear confirmation', 'clear across midnight', 'midnight cleanup retry', 'cleanup after blocked startup', 'stop fanfare before replay',
+      'input straddling the reveal', 'stored staff replay', 'gamepad focus after mouse start',
       'full marquee before and during a cue', 'marquee after failed read and recovery', 'short-screen answer and playbill',
       'sealed pause announcements', 'active seat transfer announcement', 'system contrast with storage denied'],
     browser: browser.version(), first, second, touch, simulatedGamepad: controller, sealed: 2, maskedPixelComparisons: pixelChecks, viewport: '1280×720, 1920×1080 and 390×844', externalRequests: outbound.length, issues });
