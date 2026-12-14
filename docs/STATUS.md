@@ -2,7 +2,7 @@
 
 ## 0.3.1 · December 14, 2026
 
-A resumed ranked turn now explains the first interruption on the playbill. Slow practice and unavailable storage keep their own messages. An overnight score shows its original board date even if the rank lookup fails, or if midnight arrives after results have appeared. The new checks exercise both cases with a disposable local board.
+A resumed ranked turn now explains the first interruption on the playbill. Slow practice and unavailable storage keep their own messages. An overnight score shows its original board date even if the rank lookup fails, or if midnight arrives after results have appeared. A failed seat renewal after the score was saved left the [original date and place](evidence/0.3.1/playbill-renewal.png) intact. The checks used a disposable local board.
 
 [Interruption](evidence/0.3.1/playbill-focus.png) · [Overnight score](evidence/0.3.1/playbill-midnight.png) · [Saved without a rank](evidence/0.3.1/playbill-lookup.png) · [Midnight on the result screen](evidence/0.3.1/playbill-rollover.png)
 

@@ -6,6 +6,10 @@ The ZIP contains 31 files, totaling 5,422,524 bytes compressed. SHA-256 is `c87f
 
 All 17 core tests passed. If the booth loses storage after the final dance, a saved playbill keeps its original date and place. A storage outage during play still prevents a ranked result.
 
+The [29 browser checks](evidence/0.3.1/functional.json) covered focus loss, a turn across midnight, a saved score with its place temporarily unavailable, and two changes of date during results. In the [failed renewal case](evidence/0.3.1/playbill-renewal.png) the booth lost access to storage after the score was saved. The playbill still showed first place with the original date. The test counted one score on that date and none on the next. A turn interrupted before results saved nothing.
+
+Keyboard, pointer, simulated touch and simulated gamepad each scored 300 on the fixed seed. In twelve pairs the target changed the cue and left the tracking and answer frames identical. There were no external requests or browser exceptions. [One hundred accelerated turns](evidence/0.3.1/endurance-summary.json) gave 100 distinct records on one virtual day. This test measures repeated scoring and storage.
+
 [Two full-speed offline turns](evidence/0.3.1/sustain-2-real-sound.json) with music took 55.88 and 56.01 seconds. The playbills remained visible for 7.98 and 8.00 seconds. The marquee updated after 28.2 and 20.1 ms. Peak frame intervals were 162.9 and 10.7 ms.
 
 The first timing attempt remained at the opening cue past the answer deadline. Its cause was not recorded. The repeat used the same package. The test now records readiness separately and reports interruptions. This run took 286 ms to reach 30 steady lobby frames. Its time measurements begin at Start. The 250 ms in-game interruption threshold is unchanged. Neither speakers nor physical controls were tested.

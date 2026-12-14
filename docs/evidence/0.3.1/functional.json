@@ -1,7 +1,7 @@
 [
   {
     "version": "0.3.1",
-    "manifestSha256": "9e8073c209105c267e7a151e79a9d1d0c072282d157a6217c88eefcdaab4c3a3",
+    "manifestSha256": "636a6a881a7cb353b9d0dcd860f2fc426f2ba585d5b2975283e4bc3c72ba2291",
     "measuredMarquee": {
       "compact": {
         "visible": 10,
@@ -73,6 +73,7 @@
       "rank for start day",
       "prior-day lookup unavailable",
       "day changes during playbill",
+      "lease outage on sealed playbill at midnight",
       "sealed pause announcements",
       "queued close during a new pause",
       "active seat transfer announcement",
