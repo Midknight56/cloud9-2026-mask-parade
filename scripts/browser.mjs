@@ -414,6 +414,71 @@ async function probeInputDeadline(page) {
   return { focus, samples, points: 100, saved };
 }
 
+async function probePlaybill(page, scenario) {
+  const late = scenario === 'rollover';
+  const before = new Date(late ? '2026-12-13T23:59:01-05:00' : '2026-12-13T23:59:30-05:00');
+  await page.clock.install({ time: before });
+  await page.clock.pauseAt(new Date(+before + 250));
+  await openStage(page, url);
+  if (scenario === 'lookup') {
+    await page.evaluate(async () => {
+      const { BoothStore } = await import('/booth/store.js');
+      const standings = BoothStore.prototype.standings;
+      BoothStore.prototype.standings = function(day) {
+        if (day === '2026-12-13') return Promise.reject(new Error('Injected prior-day lookup'));
+        return standings.apply(this, arguments);
+      };
+    });
+  }
+  await page.locator('#start').click({ force: true });
+  await go(page, 2400);
+  if (scenario === 'focus') {
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await expect(page.getByRole('dialog')).toContainText('lost focus');
+    await go(page, 400);
+    await page.getByRole('button', { name: 'Resume as practice' }).click({ force: true });
+    await expect(page.locator('#play-mode')).toContainText('Unranked');
+  }
+  await go(page, 4800);
+  await expect(page.locator('[data-choose]')).toHaveCount(4);
+  await page.keyboard.press('1');
+  await go(page, 48900);
+  await expect(page.locator('#results-panel')).toBeVisible();
+  const day = page.locator('#result-day');
+  const note = page.locator('#result-note');
+  if (scenario === 'focus') {
+    await expect(note).toHaveText('Unranked. The play window lost focus.');
+    await expect(day).toHaveText('Daily place');
+  } else {
+    if (scenario === 'lookup') await expect(note).toContainText('Score saved locally');
+    else await expect(page.locator('#result-rank')).toHaveText('#1');
+    if (late) {
+      await expect(day).toHaveText('Daily place');
+      await go(page, 4800);
+    }
+    await expect(day).toHaveText('Place on 2026-12-13');
+  }
+  assert.equal((await getStandings(page)).length, 0);
+  const count = await page.evaluate(async () => {
+    const { DB_NAME } = await import('/booth/store.js');
+    return await new Promise((resolve, reject) => {
+      const open = indexedDB.open(DB_NAME);
+      open.onsuccess = () => {
+        const db = open.result;
+        const req = db.transaction('results').objectStore('results').getAll();
+        req.onsuccess = () => resolve(req.result.filter(row => row.day === '2026-12-13').length);
+        req.onerror = () => reject(req.error);
+        db.close();
+      };
+      open.onerror = () => reject(open.error);
+    });
+  });
+  assert.equal(count, scenario === 'focus' ? 0 : 1);
+  await capture(page, 'playbill-' + scenario);
+  await go(page, late ? 3300 : 8100);
+  await expect(page.locator('#title-panel')).toBeVisible();
+}
+
 async function probeClearAcrossMidnight(page) {
   const before = new Date('2026-12-13T23:57:00-05:00');
   await page.clock.install({ time: before });
@@ -823,6 +888,18 @@ try {
   const measuredDeadline = await probeInputDeadline(edgePage);
   await edgeContext.close();
 
+  for (const scenario of ['focus', 'midnight', 'lookup', 'rollover']) {
+    const playbillContext = await browser.newContext({
+      timezoneId: 'America/Bogota', viewport: { width: 640, height: 360 },
+    });
+    await monitorTraffic(playbillContext);
+    await stableChoreography(playbillContext);
+    const resultPage = await playbillContext.newPage();
+    monitor(resultPage, issues);
+    await probePlaybill(resultPage, scenario);
+    await playbillContext.close();
+  }
+
   const dateContext = await browser.newContext({ timezoneId: 'America/Bogota' });
   await monitorTraffic(dateContext);
   const dateProbe = await dateContext.newPage();
@@ -881,6 +958,7 @@ try {
       'stale clear confirmation', 'clear across midnight', 'midnight cleanup retry', 'cleanup after blocked startup', 'stop fanfare before replay',
       'input straddling the reveal', 'stored staff replay', 'gamepad focus after mouse start',
       'full marquee before and during a cue', 'marquee after failed read and recovery', 'short-screen answer and playbill',
+      'focus loss on playbill', 'rank for start day', 'prior-day lookup unavailable', 'day changes during playbill',
       'sealed pause announcements', 'queued close during a new pause', 'active seat transfer announcement', 'system contrast with storage denied'],
     browser: browser.version(), first, second, touch, simulatedGamepad: controller, sealed: 2, maskedPixelComparisons: pixelChecks, viewport: '1280×720, 1920×1080, 1440×960, 390×844, 844×390, 640×360, 540×360, 500×320 and 1280×600', externalRequests: outbound.length, issues });
   await context.close();

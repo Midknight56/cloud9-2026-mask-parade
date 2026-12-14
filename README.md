@@ -37,7 +37,8 @@ Open [the stage](http://127.0.0.1:4179/) and choose **Take your seat**. Watch fo
 For a source build, copy the entire `dist` folder to the booth PC and use the ZIP instructions above. Keep the same address, port and browser profile between visits. Press `Ctrl+C` in the terminal to stop the server.
 
 - **Second display.** Before play, choose **Second screen** or open [the read-only marquee](http://127.0.0.1:4179/?marquee) in another window of the same browser profile. Move it to the second display, then return focus to the stage. With one display, the lobby shows the top three.
-- **Interrupted turn.** Pressing `Esc` or losing focus makes the turn unranked. Choose **Resume as practice** to finish or **Return to the lobby** then **Take your seat** for a fresh ranked turn. After ten seconds unattended, the lobby returns. **Again** after practice starts practice.
+- **Interrupted turn.** Pressing `Esc` or losing focus makes the turn unranked. Choose **Resume as practice** to finish or **Return to the lobby** then **Take your seat** for a fresh ranked turn. After ten seconds unattended, the lobby returns. The playbill explains what interrupted the ranked turn. **Again** after practice starts a new slow practice.
+- **Midnight.** A score belongs to the day the show began. A playbill still on screen after midnight shows that date beside the place. The marquee lists only the new day.
 - **Play seat in use.** Return to the active stage. If that window crashed, allow seven seconds for its claim to expire, then choose **Check play seat** in the remaining stage window. Reopen a closed marquee between turns.
 - **Scores.** A temporary result has no daily place. A saved result can lack a rank if the standings were unavailable. Reopen the marquee to see the top ten. Guest settings and normal handoffs keep the board.
 - **Operator reset.** Between turns, open the [operator stage](http://127.0.0.1:4179/?operator=1) in the same stage tab. With the play seat and local storage available, choose **Operator settings** → **Clear today's board**. Choose **Keep scores** to cancel. **Clear today’s scores** permanently removes today's playbills and matching verification logs for this version. A change of day or play seat cancels the reset. The marquee stays read-only.
@@ -75,7 +76,7 @@ The illustrated stage combines paper textures with drawn shapes. The fallback dr
 
 ## Stage artwork and offline packaging
 
-The 0.3.0 build includes [seven illustrated pieces](src/plates) for the ivory visor, programme seal, performer states, wings and stage. They follow the [art direction brief](docs/ART-DIRECTION.md). Reduce decoration switches the stage to its simpler drawings. A slow or damaged set leaves those drawings in place for the entire turn. The game can change sets in the lobby only.
+The 0.3.1 build includes [seven illustrated pieces](src/plates) for the ivory visor, programme seal, performer states, wings and stage. They follow the [art direction brief](docs/ART-DIRECTION.md). Reduce decoration switches the stage to its simpler drawings. A slow or damaged set leaves those drawings in place for the entire turn. The game can change sets in the lobby only.
 
 The build checks the names and sizes in [the plate manifest](src/dance/plates.ts). For a drawing-only build, start in a clean checkout without `src/plates` or any earlier build output.
 

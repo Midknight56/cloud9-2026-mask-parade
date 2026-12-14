@@ -178,6 +178,28 @@ test('interruption voids ranking, resumes at the same instant and abandons at te
   assert.equal(show.canRank, false);
 });
 
+test('the playbill keeps the first cause of a lost rank, with no change to the active clock', () => {
+  const turn = launch();
+  turn.interrupt(5000, 'The play window lost focus.');
+  assert.equal(turn.resume(6000, 6000), true);
+  turn.interrupt(6200, 'You paused the show.');
+  assert.equal(turn.resume(7000, 6900), true);
+  assert.equal(turn.timing, RANKED);
+  assert.equal(turn.resultNote, 'Unranked. The play window lost focus.');
+  assert.equal(turn.canRank, false);
+  for (const mode of ['temporary', 'practice'] as const) {
+    const guest = new Show(turn.performance, mode, 0, 'other', turn.day);
+    guest.interrupt(1000);
+    assert.equal(guest.resultNote, mode === 'temporary'
+      ? 'Temporary result. The daily board is unavailable.' : 'Unranked practice.');
+  }
+  const outage = launch();
+  outage.loseStorage();
+  outage.interrupt(1000);
+  assert.equal(outage.resultNote, 'Temporary result. The daily board is unavailable.');
+  assert.equal(launch().resultNote, 'No masks chosen. No daily place.');
+});
+
 test('only an explicit operator stage can request a board clear', () => {
   assert.equal(isOperatorStage('?operator=1'), true);
   for (const query of ['', '?operator', '?operator=0', '?operator=true', '?operator=01',

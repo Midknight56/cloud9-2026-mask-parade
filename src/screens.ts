@@ -1,4 +1,4 @@
-import { type Place } from './booth/store.ts';
+import { localDay, type Place } from './booth/store.ts';
 import { type Dance } from './dance/paths.ts';
 import { HEIGHT, WIDTH } from './dance/stage.ts';
 import { type Scene, type Show } from './play/phases.ts';
@@ -171,6 +171,11 @@ export class Screens {
     }
   }
 
+  rankDay(show: Show) {
+    byId('result-day').textContent = show.canRank && show.day !== localDay()
+      ? 'Place on ' + show.day : 'Daily place';
+  }
+
   playbill(show: Show) {
     byId('game').dataset.screen = 'results';
     const result = show.summary();
@@ -190,9 +195,8 @@ export class Screens {
     byId('result-perfect').textContent = `${result.perfect} / ${show.results.length}`;
     byId('result-rank').textContent = '—';
     byId('result-tip').textContent = replayTip(show.results);
-    byId('result-note').textContent = show.canRank ? 'Sealing your playbill…' : show.mode === 'temporary'
-      ? 'Temporary result. The daily board is unavailable.'
-      : show.mode === 'practice' ? 'Unranked practice.' : 'No masks chosen. No daily place.';
+    this.rankDay(show);
+    byId('result-note').textContent = show.resultNote;
     byId('tallies').replaceChildren(...show.results.map((dance, index) => {
       const item = document.createElement('li');
       item.classList.toggle('perfect', dance.perfect);

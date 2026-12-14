@@ -1,5 +1,11 @@
 # Mask Parade verification
 
+## 0.3.1 · Playbill handoff · December 14, 2026
+
+The ZIP contains 31 files, totaling 5,422,373 bytes compressed. SHA-256 is `d7061cd75f6d0767e77f3d58ac34c996012d9b21ebad5b4955a87d9d6610a396`. The release manifest SHA-256 is `9e8073c209105c267e7a151e79a9d1d0c072282d157a6217c88eefcdaab4c3a3`. The extracted files matched the build.
+
+All 16 core tests passed. The [28 browser checks](evidence/0.3.1/functional.json) include a mid-turn focus interruption, a show crossing midnight, a saved prior-day score with the place lookup blocked and a midnight change while the playbill is on screen. The interrupted show saved no score. Each overnight turn saved exactly once under its original date. All four scripted input paths scored 300 on the fixed seed. Twelve comparisons found no target clue in the tracking or answer frames. The browser used no external requests and recorded no exceptions.
+
 ## 0.3.0 · Illustrated theatre · December 13–14, 2026
 
 The 5,421,463-byte ZIP contains 31 files. Every file in a clean extraction matched the build. The release manifest SHA-256 is `0b7bc14f932582a9cc54e90ccc686ec5d1359cc75c5e31c13f805da38cf046c4`. Archive SHA-256 is `6bcb8da19a1461e3eea15b2ef9a7974c4137408d6b259bc87755ee419446667f`.

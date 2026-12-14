@@ -152,6 +152,7 @@ class Theatre {
     const today = localDay();
     if (today !== this.day) {
       this.day = today;
+      if (this.show?.scene.phase === 'results') this.screens.rankDay(this.show);
       try { localStorage.removeItem(MOTIF_KEY); } catch { /* disabled */ }
       await this.readStandings();
     }
@@ -179,7 +180,7 @@ class Theatre {
       this.idle();
       this.screens.announce('The play seat moved to another tab. This performance was abandoned.');
     } else if (this.seat === 'storage' && this.show?.mode === 'ranked') {
-      this.show.mode = 'temporary';
+      this.show.loseStorage();
       this.screens.updateMode(this.show);
     } else if (previous !== this.seat && !this.show) {
       this.screens.idle(this.seat, this.ready);
@@ -354,7 +355,7 @@ class Theatre {
       return;
     }
     this.hiddenAt = wallTime;
-    show.interrupt(wallTime);
+    show.interrupt(wallTime, reason);
     this.sound.stop();
     this.screens.updateMode(show);
     this.dialogKind = 'pause';

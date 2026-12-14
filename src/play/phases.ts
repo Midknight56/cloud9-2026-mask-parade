@@ -54,6 +54,7 @@ export class Show {
   chosen = new Set<number>();
   locked = false;
   interruptionAt: number | null = null;
+  private unrankedNote = '';
 
   constructor(
     readonly performance: Performance,
@@ -62,6 +63,8 @@ export class Show {
     readonly runId: string,
     readonly day: string,
   ) {
+    if (mode === 'practice') this.unrankedNote = 'Unranked practice.';
+    if (mode === 'temporary') this.loseStorage();
     this.timing = mode === 'practice' ? PRACTICE : RANKED;
     this.scene = sceneAt(0, this.timing);
   }
@@ -113,9 +116,17 @@ export class Show {
     return 'locked';
   }
 
-  interrupt(wallTime: number) {
+  loseStorage() {
+    if (this.mode === 'practice') return;
+    this.mode = 'temporary';
+    this.unrankedNote = 'Temporary result. The daily board is unavailable.';
+  }
+
+  interrupt(wallTime: number, reason = 'You paused the show.') {
     if (this.scene.phase === 'results' || this.scene.phase === 'expired' || this.interruptionAt !== null) return;
     this.interruptionAt = wallTime;
+    // Further pauses must not replace the reason the original run lost rank.
+    if (this.mode === 'ranked') this.unrankedNote = 'Unranked. ' + reason;
     this.mode = 'practice';
   }
 
@@ -131,6 +142,11 @@ export class Show {
   }
 
   summary() { return tally(this.results); }
+
+  get resultNote(): string {
+    if (this.unrankedNote) return this.unrankedNote;
+    return this.canRank ? 'Sealing your playbill…' : 'No masks chosen. No daily place.';
+  }
 
   get canRank(): boolean { return this.mode === 'ranked' && this.results.length === 6 && this.summary().supplied; }
 
