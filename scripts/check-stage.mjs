@@ -1,0 +1,235 @@
+// Exercise the shipped browser code. No network outside loopback, microphone or system-audio changes.
+import { chromium, expect } from 'playwright/test';
+import assert from 'node:assert/strict';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { resolve } from 'node:path';
+
+const root = resolve(process.argv[2] ?? 'dist');
+const file = await readFile(resolve(root, 'release.json'));
+const { version, files } = JSON.parse(file);
+const sha256 = data => createHash('sha256').update(data).digest('hex');
+for (const [name, hash] of Object.entries(files)) assert.equal(sha256(await readFile(resolve(root, name))), hash, name);
+const evidence = 'private/browser/' + version;
+await mkdir(evidence, { recursive: true });
+const port = 4194;
+const url = 'http://127.0.0.1:' + port;
+const server = spawn(process.execPath, [resolve(root, 'serve.mjs'), String(port)], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+const report = { manifest: sha256(file), version, external: [], exceptions: [] };
+let browser;
+try {
+  await Promise.race([once(server.stdout, 'data'), once(server,'exit').then(() => { throw new Error('Check stage port'); })]);
+  browser = await chromium.launch({ headless: true, channel: process.env.MASK_PARADE_CHROME ?? 'chrome' });
+  report.browser = browser.version();
+  async function open(mode) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    page.on('pageerror', issue => report.exceptions.push(issue.message));
+    await page.route('**/*', route => {
+      if (new URL(route.request().url()).origin === url) return route.continue();
+      report.external.push(route.request().url());
+      return route.abort();
+    });
+    await page.addInitScript(mode => {
+      if (mode === 'canvas') HTMLCanvasElement.prototype.getContext = () => null;
+      if (mode === 'audio') window.AudioContext = class { constructor() { throw new DOMException('Blocked'); } };
+      if (mode === 'storage') {
+        for (const key of ['indexedDB','localStorage']) {
+          Object.defineProperty(window,key,{get(){throw new DOMException('Blocked','SecurityError');}});
+        }
+      }
+    }, mode);
+    await page.goto(url);
+    return page;
+  }
+  for (const mode of ['canvas','storage','audio']) {
+    const page = await open(mode);
+    if (mode === 'canvas') {
+      await expect(page.locator('#art-fallback')).toBeVisible();
+      await expect(page.locator('#start')).toBeDisabled();
+      await expect(page.getByRole('button',{name:'Try loading the stage again'})).toBeVisible();
+    } else {
+      await expect(page.locator('#start')).toBeEnabled();
+      if (mode === 'storage') await expect(page.locator('#load-state')).toContainText('Local scores are unavailable');
+      await page.locator('#start').click();
+      await expect(page.locator('#live-panel')).toBeVisible();
+    }
+    await page.close();
+  }
+  const page = await open('normal');
+  await expect(page.locator('#start')).toBeEnabled();
+  report.art = await page.evaluate(async () => {
+    const { StageArt, stageFrame } = await import('/dance/art.js');
+    const { fitsPerformer, plates } = await import('/dance/plates.js');
+    const { PREVIEW } = await import('/dance/paths.js');
+    const surface = document.createElement('canvas');
+    surface.style.cssText = 'position:absolute;width:1000px;height:600px;left:-1500px';
+    document.body.append(surface);
+    const real = window.Image;
+    const initial = document.documentElement.dataset.plates;
+    const frame = stageFrame(PREVIEW,'curtain',0);
+    const ink = surface.getContext('2d', { alpha:false,willReadFrequently:true });
+    const drawing = new StageArt(surface);
+    drawing.setQuiet(true);
+    const bodyFits = Object.values(drawing.sprites).map(s => fitsPerformer(s.getContext('2d')));
+    const source = document.querySelector('#art').dataset.art;
+    const complete = initial === 'local' ? 'local' : 'drawn';
+    // A synthetic decoder controls arrival time. These rectangles are test doubles, never production assets.
+    document.documentElement.dataset.plates = 'local';
+    let resolveImages;
+    const gate = new Promise(resolve => {resolveImages=resolve;});
+    let broken = false, outside = false, tiny = false;
+    let counter = 0;
+    window.Image = class {
+      constructor() {
+        const sheet = document.createElement('canvas');
+        sheet.decode = async () => {
+          await gate;
+          const [name, w, h] = Object.values(plates).find(([file]) => sheet.src === './'+file);
+          if (broken && name === 'MP-03.png') throw new RangeError('fixture');
+          sheet.width = sheet.naturalWidth = w;
+          sheet.height = sheet.naturalHeight = h;
+          const g = sheet.getContext('2d');
+          g.fillStyle = '#15659c';
+          if (name.startsWith('MP-02') && tiny) g.fillRect(w/2, h/2, 8, 8);
+          else if (name.startsWith('MP-02') && !outside) g.fillRect(w/2-112,h/2-240,224,480);
+          else g.fillRect(0,0,w,h);
+          counter++;
+        };
+        return sheet;
+      }
+    };
+    const next = () => new Promise(resolve => requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const results = {};
+    try {
+      const pending = new StageArt(surface);
+      pending.freezeForTurn();
+      pending.draw(frame,0);
+      results.early = surface.dataset.art;
+      resolveImages();
+      await next();
+      pending.draw(frame,0);
+      results.afterDecode = surface.dataset.art;
+      pending.enterLobby();
+      pending.draw(frame,0);
+      results.lobby = surface.dataset.art;
+      results.pixels = [...ink.getImageData(500,120,1,1).data];
+      pending.setQuiet(true);
+      results.reduced = surface.dataset.art;
+      broken = true;
+      const damaged = new StageArt(surface);
+      await next();
+      damaged.draw(frame,0);
+      results.damaged = surface.dataset.art;
+      broken = false;
+      outside = true;
+      const clipped = new StageArt(surface);
+      await next();
+      clipped.draw(frame,0);
+      results.outside = surface.dataset.art;
+      outside = false;
+      tiny = true;
+      const speck = new StageArt(surface);
+      await next();
+      speck.draw(frame,0);
+      results.speck = surface.dataset.art;
+    } finally {
+      if (initial) document.documentElement.dataset.plates = initial;
+      else delete document.documentElement.dataset.plates;
+      window.Image = real;
+      surface.remove();
+    }
+    return {source, complete, bodyFits, counter, ...results};
+  });
+  assert.equal(report.art.source,report.art.complete);
+  assert.deepEqual(report.art.bodyFits,[true,true,true]);
+  for (const key of ['early','afterDecode','reduced','damaged','outside','speck']) assert.equal(report.art[key],'drawn',key);
+  assert.equal(report.art.lobby,'local');
+  assert.deepEqual(report.art.pixels,[21,101,156,255]);
+  report.sound = await page.evaluate(async () => {
+    const { TheatreSound } = await import('/play/sound.js');
+    const original = window.AudioContext;
+    const measurements = {};
+    try {
+      for (const mode of ['music','same','onlyBells','silent','stop','confirm','results']) {
+        const ctx = new OfflineAudioContext(1, 44100 * 4, 44100);
+        Object.defineProperty(ctx, 'state', {get:()=> 'running'});
+        window.AudioContext = class {constructor(){return ctx;}};
+        const sound = new TheatreSound();
+        sound.setEnabled(true, mode !== 'onlyBells');
+        if (!await sound.unlock()) throw new Error('Offline audio did not start');
+        const phase = mode === 'results' ? 'results' : mode === 'confirm' ? 'answer' : 'track';
+        sound.phase(phase,mode === 'same' ? 2 : 0,{phase,act:0,elapsed:0,duration:3500});
+        if (mode === 'stop') sound.stop();
+        if (mode === 'silent') sound.setEnabled(false);
+        if (mode === 'confirm') {sound.select();sound.select(true);sound.lock();}
+        const pcm = (await ctx.startRendering()).getChannelData(0);
+        let peak=0,tail=0;
+        for (const v of pcm) peak=Math.max(peak,Math.abs(v));
+        for (const v of pcm.subarray(160000)) tail=Math.max(tail,Math.abs(v));
+        const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256',pcm));
+        measurements[mode]={peak,tail,digest:[...bytes].map(n=>n.toString(16).padStart(2,'0')).join('')};
+        sound.stop();
+        if (sound.active.size) throw new Error('Leaked sound voices');
+      }
+    } finally { window.AudioContext=original; }
+    return measurements;
+  });
+  assert.deepEqual(report.sound.music,report.sound.same);
+  for (const [key, {peak,tail}] of Object.entries(report.sound)){
+    if (['onlyBells','silent','stop'].includes(key)) assert.equal(peak,0,key);
+    else assert(peak > .002 && peak < 1,key);
+    assert.equal(tail,0);
+  }
+  await page.close();
+  const probe = await open('timing');
+  await expect(probe.locator('#start')).toBeEnabled();
+  await probe.clock.install();
+  await probe.clock.pauseAt(new Date(Date.now()+300));
+  async function advance(ms) {
+    while(ms>0){const step=Math.min(160,ms);await probe.clock.fastForward(step);ms-=step;}
+  }
+  await advance(9390);
+  await probe.screenshot({path:evidence+'/curtain.png'});
+  await probe.locator('#start').click({force:true});
+  await advance(400);
+  await probe.screenshot({path:evidence+'/visor.png'});
+  await advance(6800);
+  const badge=probe.locator('[data-choose="1"] span');
+  await expect(badge).toBeVisible();
+  const devtools=await probe.context().newCDPSession(probe);
+  const box=await badge.boundingBox();
+  const clip={x:Math.floor(box.x)-8,y:Math.floor(box.y)-8,width:Math.ceil(box.width)+16,height:Math.ceil(box.height)+16,scale:1};
+  const times=[];
+  // End when a screenshot with the changed glyph has arrived. Includes capture and transport overhead.
+  for (let i=0;i<20;i++){
+    const start=performance.now();
+    await probe.keyboard.press('1');
+    const snap=await devtools.send('Page.captureScreenshot',{clip,format:'png',fromSurface:true});
+    const elapsed=performance.now()-start;
+    const gold=await probe.evaluate(async image=>{
+      const blob=Uint8Array.from(atob(image),c=>c.charCodeAt(0));
+      const bitmap=await createImageBitmap(new Blob([blob],{type:'image/png'}));
+      const ctx=new OffscreenCanvas(bitmap.width,bitmap.height).getContext('2d');
+      ctx.drawImage(bitmap,0,0);
+      const data=ctx.getImageData(0,0,bitmap.width,bitmap.height).data;
+      bitmap.close();
+      let n=0;
+      for (let i=0;i<data.length;i+=4) if(data[i]===255&&data[i+1]===224&&data[i+2]===158)n++;
+      return n;
+    },snap.data);
+    assert.equal(gold>100,i%2===0,'Visible choice '+i+' gold '+gold);
+    times.push(elapsed);
+  }
+  report.visibleFeedback={samples:times, p95Ms:times.slice().sort((a,b)=>a-b)[18], timebase:'Host wall time, game clock paused in answer, includes PNG capture'};
+  assert.ok(report.visibleFeedback.p95Ms <= 100, 'Review input-to-render latency, including screenshot overhead');
+  assert.deepEqual(report.exceptions,[]);
+  assert.deepEqual(report.external,[]);
+  await probe.close();
+  console.log('Startup controls, seven-part stage switches, sound waveform, 20 visible feedback checks',report.visibleFeedback.p95Ms);
+} finally {
+  await browser?.close();
+  if(server.exitCode===null){const exit=once(server,'exit');server.kill();await exit;}
+  await writeFile(evidence+'/stage.json',JSON.stringify(report,null,2)+'\n');
+}

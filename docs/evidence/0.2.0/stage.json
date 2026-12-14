@@ -1,0 +1,93 @@
+{
+  "manifest": "c149ff800670827380a2f2cebe94e1661ce9651141c83aeb243c30d74b28294e",
+  "version": "0.2.0",
+  "external": [],
+  "exceptions": [],
+  "browser": "158.0.8127.108",
+  "art": {
+    "source": "drawn",
+    "complete": "drawn",
+    "bodyFits": [
+      true,
+      true,
+      true
+    ],
+    "counter": 27,
+    "early": "drawn",
+    "afterDecode": "drawn",
+    "lobby": "local",
+    "pixels": [
+      21,
+      101,
+      156,
+      255
+    ],
+    "reduced": "drawn",
+    "damaged": "drawn",
+    "outside": "drawn",
+    "speck": "drawn"
+  },
+  "sound": {
+    "music": {
+      "peak": 0.016301902011036873,
+      "tail": 0,
+      "digest": "2a7c1449916aff2b97741631ab45f493dc1c693feceef1d2a4e2ea5e18dd1c9f"
+    },
+    "same": {
+      "peak": 0.016301902011036873,
+      "tail": 0,
+      "digest": "2a7c1449916aff2b97741631ab45f493dc1c693feceef1d2a4e2ea5e18dd1c9f"
+    },
+    "onlyBells": {
+      "peak": 0,
+      "tail": 0,
+      "digest": "bbbf3baab8a5dc22f0ccabe9c9e753a0ec5a58713d6eab66ea37813498a1625a"
+    },
+    "silent": {
+      "peak": 0,
+      "tail": 0,
+      "digest": "bbbf3baab8a5dc22f0ccabe9c9e753a0ec5a58713d6eab66ea37813498a1625a"
+    },
+    "stop": {
+      "peak": 0,
+      "tail": 0,
+      "digest": "bbbf3baab8a5dc22f0ccabe9c9e753a0ec5a58713d6eab66ea37813498a1625a"
+    },
+    "confirm": {
+      "peak": 0.11190760135650635,
+      "tail": 0,
+      "digest": "c8a6cf9cd9515aac12276c6cb16fbb908d368009676e5013576d65de737a50ab"
+    },
+    "results": {
+      "peak": 0.06016629934310913,
+      "tail": 0,
+      "digest": "72ed7efe5ed9bdcfdf7ed13ee52331c10fdbaf40d1e23516c7d88764a3acac45"
+    }
+  },
+  "visibleFeedback": {
+    "samples": [
+      30.347999999999956,
+      24.44959999999992,
+      23.680699999999888,
+      20.677299999999832,
+      24.679299999999785,
+      19.183399999999892,
+      21.392499999999927,
+      27.235299999999825,
+      21.32510000000002,
+      18.00879999999961,
+      25.36279999999988,
+      22.764799999999923,
+      18.937399999999798,
+      26.298299999999927,
+      23.079999999999927,
+      30.95390000000043,
+      26.53969999999981,
+      27.890300000000025,
+      26.568499999999858,
+      26.380299999999806
+    ],
+    "p95Ms": 30.347999999999956,
+    "timebase": "Host wall time, game clock paused in answer, includes PNG capture"
+  }
+}

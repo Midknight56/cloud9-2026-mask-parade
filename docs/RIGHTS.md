@@ -6,9 +6,9 @@ The project's [MIT license](../LICENSE) applies to its source and original asset
 
 | Asset | Source |
 | --- | --- |
-| Curtains, lights, stage, performers, masks and lanterns | All are drawn locally by the original [Canvas renderer](../src/dance/art.ts). |
+| Curtains, lights, stage, performers, masks and lanterns | All are drawn locally by the original [Canvas renderer](../src/dance/art.ts) and [folded visor](../src/dance/visor.ts). The 0.2.0 drawn build contains no external illustration set. |
 | Motion and reveal ribbons | The original [choreography](../src/dance/paths.ts) drives motion and [stage artwork](../src/dance/art.ts) draws the paths. |
-| Theatre notes, selection sounds and bells | The [Web Audio score](../src/play/sound.ts) synthesizes notes at runtime. The game bundles no sound recordings. |
+| Theatre notes, selection sounds and bells | The [Web Audio score](../src/play/sound.ts) synthesizes notes at runtime, including a new original [waltz](../src/play/waltz.ts). The game bundles no sound recordings. |
 | Icon, programme, playbill and marquee | The original [icon](../src/favicon.png), [page](../index.html) and [style sheet](../src/style.css). |
 | Gallery and film | Local captures of the project plus original caption and verification cards. The film shows generated guest aliases, and its WebStorm card quotes the local inspection result. |
 

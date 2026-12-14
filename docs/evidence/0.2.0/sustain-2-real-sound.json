@@ -1,0 +1,58 @@
+{
+  "version": "0.2.0",
+  "manifestSha256": "c149ff800670827380a2f2cebe94e1661ce9651141c83aeb243c30d74b28294e",
+  "browser": "158.0.8127.108",
+  "node": "v24.19.0",
+  "hardware": "AMD Ryzen 9 9950X 16-Core Processor            ",
+  "memoryBytes": 100515217408,
+  "dimensions": "1280×720",
+  "clock": "Real time; active requestAnimationFrame sampling",
+  "offline": true,
+  "recordingActive": false,
+  "withSound": true,
+  "take": null,
+  "blockedOutboundRequests": 0,
+  "errors": [],
+  "completed": [
+    {
+      "run": 1,
+      "elapsedMs": 55973.60000000149,
+      "resetMs": 7985,
+      "boardDelayEstimate": 3.1543000000019674,
+      "marqueeUpdateMs": 10.89990234375,
+      "feedbackP95Ms": 1.3000000044703484,
+      "framesP95Ms": 8.400000000001455,
+      "feedback": 6,
+      "frames": 6688
+    },
+    {
+      "run": 2,
+      "elapsedMs": 56011.90000000596,
+      "resetMs": 7998.5,
+      "boardDelayEstimate": 2.92160000000149,
+      "marqueeUpdateMs": 8,
+      "feedbackP95Ms": 0.7000000029802322,
+      "framesP95Ms": 8.400000000008731,
+      "feedback": 6,
+      "frames": 6701
+    }
+  ],
+  "checkpoints": [
+    {
+      "turn": 1,
+      "total": 1,
+      "distinct": 1,
+      "documentElements": 180,
+      "jsHeapUsedBytes": 4290256,
+      "jsHeapTotalBytes": 6660096
+    },
+    {
+      "turn": 2,
+      "total": 2,
+      "distinct": 2,
+      "documentElements": 184,
+      "jsHeapUsedBytes": 4336824,
+      "jsHeapTotalBytes": 7446528
+    }
+  ]
+}

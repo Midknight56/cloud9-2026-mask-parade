@@ -12,6 +12,7 @@ starting a performance. Use Ctrl+C in the terminal to stop the loopback server.
 
 Use the same URL and port on each booth day to retain standings. Choose
 Settings to mute, reduce decoration or turn on high contrast.
+Leave Sound on and switch Music off for bells and selection sounds only.
 The board retains the last seven local days. Slow practice remains unranked.
 
 Between turns, open http://127.0.0.1:4179/?operator=1 in the stage tab.

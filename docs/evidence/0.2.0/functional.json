@@ -1,0 +1,196 @@
+[
+  {
+    "version": "0.2.0",
+    "manifestSha256": "c149ff800670827380a2f2cebe94e1661ce9651141c83aeb243c30d74b28294e",
+    "measuredMarquee": {
+      "compact": {
+        "visible": 10,
+        "firstTop": 201.75,
+        "lastBottom": 577.46875,
+        "footerBottom": 619.640625,
+        "height": 720
+      },
+      "cue": {
+        "visible": 10,
+        "firstTop": 201.75,
+        "lastBottom": 577.46875,
+        "footerBottom": 619.640625,
+        "height": 720
+      },
+      "short": {
+        "visible": 10,
+        "firstTop": 174.828125,
+        "lastBottom": 489.140625,
+        "footerBottom": 529.390625,
+        "height": 600
+      },
+      "large": {
+        "visible": 10,
+        "firstTop": 420.078125,
+        "lastBottom": 886.421875,
+        "footerBottom": 938.671875,
+        "height": 1080
+      }
+    },
+    "measuredDeadline": {
+      "focus": {
+        "floor": "1",
+        "outline": "solid"
+      },
+      "samples": [
+        99.9,
+        99.9
+      ],
+      "points": 100,
+      "saved": {
+        "loggedPickMs": 9999,
+        "replayMove": "picked",
+        "replayPoints": 100
+      }
+    },
+    "regressionChecks": [
+      "held Enter across reset",
+      "fresh key after reset",
+      "mouse double click",
+      "rapid touch undo",
+      "saved score with rank read failure",
+      "guest settings preserve scores",
+      "operator seat required",
+      "read-only marquee",
+      "operator clear and guest handoff",
+      "stale clear confirmation",
+      "clear across midnight",
+      "midnight cleanup retry",
+      "cleanup after blocked startup",
+      "stop fanfare before replay",
+      "input straddling the reveal",
+      "stored staff replay",
+      "gamepad focus after mouse start",
+      "full marquee before and during a cue",
+      "marquee after failed read and recovery",
+      "short-screen answer and playbill",
+      "sealed pause announcements",
+      "active seat transfer announcement",
+      "system contrast with storage denied"
+    ],
+    "browser": "158.0.8127.108",
+    "first": 300,
+    "second": 300,
+    "touch": 300,
+    "simulatedGamepad": 300,
+    "sealed": 2,
+    "maskedPixelComparisons": [
+      {
+        "quiet": false,
+        "art": "drawn",
+        "cue": 2834,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      },
+      {
+        "quiet": false,
+        "art": "drawn",
+        "cue": 2850,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      },
+      {
+        "quiet": false,
+        "art": "drawn",
+        "cue": 3760,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      },
+      {
+        "quiet": false,
+        "art": "drawn",
+        "cue": 3762,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      },
+      {
+        "quiet": false,
+        "art": "drawn",
+        "cue": 3740,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      },
+      {
+        "quiet": false,
+        "art": "drawn",
+        "cue": 3764,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      },
+      {
+        "quiet": true,
+        "art": "drawn",
+        "cue": 2841,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      },
+      {
+        "quiet": true,
+        "art": "drawn",
+        "cue": 2863,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      },
+      {
+        "quiet": true,
+        "art": "drawn",
+        "cue": 3755,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      },
+      {
+        "quiet": true,
+        "art": "drawn",
+        "cue": 3772,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      },
+      {
+        "quiet": true,
+        "art": "drawn",
+        "cue": 3729,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      },
+      {
+        "quiet": true,
+        "art": "drawn",
+        "cue": 3757,
+        "track": 0,
+        "repeatedTrack": 0,
+        "answer": 0,
+        "labels": true
+      }
+    ],
+    "viewport": "1280×720, 1920×1080 and 390×844",
+    "externalRequests": 0,
+    "issues": []
+  }
+]

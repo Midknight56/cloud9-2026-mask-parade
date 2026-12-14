@@ -30,7 +30,7 @@ npm run serve
 
 Open [the stage](http://127.0.0.1:4179/) and choose **Take your seat**. Watch for the first lantern and follow its bearer through the movement. When the masks are numbered, click or tap, press `1`–`6`, or use arrows and `Space`. Select the required count and use **Confirm** or `Enter`. On a standard gamepad move with the D-pad, choose with A and confirm with X. Use Menu to pause. Picks still count at the answer deadline. A correct pick earns 100 points.
 
-**Slow practice** gives longer cue, motion and answer windows. Settings include sound, reduced visual decoration and increased control contrast. The game requires visual tracking. No account or name is required.
+**Slow practice** gives longer cue, motion and answer windows. Keep Sound on and turn Music off to hear only the stage bells and choice feedback. Reduced decoration removes the animated opening and the shared bob. High contrast brightens control outlines. The game requires visual tracking. No account or name is required.
 
 ## Running the booth
 
@@ -48,7 +48,7 @@ For a source build, copy the entire `dist` folder to the booth PC and use the ZI
 - [Choreography](src/dance/paths.ts) assigns one independent carousel shift per act with uniform sampling and replacement. Each shift applies a permutation between two choreographed crossing phrases. Repeating a complete set of motion motifs changes a crossover's curvature while preserving destinations. [The geometry audit](src/dance/validate.ts) checks continuous margins by subtracting a speed bound from sampled distances.
 - [Timing and scoring](src/play/phases.ts) use half-open intervals. The phase advances before a click or key can submit. Confirm closes the choices immediately and the reveal waits for the scheduled beat. At the deadline a partial choice still earns its hits.
 - [Local booth storage](src/booth/store.ts) gives the day one board with tied ranks. A transactional lease gates the play seat. Both windows read saved scores. Polling recovers missed messages. Scores stay on the local day the show started and expire after seven local days. The app clears expired verification logs at day rollover or when it next opens. A show finishing the next day saves its score without a prior-day log.
-- `npm test` runs the clock, geometry, masked-frame and scoring checks. `npm run test:browser` runs the packaged site against installed Chrome in a separate headless profile. Run `node scripts/sustain.mjs 2` for two wall-clock offline turns. `node scripts/sustain.mjs 100 --accelerated` uses a virtual clock to check score and reset endurance. The report keeps the two clocks separate. Use [the verification record](docs/VERIFICATION.md) for measurements and open device checks.
+- `npm test` runs the clock, geometry, masked-frame and scoring checks. `npm run test:browser` runs the packaged site against installed Chrome in a separate headless profile. Run `npm run test:stage` for startup recovery, costume bounds, music, late artwork and visible choice checks. Run `node scripts/sustain.mjs 2 --sound` for two wall-clock offline turns with music enabled. `node scripts/sustain.mjs 100 --accelerated` uses a virtual clock to check score and reset endurance. The report keeps the two clocks separate. Use [the verification record](docs/VERIFICATION.md) for measurements and open device checks.
 
 ## Design
 
@@ -73,6 +73,8 @@ The 172.40-second film demonstrates the 0.1.1 game from `a172761` (compiled mani
 All runtime drawings and sound are original code in this repository. The app uses the browser's existing fonts and has no third-party runtime media. TypeScript and Playwright are build and test dependencies with their respective package licenses. The [MIT license](LICENSE) covers the project source and original assets. The [rights and notices inventory](docs/RIGHTS.md) lists the assets, tools and notices.
 
 
-## Future visual work
+## Stage artwork and offline packaging
 
-The [art direction brief](docs/ART-DIRECTION.md) covers proposed artwork and the checks it must pass. The playable build and recorded run use the existing art.
+The 0.2.0 stage uses an original folded visor and a still floor drawn in the browser. The [art direction brief](docs/ART-DIRECTION.md) describes the optional illustrated set. Leave `src/plates` absent for the drawn edition. For an approved set add all seven PNGs listed in [the plate manifest](src/dance/plates.ts) and update the credits and rights record. Build in a clean output directory. The game keeps one complete set for the entire turn. A slow or damaged set leaves the original drawings in place.
+
+Run `npm run package` to build the offline ZIP in `private/`. Extract the archive to a clean directory, then run `node scripts/check-stage.mjs <extracted-folder>` from the source checkout with that directory substituted. The check verifies hashes and serves only the local package. The earlier film and results remain evidence for their named build.

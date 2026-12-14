@@ -193,6 +193,14 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 }
 .display-mark i { height: 1px; flex: 1; max-width: 92px; background: linear-gradient(90deg, #73462e44, #b28152); }
 .display-mark i:last-child { transform: scaleX(-1); }
+.display-mark canvas { width: min(63%, 144px); height: auto; aspect-ratio: 4; }
+@media (min-width: 1200px) and (min-height: 850px) {
+  .display-mark canvas { width: min(80%, 240px); }
+}
+@media (max-height: 740px) {
+  .display-mark canvas { width: 94px; }
+}
+.check-row:has(input:disabled) { opacity: .72; }
 h1 { font: 400 clamp(3rem, 5.3vw, 5.75rem)/.85 var(--serif); letter-spacing: -.079em; }
 h1 em { color: var(--gold); font-weight: 400; }
 .title-panel h1 { margin: .42em 0 .35em; }

@@ -10,7 +10,7 @@ const port = 4189;
 const url = `http://127.0.0.1:${port}/`;
 const operatorUrl = url + '?operator=1';
 const server = spawn(process.execPath, ['dist/serve.mjs', String(port)], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
-const evidence = 'private/browser';
+const evidence = 'private/browser/' + JSON.parse(await readFile('dist/release.json', 'utf8')).version;
 const reports = [];
 const manifest = await readFile('dist/release.json');
 let browser;
@@ -208,6 +208,13 @@ async function inspectPixels(page) {
     document.body.append(canvas);
     const context = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
     const art = new StageArt(canvas);
+    const expected = document.documentElement.dataset.plates === 'local' ? 'local' : 'drawn';
+    if (expected === 'local') {
+      for (let n = 0; n < 200 && canvas.dataset.art !== expected; n++) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+      }
+      if (canvas.dataset.art !== expected) throw new Error('Check the decoded stage set');
+    }
     function render(dance, phase) {
       art.draw(stageFrame(dance, phase, .51), 2.7);
       return context.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -218,17 +225,21 @@ async function inspectPixels(page) {
       return bytes;
     }
     const comparisons = [];
-    for (let i = 0; i < 6; i++) {
-      const options = { motif: 1, shift: 1, offset: 0 };
-      const a = makeDance(i, { ...options, cue: 0 });
-      const b = makeDance(i, { ...options, cue: 1 });
-      comparisons.push({
-        cue: difference(render(a, 'cue'), render(b, 'cue')),
-        track: difference(render(a, 'track'), render(b, 'track')),
-        repeatedTrack: difference(render(a, 'track'), render(a, 'track')),
-        answer: difference(render(a, 'answer'), render(b, 'answer')),
-        labels: JSON.stringify(maskLabels(a)) === JSON.stringify(maskLabels(b)),
-      });
+    for (const quiet of [false, true]) {
+      art.setQuiet(quiet);
+      for (let i = 0; i < 6; i++) {
+        const options = { motif: 1, shift: 1, offset: 0 };
+        const a = makeDance(i, { ...options, cue: 0 });
+        const b = makeDance(i, { ...options, cue: 1 });
+        comparisons.push({
+          quiet, art: canvas.dataset.art,
+          cue: difference(render(a, 'cue'), render(b, 'cue')),
+          track: difference(render(a, 'track'), render(b, 'track')),
+          repeatedTrack: difference(render(a, 'track'), render(a, 'track')),
+          answer: difference(render(a, 'answer'), render(b, 'answer')),
+          labels: JSON.stringify(maskLabels(a)) === JSON.stringify(maskLabels(b)),
+        });
+      }
     }
     canvas.remove();
     return comparisons;
@@ -596,6 +607,12 @@ try {
   await page.getByRole('button', { name: 'Return', exact: true }).click();
   await page.locator('#settings').click();
   await expect(page.locator('#clear-board')).toHaveCount(0);
+  await page.locator('#music-setting').uncheck();
+  await expect(page.locator('#sound-setting')).toBeChecked();
+  await page.locator('#sound-setting').uncheck();
+  await expect(page.locator('#music-setting')).toBeDisabled();
+  await page.locator('#sound-setting').check();
+  await expect(page.locator('#music-setting')).not.toBeChecked();
   await page.locator('#sound-setting').uncheck();
   await page.locator('#decor-setting').check();
   await page.locator('#contrast-setting').check();
@@ -774,7 +791,7 @@ try {
   await expect(faults.locator('#play-mode')).toHaveText('Unranked practice');
   await expect(faults.locator('#phase-title')).toHaveText('Places, please');
   const pixelChecks = await inspectPixels(page);
-  assert.ok(pixelChecks.every(check => check.cue > 0 && check.track === 0 && check.answer === 0 && check.labels), JSON.stringify(pixelChecks));
+  assert.ok(pixelChecks.every(check => check.cue > 0 && check.track === 0 && check.repeatedTrack === 0 && check.answer === 0 && check.labels), JSON.stringify(pixelChecks));
   await context.close();
 
   const boardContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });

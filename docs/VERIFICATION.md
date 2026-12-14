@@ -1,5 +1,31 @@
 # Mask Parade verification
 
+## 0.2.0 · December 13, 2026
+
+The offline archive `mask-parade-0.2.0.zip` has SHA-256 `63ff1608dd9595a93c74ef909585e4f70df295b0e077ee873738d6b918cd3edc`. A fresh extraction matched all 24 files. The release manifest digest was `c149ff800670827380a2f2cebe94e1661ce9651141c83aeb243c30d74b28294e`. This is the version to use for a new demonstration.
+
+- 14 Node tests passed. The packaging test covered repeatable output and exclusion of stray files. [Functional evidence](evidence/0.2.0/functional.json) covers 23 browser checks including 12 paired render comparisons across six acts in both decoration modes.
+- [Extracted stage checks](evidence/0.2.0/stage.json) covered the [visor](evidence/0.2.0/visor.png), [settings](evidence/0.2.0/07-settings.png), [phone answer](evidence/0.2.0/04-answer-six-mobile.png), local storage and audio loss, Canvas recovery, and seven synthetic image parts. Early, nearly blank, damaged and out-of-bounds parts kept the original drawings. Complete replacements waited until the lobby. The archive contains the drawn cast.
+- Across 20 keyboard choices the 95th percentile for a changed screenshot was 30.35 ms including capture, below the 100 ms budget. Game time was paused in the answer window for this check. This measures the browser and capture loop. No display or controller hardware latency was measured.
+- [Two full-speed runs](evidence/0.2.0/sustain-2-real-sound.json) with sound enabled lasted 55.97 s and 56.01 s. Reset took 7.99 s and 8.00 s. The second screen updated in 10.9 ms and 8.0 ms. The 95th percentile frame interval was 8.4 ms for both. Offline sample checks verified the score, silence and feedback. Speaker playback still needs a listening check in the venue.
+- [100 accelerated turns](evidence/0.2.0/endurance-summary.json) produced exactly 100 distinct records. Both endurance runs used Chrome 158 offline with zero outbound requests and zero reported browser exceptions. The accelerated run checks storage and repeated handoff only.
+
+### Reproduce locally
+
+With dependencies and Chrome installed, run these from the repository root. Use the full path to the clean extracted directory in place of `dist` to check a copy.
+
+```powershell
+npm.cmd test
+npm.cmd run package
+node scripts/test-package.mjs
+npm.cmd run test:browser
+node scripts/check-stage.mjs dist
+node scripts/sustain.mjs 2 --sound
+node scripts/sustain.mjs 100 --accelerated
+```
+
+## Earlier releases
+
 December 13, 2026 · Version 0.1.1 · Local build.
 
 ## Judging review of a97086f

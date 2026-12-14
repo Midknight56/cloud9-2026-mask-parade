@@ -29,6 +29,10 @@ try {
   assert.equal(clean.status, 0, clean.stderr);
   const manifestPath = join(copy, 'dist/release.json');
   const baseline = await readFile(manifestPath);
+  const page = await readFile(join(copy, 'dist/index.html'), 'utf8');
+  const icon = await readFile(join(copy, 'src/favicon.png'));
+  assert.ok(page.includes('data:image/png;base64,' + icon.toString('base64')));
+  assert.equal(page.includes('href="./favicon.png"'), false);
   const stray = join(copy, 'dist/play/stale-output.js');
   await writeFile(stray, '// Simulated output from an earlier build.\n');
 

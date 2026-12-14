@@ -1,3 +1,5 @@
+import { loadPlates, type Plates } from './plates.ts';
+import { decorateTitles, visor } from './visor.ts';
 import type { Dance } from './paths.ts';
 import { HEIGHT, WIDTH, type Point } from './stage.ts';
 import type { DanceResult } from '../play/score.ts';
@@ -86,43 +88,11 @@ function backcloth(ctx: Context, quiet: boolean) {
   ctx.fillStyle = runner;
   ctx.fill(new Path2D('M97 598 Q249 283 340 229 Q498 201 660 229 Q748 284 903 598 Z'));
   if (!quiet) {
-    for (let x = -620; x <= 1600; x += 65) {
-      line(ctx, [{ x: 488 + (x - 500) * .17, y: 221 }, { x, y: 599 }], '#e9916132', 1);
-    }
-    for (const y of [244, 268, 295, 327, 369, 418, 474, 539, 592]) {
-      line(ctx, [{ x: 92, y }, { x: 908, y }], '#d58d6b19', 1);
-    }
-    ctx.save();
-    ctx.translate(500, 324);
-    ctx.scale(1, .67);
-    for (const [r, stroke, dash] of [[220, '#e7a96833', [2, 8]], [192, '#e7a9682a', []], [140, '#fbc98517', [9, 6]], [236, '#e7a9682a', []]] as [number, string, number[]][]) {
-      ctx.setLineDash(dash);
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    for (let n = 0; n < 24; n++) {
-      ctx.rotate(Math.PI / 12);
-      path(ctx, 'M0 -237 L5 -224 L0 -219 L-5 -224 Z', '#ca83544c');
-    }
-    path(ctx, 'M-108 0 Q0 -126 108 0 Q0 126 -108 0Z M-76 0 Q0 76 76 0 Q0 -76 -76 0Z', '#f7a76b18');
-    path(ctx, 'M0 -63 L10 -17 L65 0 L10 15 L0 64 L-11 15 L-64 0 L-11 -16 Z', '#ffc38f20');
-    ctx.restore();
-    const pool = ctx.createRadialGradient(500, 285, 28, 500, 305, 285);
-    pool.addColorStop(0, '#ffd67a25');
+    const pool = ctx.createRadialGradient(500, 292, 25, 500, 290, 334);
+    pool.addColorStop(0, '#ffc27622');
     pool.addColorStop(1, '#e0b15e00');
     ctx.fillStyle = pool;
-    const glow = new Path2D('M120 87 Q502 9 880 87 L940 531 Q494 637 60 531Z');
-    ctx.fill(glow);
-    for (let i = 0; i < 2800; i++) {
-      const x = (i * 8317 + 54) % WIDTH;
-      const y = (i * 2053 + 11) % HEIGHT;
-      ctx.fillStyle = i % 4 === 0 ? '#fdb17c1b' : '#0f061b1c';
-      ctx.fillRect(x, y, i % 3 + 1, 1);
-    }
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
   }
 }
 
@@ -134,26 +104,30 @@ function filigree(ctx: Context, x: number, y: number) {
   ctx.restore();
 }
 
-function propCurtains(ctx: Context, quiet: boolean) {
+function propCurtains(ctx: Context, quiet: boolean, drape?: HTMLImageElement) {
   for (const side of [1, -1]) {
     ctx.save();
     if (side < 0) { ctx.translate(WIDTH, 0); ctx.scale(-1, 1); }
-    const velvet = ctx.createLinearGradient(14, 50, 152, 166);
-    velvet.addColorStop(0, '#2c0916');
-    velvet.addColorStop(.21, '#7a2235');
-    velvet.addColorStop(.50, '#bd4650');
-    velvet.addColorStop(.71, '#621a35');
-    velvet.addColorStop(1, '#270b19');
-    ctx.fillStyle = velvet;
-    ctx.fill(new Path2D('M0 5H148C137 82 102 141 98 200C94 282 107 327 105 370C115 440 131 492 108 565L0 590Z'));
-    for (let i = 0; i < 10; i++) {
-      const x = 19 + i * 12;
-      path(ctx, `M${x} 13 Q${x - 18} 125 ${x * .56 + 15} 231 Q${x * .55 + 22} 377 ${x * .67 + 19} 555 Q${x * .68 + 27} 561 ${x * .68 + 26} 550 Q${x * .55 + 29} 371 ${x * .56 + 26} 240 Q${x - 8} 112 ${x + 3} 9 Z`, i % 2 ? '#fa9a6337' : '#21051b53');
-    }
-    path(ctx, 'M0 248 Q67 266 99 220 L100 233 Q70 283 0 264Z', '#552823', '#d79b58', 2);
-    path(ctx, 'M85 234 Q115 235 102 284 L108 304Q99 321 88 304 L96 281 Q103 247 80 243Z', '#d9a959', '#fbe0a6', 1);
-    for (let j = 0; j < 6; j++) {
-      path(ctx, `M${91 + 2 * j} 299 L${94 + 2 * j} 317 L${95 + 2 * j} 301Z`, '#86471d');
+    if (drape) {
+      ctx.drawImage(drape, 0, 54, 128, 512);
+    } else {
+      const velvet = ctx.createLinearGradient(14, 50, 152, 166);
+      velvet.addColorStop(0, '#2c0916');
+      velvet.addColorStop(.21, '#7a2235');
+      velvet.addColorStop(.50, '#bd4650');
+      velvet.addColorStop(.71, '#621a35');
+      velvet.addColorStop(1, '#270b19');
+      ctx.fillStyle = velvet;
+      ctx.fill(new Path2D('M0 5H148C137 82 102 141 98 200C94 282 107 327 105 370C115 440 131 492 108 565L0 590Z'));
+      for (let i = 0; i < 10; i++) {
+        const x = 19 + i * 12;
+        path(ctx, `M${x} 13 Q${x - 18} 125 ${x * .56 + 15} 231 Q${x * .55 + 22} 377 ${x * .67 + 19} 555 Q${x * .68 + 27} 561 ${x * .68 + 26} 550 Q${x * .55 + 29} 371 ${x * .56 + 26} 240 Q${x - 8} 112 ${x + 3} 9 Z`, i % 2 ? '#fa9a6337' : '#21051b53');
+      }
+      path(ctx, 'M0 248 Q67 266 99 220 L100 233 Q70 283 0 264Z', '#552823', '#d79b58', 2);
+      path(ctx, 'M85 234 Q115 235 102 284 L108 304Q99 321 88 304 L96 281 Q103 247 80 243Z', '#d9a959', '#fbe0a6', 1);
+      for (let j = 0; j < 6; j++) {
+        path(ctx, `M${91 + 2 * j} 299 L${94 + 2 * j} 317 L${95 + 2 * j} 301Z`, '#86471d');
+      }
     }
     ctx.fillStyle = gold(ctx, 10, 28);
     ctx.fillRect(9, 25, 18, 547);
@@ -266,6 +240,9 @@ export class StageArt {
   };
   private readonly context: Context;
   private quiet = false;
+  private frozen = false;
+  private nextSet?: Plates;
+  private parts?: Plates;
   private cssWidth: number;
   private cssHeight: number;
 
@@ -280,19 +257,53 @@ export class StageArt {
       this.cssWidth = entry.contentRect.width;
       this.cssHeight = entry.contentRect.height;
     }).observe(surface);
-    for (const [mask, sprite] of Object.entries(this.sprites)) {
-      const ink = sprite.getContext('2d')!;
-      ink.translate(38, 43);
-      paperDancer(ink, mask as Performer['mask']);
+    this.paint();
+    decorateTitles();
+    void loadPlates().then(parts => {
+      this.nextSet = parts;
+      if (!this.frozen) this.enterLobby();
+    });
+  }
+
+  enterLobby() {
+    this.frozen = false;
+    if (this.parts !== this.nextSet) {
+      this.parts = this.nextSet;
+      this.paint();
+      decorateTitles(this.parts?.seal);
     }
-    this.setQuiet(false);
+  }
+
+  freezeForTurn() { this.frozen = true; }
+
+  private paint() {
+    // Repeated sampling of a hardware-backed source can round a color differently
+    // after readback. Use a stable raster for these small, rarely changed sources.
+    const ctx = this.scenery.getContext('2d', { willReadFrequently: true })!;
+    const parts = this.quiet ? undefined : this.parts;
+    // Drawing a complete set into caches keeps image work out of tracking frames.
+    backcloth(ctx, this.quiet);
+    if (parts) ctx.drawImage(parts.stage, 0, 0, WIDTH, HEIGHT);
+    propCurtains(ctx, this.quiet, parts?.drape);
+    for (const mask of ['open', 'ivory', 'gold'] as const) {
+      const ink = this.sprites[mask].getContext('2d', { willReadFrequently: true })!;
+      ink.resetTransform();
+      ink.clearRect(0, 0, 76, 86);
+      if (parts) ink.drawImage(parts[mask], 0, 0, 76, 86);
+      else {
+        ink.translate(38, 43);
+        // Leave room inside the validated silhouette for the common bob.
+        ink.scale(.975, .975);
+        paperDancer(ink, mask);
+      }
+    }
+    this.surface.dataset.art = parts ? 'local' : 'drawn';
   }
 
   setQuiet(quiet: boolean) {
+    if (quiet === this.quiet) return;
     this.quiet = quiet;
-    const ctx = this.scenery.getContext('2d')!;
-    backcloth(ctx, quiet);
-    propCurtains(ctx, quiet);
+    this.paint();
   }
 
   draw(frame: StageFrame, seconds: number, preview?: Dance) {
@@ -306,7 +317,6 @@ export class StageArt {
     ctx.clearRect(0, 0, w, h);
     ctx.setTransform(w / WIDTH, 0, 0, h / HEIGHT, 0, 0);
     ctx.drawImage(this.scenery, 0, 0);
-    if (!this.quiet) this.glints(ctx, seconds);
     if (frame.phase === 'curtain') this.curtain(ctx, frame.time);
     if (frame.ribbons.length) this.ribbons(ctx, frame.ribbons, frame.time);
     const bob = frame.phase === 'track' && !this.quiet ? Math.sin(seconds * 26) * 1.25 : 0;
@@ -334,26 +344,13 @@ export class StageArt {
     ctx.restore();
   }
 
-  private glints(ctx: Context, seconds: number) {
-    for (let n = 0; n < 19; n++) {
-      const x = 153 + (n * 213) % 685;
-      const y = 71 + (n * 293) % 444 + 5 * Math.sin(seconds * .6 + n);
-      const opacity = .12 + .09 * Math.sin(n * .7 + seconds * 1.4);
-      ctx.globalAlpha = opacity;
-      ctx.beginPath();
-      ctx.moveTo(x, y - 3);
-      ctx.lineTo(x + 2, y);
-      ctx.lineTo(x, y + 3);
-      ctx.lineTo(x - 2, y);
-      ctx.fillStyle = '#ffd089';
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-
   private curtain(ctx: Context, t: number) {
-    const width = 440 * (1 - Math.max(0, (t - .4) / .6));
-    if (width < 3) return;
+    const p = Math.max(0, Math.min(1, (t - .4) / .55));
+    const travel = 500 * (this.quiet ? Number(p > 0) : p * p * (3 - 2 * p));
+    if (travel >= 500) return;
+    const width = 506 - travel;
+    ctx.fillStyle = '#471429';
+    if (travel < 34) ctx.fillRect(462, 34, 76, 533);
     for (const side of [1, -1]) {
       ctx.save();
       if (side < 0) { ctx.translate(WIDTH, 0); ctx.scale(-1, 1); }
@@ -366,8 +363,15 @@ export class StageArt {
       for (let n = .10; n < 1.0; n += .07) {
         path(ctx, `M${n * width} 39 Q${n * width - 67} 239 ${n * width + 6} 568 L${n * width + 15} 568 Q${n * width - 31} 247 ${n * width + 13} 39Z`, '#fd897f29');
       }
+      ctx.strokeStyle = '#e8b674';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(width, 34);
+      ctx.lineTo(width, 567);
+      ctx.stroke();
       ctx.restore();
     }
+    visor(ctx, travel, this.quiet ? undefined : this.parts?.visor);
   }
 
   private ribbons(ctx: Context, ribbons: Point[][], t: number) {

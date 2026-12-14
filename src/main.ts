@@ -6,11 +6,13 @@ import { makePerformance, PREVIEW } from './dance/paths.ts';
 import { Inputs } from './play/input.ts';
 import { INTERRUPT_MS, MAX_GAP, READY_MS, Show, type Mode } from './play/phases.ts';
 import { scoreDance } from './play/score.ts';
+import { decorateTitles } from './dance/visor.ts';
+import { loadPlates } from './dance/plates.ts';
 import { TheatreSound } from './play/sound.ts';
 import { byId, Screens, showLeaders, versionTags } from './screens.ts';
 
 type Seat = 'owned' | 'spectator' | 'storage';
-type Preferences = { sound: boolean; quiet: boolean; contrast: boolean };
+type Preferences = { sound: boolean; music: boolean; quiet: boolean; contrast: boolean };
 
 const PREF_KEY = 'mask-parade-settings';
 const MOTIF_KEY = 'mask-parade-motifs';
@@ -24,11 +26,12 @@ function readPreferences(): Preferences {
     const saved = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}');
     return {
       sound: typeof saved.sound === 'boolean' ? saved.sound : true,
+      music: typeof saved.music === 'boolean' ? saved.music : true,
       quiet: typeof saved.quiet === 'boolean' ? saved.quiet : matchMedia('(prefers-reduced-motion: reduce)').matches,
       contrast: typeof saved.contrast === 'boolean' ? saved.contrast : matchMedia('(prefers-contrast: more)').matches,
     };
   } catch {
-    return { sound: true, quiet: matchMedia('(prefers-reduced-motion: reduce)').matches, contrast: matchMedia('(prefers-contrast: more)').matches };
+    return { sound: true, music: true, quiet: matchMedia('(prefers-reduced-motion: reduce)').matches, contrast: matchMedia('(prefers-contrast: more)').matches };
   }
 }
 
@@ -118,6 +121,7 @@ class Theatre {
 
   private idle(focus = false) {
     this.show = undefined;
+    this.art.enterLobby();
     this.input.setScene();
     this.input.setController(undefined);
     this.controller = undefined;
@@ -218,6 +222,7 @@ class Theatre {
     if (mode === 'ranked' && this.seat === 'storage') mode = 'temporary';
     const now = performance.now();
     const running = new Show(performancePlan, mode, now, token(), day);
+    this.art.freezeForTurn();
     this.show = running;
     this.rafAt = now;
     this.startedAt = now;
@@ -264,7 +269,7 @@ class Theatre {
     if (before !== scene.key) {
       this.input.setScene(scene);
       this.sound.stop();
-      this.sound.phase(scene.phase, show.results[scene.act]?.hits);
+      this.sound.phase(scene.phase, show.results[scene.act]?.hits, scene);
       if (scene.phase === 'results') {
         this.screens.playbill(show);
         if (show.canRank) void this.save(show);
@@ -376,7 +381,14 @@ class Theatre {
     this.screens.dialog.close();
     this.screens.onPhase(this.show);
     this.screens.updateChoices(this.show);
-    void this.sound.unlock();
+    const running = this.show;
+    const key = running.scene.key;
+    void this.sound.unlock().then(ok => {
+      this.audioOk = ok;
+      if (ok && this.show === running && running.interruptionAt === null && running.scene.key === key) {
+        this.sound.accompany(running.scene);
+      }
+    });
   }
 
   private handle(action: 'primary' | 'focus-next' | 'focus-prev' | 'confirm' | 'pause' | { floor: number }, controller?: number): boolean {
@@ -468,7 +480,7 @@ class Theatre {
   private settings() {
     if (this.show) return;
     this.openDialog('settings', OPERATOR_SESSION ? 'Operator settings' : 'Booth settings');
-    for (const [id, property] of [['sound', 'sound'], ['decor', 'quiet'], ['contrast', 'contrast']] as const) {
+    for (const [id, property] of [['sound', 'sound'], ['music', 'music'], ['decor', 'quiet'], ['contrast', 'contrast']] as const) {
       const box = byId<HTMLInputElement>(`${id}-setting`);
       box.checked = this.preferences[property];
       box.addEventListener('change', () => {
@@ -477,7 +489,7 @@ class Theatre {
         try { localStorage.setItem(PREF_KEY, JSON.stringify(this.preferences)); } catch { /* current window still has the chosen settings */ }
         if (property === 'sound' && box.checked) void this.sound.unlock().then(ok => {
           this.audioOk = ok;
-          if (ok) this.sound.select();
+          if (ok && !this.show && this.screens.dialog.open) this.sound.select();
           this.audioStatus();
         });
         else this.audioStatus();
@@ -496,6 +508,8 @@ class Theatre {
 
   private audioStatus() {
     const status = document.getElementById('audio-state');
+    const music = document.getElementById('music-setting') as HTMLInputElement | null;
+    if (music) music.disabled = !this.preferences.sound;
     if (status) status.textContent = this.preferences.sound ? this.audioOk ? '' : 'Audio could not start. All cues remain visible.' : 'Sound muted.';
   }
 
@@ -534,13 +548,15 @@ class Theatre {
 
   private applyPreferences() {
     this.art.setQuiet(this.preferences.quiet);
-    this.sound.setEnabled(this.preferences.sound);
+    this.sound.setEnabled(this.preferences.sound, this.preferences.music);
     document.documentElement.classList.toggle('high-contrast', this.preferences.contrast);
   }
 }
 
 versionTags();
 if (new URLSearchParams(location.search).has('marquee')) {
+  decorateTitles();
+  void loadPlates().then(parts => { if (parts) decorateTitles(parts.seal); });
   void openMarquee();
 } else {
   try {
@@ -549,5 +565,8 @@ if (new URLSearchParams(location.search).has('marquee')) {
   } catch {
     byId('load-state').textContent = 'Canvas or browser storage controls could not initialize. Try a current browser with JavaScript enabled.';
     byId('art-fallback').hidden = false;
+    const retry = button('Try loading the stage again');
+    retry.addEventListener('click', () => location.reload());
+    byId('load-state').after(retry);
   }
 }

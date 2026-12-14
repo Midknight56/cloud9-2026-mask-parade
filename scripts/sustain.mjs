@@ -15,10 +15,11 @@ if (!Number.isSafeInteger(turns) || turns <= 0 || turns > 100) throw new Error('
 const port = 4191;
 const url = `http://127.0.0.1:${port}/`;
 const server = spawn(process.execPath, ['dist/serve.mjs', String(port)], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
-const evidence = 'private/browser';
 const manifest = await readFile('dist/release.json');
 const { version } = JSON.parse(manifest);
-const reportPath = `${evidence}/sustain-${turns}-${accelerated ? 'accelerated' : 'real'}.json`;
+const withSound = process.argv.includes('--sound');
+const evidence = `private/browser/${version}`;
+const reportPath = `${evidence}/sustain-${turns}-${accelerated ? 'accelerated' : 'real'}${withSound ? '-sound' : ''}.json`;
 let browser;
 const report = {
   version, manifestSha256: createHash('sha256').update(manifest).digest('hex'), browser: '', node: process.version, hardware: cpus()[0]?.model, memoryBytes: totalmem(),
@@ -26,6 +27,7 @@ const report = {
   clock: accelerated ? 'Virtual clock; functional endurance only' : 'Real time; active requestAnimationFrame sampling',
   offline: true,
   recordingActive: record,
+  withSound,
   take: null,
   blockedOutboundRequests: 0,
   errors: [],
@@ -160,7 +162,8 @@ try {
   await stage.bringToFront();
   await expect(stage.locator('#start')).toBeEnabled();
   await stage.locator('#settings').click();
-  await stage.locator('#sound-setting').uncheck();
+  await stage.locator('#sound-setting').setChecked(withSound);
+  if (withSound) await stage.locator('#music-setting').check();
   await stage.getByRole('button', { name: 'Done', exact: true }).click();
   if (accelerated) {
     await stage.clock.install();

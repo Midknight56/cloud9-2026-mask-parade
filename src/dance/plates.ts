@@ -1,0 +1,63 @@
+import { SILHOUETTE_RADIUS } from './stage.ts';
+
+// Each finished part has one fixed pivot and size. Only local, declared files are eligible.
+export const plates = {
+  visor: ['MP-01.png', 2048, 512],
+  seal: ['MP-01-seal.png', 512, 128],
+  open: ['MP-02-open.png', 608, 688],
+  ivory: ['MP-02-ivory.png', 608, 688],
+  gold: ['MP-02-gold.png', 608, 688],
+  drape: ['MP-03.png', 512, 2048],
+  stage: ['MP-04.png', 2000, 1200],
+} as const;
+
+export type Plates = Record<keyof typeof plates, HTMLImageElement>;
+
+// Inspect the actual cached size, including the outer corner of each opaque pixel.
+export function fitsPerformer(ctx: CanvasRenderingContext2D): boolean {
+  const pixels = ctx.getImageData(0, 0, 76, 86).data;
+  let area = 0;
+  let face = 0;
+  let coat = 0;
+  let boots = 0;
+  for (let y = 0; y < 86; y++) for (let x = 0; x < 76; x++) {
+    if (!pixels[4 * (y * 76 + x) + 3]) continue;
+    const dx = Math.abs(x + .5 - 38) + .5;
+    const dy = Math.abs(y + .5 - 43) + .5 + 1.25;
+    if (Math.hypot(dx, dy) > SILHOUETTE_RADIUS) return false;
+    if (pixels[4 * (y * 76 + x) + 3] < 128) continue;
+    area++;
+    if (y <= 26) face++;
+    else if (y <= 66) coat++;
+    else boots++;
+  }
+  // Reject a technically decodable but nearly empty costume before it can hide a bearer.
+  return area >= 800 && face >= 100 && coat >= 300 && boots >= 40;
+}
+
+export async function loadPlates(): Promise<Plates | undefined> {
+  if (document.documentElement.dataset.plates !== 'local') return;
+  try {
+    const decoded = await Promise.all(Object.entries(plates).map(async ([key, [name, width, height]]) => {
+      const img = new Image();
+      img.src = './' + name;
+      await img.decode();
+      if (img.naturalWidth !== width || img.naturalHeight !== height) throw new RangeError(name);
+      return [key, img];
+    }));
+    const set = Object.fromEntries(decoded) as Plates;
+    const sample = document.createElement('canvas');
+    sample.width = 76;
+    sample.height = 86;
+    const ctx = sample.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+    for (const body of [set.open, set.ivory, set.gold]) {
+      ctx.clearRect(0, 0, 76, 86);
+      ctx.drawImage(body, 0, 0, 76, 86);
+      if (!fitsPerformer(ctx)) return;
+    }
+    return set;
+  } catch {
+    return undefined;
+  }
+}

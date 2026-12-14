@@ -1,5 +1,13 @@
 # Mask Parade development status
 
+## 0.2.0 · December 13, 2026
+
+The local game and offline package are ready for review. The same six dances now run behind a folding visor (`src/dance/visor.ts`) with an optional complete costume set (`src/dance/plates.ts`). The package uses the original drawn cast. A turn keeps its initial cast even if other art decodes during play. `src/play/waltz.ts` supplies a three-beat accompaniment with its own switch under Sound. The new package and stage checks live in `scripts/package.mjs` and `scripts/check-stage.mjs`.
+
+See [the measured checks](VERIFICATION.md) and [actual build captures](evidence/0.2.0/). Physical booth setup, listening in the room, new illustrations and final public demonstration materials are separate from this local build.
+
+## Original implementation
+
 December 13, 2026 · Local implementation authorized.
 
 | Area | Components |

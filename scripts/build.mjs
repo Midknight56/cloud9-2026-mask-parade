@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { cp, lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { plates } from '../src/dance/plates.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = resolve(root, 'dist');
@@ -20,6 +21,25 @@ const staticFiles = {
 };
 const pathFrom = (base, file) => relative(base, join(file.parentPath, file.name)).replaceAll(sep, '/');
 const sourceRoot = join(root, 'src');
+const artRoot = join(sourceRoot, 'plates');
+const artDir = await lstat(artRoot).catch(cause => {
+  if (cause.code !== 'ENOENT') throw cause;
+});
+if (artDir) {
+  if (!artDir.isDirectory()) throw new Error('Use a local directory for the stage artwork');
+  const actual = await readdir(artRoot);
+  if (actual.length !== Object.keys(plates).length) throw new Error('Use one complete seven-part stage set');
+  for (const [name, width, height] of Object.values(plates)) {
+    const file = join(artRoot, name);
+    if (!actual.includes(name) || !(await lstat(file)).isFile()) throw new Error('Check artwork file ' + name);
+    const png = await readFile(file);
+    if (png.length < 33 || png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
+        png.toString('ascii', 12, 16) !== 'IHDR' || png.readUInt32BE(16) !== width || png.readUInt32BE(20) !== height) {
+      throw new Error('Check PNG size for ' + name);
+    }
+    staticFiles['src/plates/' + name] = name;
+  }
+}
 const sources = await readdir(sourceRoot, { recursive: true, withFileTypes: true });
 // Match the .ts inputs and JavaScript output configured in tsconfig.json.
 const scripts = sources.filter(file => file.isFile() && file.name.endsWith('.ts') && !file.name.endsWith('.d.ts'))
@@ -58,6 +78,15 @@ if (compilation.error) throw compilation.error;
 if (compilation.status !== 0) process.exit(compilation.status ?? 1);
 await mkdir(dist, { recursive: true });
 for (const [source, target] of Object.entries(staticFiles)) await cp(join(root, source), join(dist, target));
+// A tab can request its icon after going offline or changing focus. Embed this
+// small local asset so a display change never depends on a fresh request.
+const icon = (await readFile(join(root, 'src/favicon.png'))).toString('base64');
+const template = await readFile(join(root, 'index.html'), 'utf8');
+const page = template.replace('href="./favicon.png"', `href="data:image/png;base64,${icon}"`);
+if (page === template) throw new Error('Check the icon in the page template');
+const tagged = page.replace('<html lang="en">', '<html lang="en" data-plates="local">');
+if (artDir && tagged === page) throw new Error('Check stage marker in the page template');
+await writeFile(join(dist, 'index.html'), artDir ? tagged : page);
 const hashes = {};
 const shipped = await inspectOutput();
 for (const file of shipped.sort((a, b) => a.name.localeCompare(b.name))) {
