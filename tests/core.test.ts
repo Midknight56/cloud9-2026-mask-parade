@@ -200,6 +200,19 @@ test('the playbill keeps the first cause of a lost rank, with no change to the a
   assert.equal(launch().resultNote, 'No masks chosen. No daily place.');
 });
 
+test('a lease outage after the last dance preserves the saved ranking and date', () => {
+  const show = launch();
+  assert.equal(show.toggle(1, '0-answer', 8000), 'picked');
+  for (const [elapsed, phase] of [[56000, 'results'], [64000, 'expired']] as const) {
+    show.advance(show.anchor + elapsed);
+    assert.equal(show.scene.phase, phase);
+    assert.equal(show.canRank, true);
+    show.loseStorage();
+    assert.equal(show.canRank, true);
+    assert.equal(show.mode, 'ranked');
+  }
+});
+
 test('only an explicit operator stage can request a board clear', () => {
   assert.equal(isOperatorStage('?operator=1'), true);
   for (const query of ['', '?operator', '?operator=0', '?operator=true', '?operator=01',

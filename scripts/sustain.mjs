@@ -177,6 +177,34 @@ try {
     report.virtualStart = noon.toISOString();
   }
   await context.setOffline(true);
+  if (!accelerated) {
+    // The offline test measures turns on an open booth. Count time to settle
+    // separately, with a deadline. A stall after Start still fails the run.
+    await stage.bringToFront();
+    report.readyMs = await stage.evaluate(async () => {
+      const start = performance.now();
+      await document.fonts.ready;
+      let ready = 0, last = start;
+      while (ready < 30) {
+        const frame = await new Promise(resolve => requestAnimationFrame(resolve));
+        if (frame - start > 15000) throw new Error('Stage never settled before Start');
+        ready = document.hasFocus() && !document.hidden && !document.querySelector('dialog[open]') &&
+          frame - last <= 50 ? ready + 1 : 0;
+        last = frame;
+      }
+      return last - start;
+    });
+    stage.on('console', message => {
+      if (message.text().startsWith('Booth interruption')) console.log(message.text());
+    });
+    await stage.evaluate(() => {
+      const dialog = document.querySelector('dialog');
+      new MutationObserver(() => {
+        if (dialog.open) console.log('Booth interruption', dialog.innerText.slice(0, 145),
+          'largest frame interval', Math.max(0, ...window.boothMeasure.frameMs));
+      }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    });
+  }
   for (let turn = 1; turn <= turns; turn++) {
     let elapsed = 0;
     await stage.locator('#start').click({ force: accelerated });
@@ -229,6 +257,7 @@ try {
     const marqueeUpdateMs = accelerated ? null : marqueeEpochMs - sample.resultEpochMs;
     report.completed.push({ run: turn, elapsedMs: sample.turnMs, resetMs: sample.resetMs, boardDelayEstimate, marqueeUpdateMs,
       feedbackP95Ms: percentile(sample.feedbackMs, .95), framesP95Ms: accelerated ? null : percentile(sample.frameMs, .95),
+      maxFrameMs: accelerated ? null : Math.max(...sample.frameMs),
       feedback: sample.feedbackMs.length, frames: sample.frameMs.length });
     if (turn === 1 || turn % 10 === 0 || turn === turns) {
       const storage = await tallyStored(stage);

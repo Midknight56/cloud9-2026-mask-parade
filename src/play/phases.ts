@@ -64,9 +64,9 @@ export class Show {
     readonly day: string,
   ) {
     if (mode === 'practice') this.unrankedNote = 'Unranked practice.';
-    if (mode === 'temporary') this.loseStorage();
     this.timing = mode === 'practice' ? PRACTICE : RANKED;
     this.scene = sceneAt(0, this.timing);
+    if (mode === 'temporary') this.loseStorage();
   }
 
   private seal(act: number) {
@@ -117,7 +117,8 @@ export class Show {
   }
 
   loseStorage() {
-    if (this.mode === 'practice') return;
+    // A later lease outage affects the next turn, never a completed playbill.
+    if (this.mode === 'practice' || this.scene.phase === 'results' || this.scene.phase === 'expired') return;
     this.mode = 'temporary';
     this.unrankedNote = 'Temporary result. The daily board is unavailable.';
   }

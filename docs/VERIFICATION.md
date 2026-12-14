@@ -2,9 +2,15 @@
 
 ## 0.3.1 · Playbill handoff · December 14, 2026
 
-The ZIP contains 31 files, totaling 5,422,373 bytes compressed. SHA-256 is `d7061cd75f6d0767e77f3d58ac34c996012d9b21ebad5b4955a87d9d6610a396`. The release manifest SHA-256 is `9e8073c209105c267e7a151e79a9d1d0c072282d157a6217c88eefcdaab4c3a3`. The extracted files matched the build.
+The ZIP contains 31 files, totaling 5,422,524 bytes compressed. SHA-256 is `c87fdeb0ac521cab0b6cdc4b5b0fdf5ac33b751f5dc2ed2148d07149e5d3ddb2`. The release manifest SHA-256 is `636a6a881a7cb353b9d0dcd860f2fc426f2ba585d5b2975283e4bc3c72ba2291`. The extracted files matched the build. Rebuilding after removing an intentionally stray file reproduced the manifest.
 
-All 16 core tests passed. The [28 browser checks](evidence/0.3.1/functional.json) include a mid-turn focus interruption, a show crossing midnight, a saved prior-day score with the place lookup blocked and a midnight change while the playbill is on screen. The interrupted show saved no score. Each overnight turn saved exactly once under its original date. All four scripted input paths scored 300 on the fixed seed. Twelve comparisons found no target clue in the tracking or answer frames. The browser used no external requests and recorded no exceptions.
+All 17 core tests passed. If the booth loses storage after the final dance, a saved playbill keeps its original date and place. A storage outage during play still prevents a ranked result.
+
+[Two full-speed offline turns](evidence/0.3.1/sustain-2-real-sound.json) with music took 55.88 and 56.01 seconds. The playbills remained visible for 7.98 and 8.00 seconds. The marquee updated after 28.2 and 20.1 ms. Peak frame intervals were 162.9 and 10.7 ms.
+
+The first timing attempt remained at the opening cue past the answer deadline. Its cause was not recorded. The repeat used the same package. The test now records readiness separately and reports interruptions. This run took 286 ms to reach 30 steady lobby frames. Its time measurements begin at Start. The 250 ms in-game interruption threshold is unchanged. Neither speakers nor physical controls were tested.
+
+The [stage checks](evidence/0.3.1/stage.json) covered three small windows, each with all eight masks visible. The 95th percentile of 20 selection-to-pixel measurements was 29.51 ms on a paused answer clock. The checks also covered local artwork, a broken stage image and the sound waveform.
 
 ## 0.3.0 · Illustrated theatre · December 13–14, 2026
 

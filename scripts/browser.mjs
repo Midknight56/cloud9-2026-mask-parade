@@ -415,7 +415,7 @@ async function probeInputDeadline(page) {
 }
 
 async function probePlaybill(page, scenario) {
-  const late = scenario === 'rollover';
+  const late = scenario === 'rollover' || scenario === 'renewal';
   const before = new Date(late ? '2026-12-13T23:59:01-05:00' : '2026-12-13T23:59:30-05:00');
   await page.clock.install({ time: before });
   await page.clock.pauseAt(new Date(+before + 250));
@@ -454,7 +454,22 @@ async function probePlaybill(page, scenario) {
     else await expect(page.locator('#result-rank')).toHaveText('#1');
     if (late) {
       await expect(day).toHaveText('Daily place');
+      if (scenario === 'renewal') {
+        await page.evaluate(async () => {
+          const { BoothStore } = await import('/booth/store.js');
+          const claim = BoothStore.prototype.claim;
+          BoothStore.prototype.claim = function () {
+            BoothStore.prototype.claim = claim;
+            window.lostOnDay = new Date().getDate();
+            throw new Error('Injected renewal outage after seal');
+          };
+        });
+      }
       await go(page, 4800);
+      if (scenario === 'renewal') {
+        assert.equal(await page.evaluate(() => window.lostOnDay), 13);
+        await expect(page.locator('#result-rank')).toHaveText('#1');
+      }
     }
     await expect(day).toHaveText('Place on 2026-12-13');
   }
@@ -888,7 +903,7 @@ try {
   const measuredDeadline = await probeInputDeadline(edgePage);
   await edgeContext.close();
 
-  for (const scenario of ['focus', 'midnight', 'lookup', 'rollover']) {
+  for (const scenario of ['focus', 'midnight', 'lookup', 'rollover', 'renewal']) {
     const playbillContext = await browser.newContext({
       timezoneId: 'America/Bogota', viewport: { width: 640, height: 360 },
     });
@@ -958,7 +973,7 @@ try {
       'stale clear confirmation', 'clear across midnight', 'midnight cleanup retry', 'cleanup after blocked startup', 'stop fanfare before replay',
       'input straddling the reveal', 'stored staff replay', 'gamepad focus after mouse start',
       'full marquee before and during a cue', 'marquee after failed read and recovery', 'short-screen answer and playbill',
-      'focus loss on playbill', 'rank for start day', 'prior-day lookup unavailable', 'day changes during playbill',
+      'focus loss on playbill', 'rank for start day', 'prior-day lookup unavailable', 'day changes during playbill', 'lease outage on sealed playbill at midnight',
       'sealed pause announcements', 'queued close during a new pause', 'active seat transfer announcement', 'system contrast with storage denied'],
     browser: browser.version(), first, second, touch, simulatedGamepad: controller, sealed: 2, maskedPixelComparisons: pixelChecks, viewport: '1280×720, 1920×1080, 1440×960, 390×844, 844×390, 640×360, 540×360, 500×320 and 1280×600', externalRequests: outbound.length, issues });
   await context.close();

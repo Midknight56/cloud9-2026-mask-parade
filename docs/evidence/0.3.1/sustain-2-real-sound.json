@@ -1,0 +1,62 @@
+{
+  "version": "0.3.1",
+  "manifestSha256": "636a6a881a7cb353b9d0dcd860f2fc426f2ba585d5b2975283e4bc3c72ba2291",
+  "browser": "158.0.8127.108",
+  "node": "v24.19.0",
+  "hardware": "AMD Ryzen 9 9950X 16-Core Processor            ",
+  "memoryBytes": 100515217408,
+  "dimensions": "1280×720",
+  "clock": "Real time; active requestAnimationFrame sampling",
+  "offline": true,
+  "recordingActive": false,
+  "withSound": true,
+  "take": null,
+  "blockedOutboundRequests": 0,
+  "errors": [],
+  "completed": [
+    {
+      "run": 1,
+      "elapsedMs": 55883,
+      "resetMs": 7979.600000008941,
+      "boardDelayEstimate": 5.196600000002945,
+      "marqueeUpdateMs": 28.199951171875,
+      "feedbackP95Ms": 1.2999999970197678,
+      "framesP95Ms": 10.10000000000582,
+      "maxFrameMs": 162.9000000000001,
+      "feedback": 6,
+      "frames": 5787
+    },
+    {
+      "run": 2,
+      "elapsedMs": 56013.10000000894,
+      "resetMs": 7997.899999991059,
+      "boardDelayEstimate": 3.228399999992689,
+      "marqueeUpdateMs": 20.099853515625,
+      "feedbackP95Ms": 0.7000000029802322,
+      "framesP95Ms": 10.19999999999709,
+      "maxFrameMs": 10.69999999999709,
+      "feedback": 6,
+      "frames": 5806
+    }
+  ],
+  "checkpoints": [
+    {
+      "turn": 1,
+      "total": 1,
+      "distinct": 1,
+      "documentElements": 180,
+      "jsHeapUsedBytes": 4419700,
+      "jsHeapTotalBytes": 7184384
+    },
+    {
+      "turn": 2,
+      "total": 2,
+      "distinct": 2,
+      "documentElements": 184,
+      "jsHeapUsedBytes": 3854568,
+      "jsHeapTotalBytes": 7446528
+    }
+  ],
+  "art": "local",
+  "readyMs": 286.1000000089407
+}
