@@ -1,5 +1,13 @@
 # Mask Parade development status
 
+## 0.3.0 · December 13, 2026
+
+The [illustrated edition](ART-DIRECTION.md) has seven finished pieces. The two wings split at the star. One actor wears the same ivory mask on every tracking path. Reduce decoration uses the drawn theatre. A partial download or a late decode leaves the current turn alone.
+
+The screen reader now clears the last choice when an unattended pause returns to the lobby. A queued close from an earlier pause can no longer resume a new one. The numbers run down each column, including mirror images. The 500 × 320 and 540 × 360 landscape layouts put the stage and Confirm side by side. Use the build that recorded a performance for staff replay. The daily board already separates releases.
+
+See [the package and measurements](VERIFICATION.md), [the rights record](RIGHTS.md) and [working screens](evidence/0.3.0/). The physical booth, speakers and public demonstration still need separate verification.
+
 ## 0.2.0 · December 13, 2026
 
 The local game and offline package are ready for review. The same six dances now run behind a folding visor (`src/dance/visor.ts`) with an optional complete costume set (`src/dance/plates.ts`). The package uses the original drawn cast. A turn keeps its initial cast even if other art decodes during play. `src/play/waltz.ts` supplies a three-beat accompaniment with its own switch under Sound. The new package and stage checks live in `scripts/package.mjs` and `scripts/check-stage.mjs`.

@@ -28,7 +28,7 @@ npm run build
 npm run serve
 ```
 
-Open [the stage](http://127.0.0.1:4179/) and choose **Take your seat**. Watch for the first lantern and follow its bearer through the movement. When the masks are numbered, click or tap, press `1`–`6`, or use arrows and `Space`. Select the required count and use **Confirm** or `Enter`. On a standard gamepad move with the D-pad, choose with A and confirm with X. Use Menu to pause. Picks still count at the answer deadline. A correct pick earns 100 points.
+Open [the stage](http://127.0.0.1:4179/) and choose **Take your seat**. Watch for the first lantern and follow its bearer through the movement. When the masks are numbered, click or tap, press `1`–`6`, or use arrows and `Space`. Numbers run from the leftmost column to the right, top to bottom within a column. Select the required count and use **Confirm** or `Enter`. On a standard gamepad move with the D-pad, choose with A and confirm with X. Use Menu to pause. Picks still count at the answer deadline. A correct pick earns 100 points.
 
 **Slow practice** gives longer cue, motion and answer windows. Keep Sound on and turn Music off to hear only the stage bells and choice feedback. Reduced decoration removes the animated opening and the shared bob. High contrast brightens control outlines. The game requires visual tracking. No account or name is required.
 
@@ -70,11 +70,13 @@ The 172.40-second film demonstrates the 0.1.1 game from `a172761` (compiled mani
 
 ## Asset and tool credits
 
-All runtime drawings and sound are original code in this repository. The app uses the browser's existing fonts and has no third-party runtime media. TypeScript and Playwright are build and test dependencies with their respective package licenses. The [MIT license](LICENSE) covers the project source and original assets. The [rights and notices inventory](docs/RIGHTS.md) lists the assets, tools and notices.
+The illustrated stage combines paper textures with drawn shapes. The fallback drawings, choreography and sound are original code in this repository. The app uses the browser's existing fonts and has no third-party runtime media. TypeScript and Playwright are build and test dependencies with their respective package licenses. The [MIT license](LICENSE) covers the project source and original contributions. The [rights and notices inventory](docs/RIGHTS.md) lists the assets, tools and notices.
 
 
 ## Stage artwork and offline packaging
 
-The 0.2.0 stage uses an original folded visor and a still floor drawn in the browser. The [art direction brief](docs/ART-DIRECTION.md) describes the optional illustrated set. Leave `src/plates` absent for the drawn edition. For an approved set add all seven PNGs listed in [the plate manifest](src/dance/plates.ts) and update the credits and rights record. Build in a clean output directory. The game keeps one complete set for the entire turn. A slow or damaged set leaves the original drawings in place.
+The 0.3.0 build includes [seven illustrated pieces](src/plates) for the ivory visor, programme seal, performer states, wings and stage. They follow the [art direction brief](docs/ART-DIRECTION.md). Reduce decoration switches the stage to its simpler drawings. A slow or damaged set leaves those drawings in place for the entire turn. The game can change sets in the lobby only.
+
+The build checks the names and sizes in [the plate manifest](src/dance/plates.ts). For a drawing-only build, start in a clean checkout without `src/plates` or any earlier build output.
 
 Run `npm run package` to build the offline ZIP in `private/`. Extract the archive to a clean directory, then run `node scripts/check-stage.mjs <extracted-folder>` from the source checkout with that directory substituted. The check verifies hashes and serves only the local package. The earlier film and results remain evidence for their named build.

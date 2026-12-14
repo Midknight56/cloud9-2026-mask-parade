@@ -147,7 +147,7 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
     for (let i = 1; i <= choices; i++) await choose(i);
     if (screenshots && act === 5) {
       await capture(page, '04-answer-six-mobile');
-      for (const [width, height] of [[844, 390], [640, 360], [1280, 600]]) {
+      for (const [width, height] of [[844, 390], [640, 360], [540, 360], [500, 320], [1280, 600]]) {
         await page.setViewportSize({ width, height });
         const layout = await page.evaluate(() => {
           const inside = node => {
@@ -596,6 +596,15 @@ try {
   monitor(page, issues);
   await page.goto(url);
   await expect(page.locator('#start')).toBeEnabled();
+  const set = await page.locator('html').getAttribute('data-plates') === 'local' ? 'local' : 'drawn';
+  await expect(page.locator('#art')).toHaveAttribute('data-art', set);
+  // The decoder settles across animation frames. Inspect on the real
+  // clock, before installing the paused game clock used for timed inputs.
+  console.log('Checking the two stage sets and six dances.');
+  const pixelChecks = await inspectPixels(page);
+  assert.ok(pixelChecks.every(check => check.cue > 0 && check.track === 0 && check.repeatedTrack === 0 && check.answer === 0 && check.labels), JSON.stringify(pixelChecks));
+  assert.ok(pixelChecks.every(check => check.art === (check.quiet ? 'drawn' : set)));
+  console.log('Verified masked frames. Starting input and recovery tests.');
   await capture(page, '01-title-1280');
   await page.setViewportSize({ width: 1920, height: 1080 });
   await capture(page, '02-title-1920');
@@ -670,7 +679,14 @@ try {
   await page.getByRole('button', { name: 'Resume as practice', exact: true }).click({ force: true });
   await expect(page.locator('#announcer')).toHaveText('Answer sealed. Wait for the bell.');
   await page.keyboard.press('Escape');
+  const paused = page.getByRole('dialog');
+  await expect(paused).toContainText('Show paused');
+  // Deliver an earlier queued close while the next pause owns the element.
+  await paused.evaluate(dialog => dialog.dispatchEvent(new Event('close')));
+  await expect(paused).toBeVisible();
   await go(page, 10033);
+  await expect(page.locator('#title-panel')).toBeVisible();
+  await expect(paused).toHaveCount(0);
   await expect(page.locator('#start')).toBeEnabled();
   await expect(page.locator('#announcer')).toHaveText('');
 
@@ -790,8 +806,6 @@ try {
   await faults.locator('#practice').click();
   await expect(faults.locator('#play-mode')).toHaveText('Unranked practice');
   await expect(faults.locator('#phase-title')).toHaveText('Places, please');
-  const pixelChecks = await inspectPixels(page);
-  assert.ok(pixelChecks.every(check => check.cue > 0 && check.track === 0 && check.repeatedTrack === 0 && check.answer === 0 && check.labels), JSON.stringify(pixelChecks));
   await context.close();
 
   const boardContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -867,8 +881,8 @@ try {
       'stale clear confirmation', 'clear across midnight', 'midnight cleanup retry', 'cleanup after blocked startup', 'stop fanfare before replay',
       'input straddling the reveal', 'stored staff replay', 'gamepad focus after mouse start',
       'full marquee before and during a cue', 'marquee after failed read and recovery', 'short-screen answer and playbill',
-      'sealed pause announcements', 'active seat transfer announcement', 'system contrast with storage denied'],
-    browser: browser.version(), first, second, touch, simulatedGamepad: controller, sealed: 2, maskedPixelComparisons: pixelChecks, viewport: '1280×720, 1920×1080 and 390×844', externalRequests: outbound.length, issues });
+      'sealed pause announcements', 'queued close during a new pause', 'active seat transfer announcement', 'system contrast with storage denied'],
+    browser: browser.version(), first, second, touch, simulatedGamepad: controller, sealed: 2, maskedPixelComparisons: pixelChecks, viewport: '1280×720, 1920×1080, 1440×960, 390×844, 844×390, 640×360, 540×360, 500×320 and 1280×600', externalRequests: outbound.length, issues });
   await context.close();
   console.log(JSON.stringify(reports, null, 2));
   await writeFile(`${evidence}/functional.json`, JSON.stringify(reports, null, 2) + '\n');

@@ -27,6 +27,10 @@ try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     page.on('pageerror', issue => report.exceptions.push(issue.message));
     await page.route('**/*', route => {
+      if (mode === 'broken' && route.request().url() === url + '/MP-03.png') {
+        report.brokenDrape = true;
+        return route.abort();
+      }
       if (new URL(route.request().url()).origin === url) return route.continue();
       report.external.push(route.request().url());
       return route.abort();
@@ -57,7 +61,17 @@ try {
     }
     await page.close();
   }
+  const source = files['MP-03.png'] ? 'local' : 'drawn';
+  if (source === 'local') {
+    const broken = await open('broken');
+    await expect.poll(() => report.brokenDrape).toBe(true);
+    await broken.locator('#start').click();
+    await expect(broken.locator('#live-panel')).toBeVisible();
+    await expect(broken.locator('#art')).toHaveAttribute('data-art', 'drawn');
+    await broken.close();
+  }
   const page = await open('normal');
+  await expect(page.locator('#art')).toHaveAttribute('data-art', source);
   await expect(page.locator('#start')).toBeEnabled();
   report.art = await page.evaluate(async () => {
     const { StageArt, stageFrame } = await import('/dance/art.js');
@@ -185,6 +199,7 @@ try {
   await page.close();
   const probe = await open('timing');
   await expect(probe.locator('#start')).toBeEnabled();
+  await expect(probe.locator('#art')).toHaveAttribute('data-art', source);
   await probe.clock.install();
   await probe.clock.pauseAt(new Date(Date.now()+300));
   async function advance(ms) {
@@ -195,7 +210,11 @@ try {
   await probe.locator('#start').click({force:true});
   await advance(400);
   await probe.screenshot({path:evidence+'/visor.png'});
-  await advance(6800);
+  await advance(1640);
+  await probe.screenshot({path:evidence+'/cue.png'});
+  await advance(2730);
+  await probe.screenshot({path:evidence+'/track.png'});
+  await advance(2430);
   const badge=probe.locator('[data-choose="1"] span');
   await expect(badge).toBeVisible();
   const devtools=await probe.context().newCDPSession(probe);
@@ -224,6 +243,27 @@ try {
   }
   report.visibleFeedback={samples:times, p95Ms:times.slice().sort((a,b)=>a-b)[18], timebase:'Host wall time, game clock paused in answer, includes PNG capture'};
   assert.ok(report.visibleFeedback.p95Ms <= 100, 'Review input-to-render latency, including screenshot overhead');
+  // At 52.2 seconds all six targets are numbered. Exercise the default
+  // costume on short and upright phones, separately from the reduced set.
+  await advance(45000);
+  await expect(probe.locator('[data-choose]')).toHaveCount(6);
+  await probe.keyboard.press('1');
+  await probe.keyboard.press('2');
+  await expect(probe.locator('#confirm')).toBeEnabled();
+  report.sizes = [];
+  for (const [width, height] of [[500,320],[540,360],[390,844]]) {
+    await probe.setViewportSize({width,height});
+    await advance(40);
+    await expect(probe.locator('#art')).toHaveAttribute('data-art', source);
+    const visible = await probe.evaluate(() =>
+      [...document.querySelectorAll('[data-choose], #timer, #confirm')].filter(node=>{
+        const r=node.getBoundingClientRect();
+        return r.width>0 && r.height>0 && r.top>=0 && r.left>=0 && r.bottom<=innerHeight && r.right<=innerWidth;
+      }).length);
+    assert.equal(visible,8);
+    report.sizes.push({width,height,visible});
+    await probe.screenshot({path:evidence+'/stage-'+width+'.png'});
+  }
   assert.deepEqual(report.exceptions,[]);
   assert.deepEqual(report.external,[]);
   await probe.close();

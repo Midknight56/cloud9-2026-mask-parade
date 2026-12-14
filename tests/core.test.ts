@@ -228,3 +228,16 @@ test('labeled random and perfect scoring controls', () => {
   assert.ok(Math.abs(mean - (343 + 1 / 3)) < standardError * 4);
   console.log(JSON.stringify({ simulatedRandomTurns: turns, mean, standardError, perfectReference: 1000 }));
 });
+
+test('every mirrored and normal dance numbers a shared column from top to bottom', () => {
+  for (const [index] of ACTS.entries()) for (const motif of [0, 1]) {
+    const dance = makeDance(index, { motif, shift: 1, offset: 0, cue: 0 });
+    const ordered = dance.marks.map((point, slot) => ({ ...point, number: dance.floorNumbers[slot] }))
+      .sort((a, b) => a.number - b.number);
+    for (let i = 1; i < ordered.length; i++) {
+      const left = ordered[i - 1], right = ordered[i];
+      if (Math.abs(right.x - left.x) < .000001) assert.ok(left.y < right.y);
+      else assert.ok(left.x < right.x);
+    }
+  }
+});

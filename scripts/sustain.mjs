@@ -84,6 +84,7 @@ try {
   if (record) await mkdir(takes, { recursive: true });
   const context = await browser.newContext({
     viewport: { width: 1280, height: 720 },
+    ...(accelerated ? { timezoneId: 'America/Bogota' } : {}),
     recordVideo: record ? { dir: takes + '/raw', size: { width: 1280, height: 720 } } : undefined,
   });
   await context.route('**/*', route => {
@@ -157,6 +158,8 @@ try {
     });
   });
   await stage.goto(url);
+  report.art = await stage.locator('html').getAttribute('data-plates') === 'local' ? 'local' : 'drawn';
+  await expect(stage.locator('#art')).toHaveAttribute('data-art', report.art);
   await board.goto(url + '?marquee');
   await expect(board.locator('#marquee-total')).toHaveText('0 sealed performances');
   await stage.bringToFront();
@@ -166,13 +169,18 @@ try {
   if (withSound) await stage.locator('#music-setting').check();
   await stage.getByRole('button', { name: 'Done', exact: true }).click();
   if (accelerated) {
-    await stage.clock.install();
-    await stage.clock.pauseAt(new Date(Date.now() + 200));
+    // One daily board is the contract here. A start late at night would
+    // cross midnight in the 107 simulated minutes. Rollover has its own suite.
+    const noon = new Date('2026-12-13T12:00:00-05:00');
+    await stage.clock.install({ time: noon });
+    await stage.clock.pauseAt(new Date(+noon + 500));
+    report.virtualStart = noon.toISOString();
   }
   await context.setOffline(true);
   for (let turn = 1; turn <= turns; turn++) {
     let elapsed = 0;
     await stage.locator('#start').click({ force: accelerated });
+    await expect(stage.locator('#art')).toHaveAttribute('data-art', report.art);
     report.take?.starts.push(performance.now() - stageClock);
     for (let act = 0; act < 6; act++) {
       if (accelerated) {

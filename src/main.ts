@@ -466,6 +466,9 @@ class Theatre {
     byId('settings').addEventListener('click', () => this.settings());
     this.screens.dialog.addEventListener('cancel', event => { if (this.dialogKind === 'pause') event.preventDefault(); });
     this.screens.dialog.addEventListener('close', () => {
+      // close is queued. A rapid pause after Resume can reopen this same
+      // element before the earlier close event arrives.
+      if (this.screens.dialog.open) return;
       if (this.dialogKind === 'pause' && this.show?.interruptionAt !== null && this.show) this.resume();
       this.dialogKind = '';
     });

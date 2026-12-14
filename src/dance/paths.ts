@@ -88,7 +88,10 @@ export function makeDance(index: number, seed: DanceSeed): Dance {
     const theta = angle + slot * 2 * Math.PI / count;
     return { x: CENTER.x + mirror * radius * Math.cos(theta), y: CENTER.y + radius * Math.sin(theta) };
   });
-  const numbers = [...marks.keys()].sort((a, b) => marks[a].x - marks[b].x || marks[a].y - marks[b].y);
+  // Equal columns can differ in the last bit of cos(theta). Keep top before
+  // bottom in both orientations without rounding the paths themselves.
+  const columns = marks.map(mark => Math.round(mark.x * 1e6));
+  const numbers = [...marks.keys()].sort((a, b) => columns[a] - columns[b] || marks[a].y - marks[b].y);
   const floorNumbers = marks.map((_, slot) => numbers.indexOf(slot) + 1);
   const incoming = shufflePairs(act.first, seed.offset, count);
   const outgoing = shufflePairs(act.last, seed.offset + (reverse < 0 ? 1 : 0), count);

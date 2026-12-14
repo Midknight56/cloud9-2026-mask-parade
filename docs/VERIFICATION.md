@@ -2,7 +2,7 @@
 
 ## 0.2.0 · December 13, 2026
 
-The offline archive `mask-parade-0.2.0.zip` has SHA-256 `63ff1608dd9595a93c74ef909585e4f70df295b0e077ee873738d6b918cd3edc`. A fresh extraction matched all 24 files. The release manifest digest was `c149ff800670827380a2f2cebe94e1661ce9651141c83aeb243c30d74b28294e`. This is the version to use for a new demonstration.
+The offline archive `mask-parade-0.2.0.zip` has SHA-256 `63ff1608dd9595a93c74ef909585e4f70df295b0e077ee873738d6b918cd3edc`. A fresh extraction matched all 24 files. The release manifest digest was `c149ff800670827380a2f2cebe94e1661ce9651141c83aeb243c30d74b28294e`. These measurements apply to the earlier drawn edition.
 
 - 14 Node tests passed. The packaging test covered repeatable output and exclusion of stray files. [Functional evidence](evidence/0.2.0/functional.json) covers 23 browser checks including 12 paired render comparisons across six acts in both decoration modes.
 - [Extracted stage checks](evidence/0.2.0/stage.json) covered the [visor](evidence/0.2.0/visor.png), [settings](evidence/0.2.0/07-settings.png), [phone answer](evidence/0.2.0/04-answer-six-mobile.png), local storage and audio loss, Canvas recovery, and seven synthetic image parts. Early, nearly blank, damaged and out-of-bounds parts kept the original drawings. Complete replacements waited until the lobby. The archive contains the drawn cast.
