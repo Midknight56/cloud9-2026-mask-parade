@@ -1,5 +1,18 @@
 # Mask Parade verification
 
+## 0.3.0 · Illustrated theatre · December 13–14, 2026
+
+The 5,421,463-byte ZIP contains 31 files. Every file in a clean extraction matched the build. The release manifest SHA-256 is `0b7bc14f932582a9cc54e90ccc686ec5d1359cc75c5e31c13f805da38cf046c4`. Archive SHA-256 is `6bcb8da19a1461e3eea15b2ef9a7974c4137408d6b259bc87755ee419446667f`.
+
+- 15 core checks passed. The packaging check caught a stray output and reproduced the original manifest after cleanup. A test covers top-to-bottom numbering within each column of all six dances in both orientations.
+- [24 browser checks](evidence/0.3.0/functional.json) include a delayed dialog close after a second pause, midnight transitions, input at the deadline and replay. Keyboard, pointer, simulated touch and simulated gamepad each earned 300 on one fixed seed. The queued-close regression returned to an empty announcement in the lobby.
+- Twelve pairs covered all six dances with each set of costumes. Swapping the target changed only the cue among the three phases compared. Tracking and answer frames matched exactly. The floor numbers and labels agreed. [Watch for the lantern](evidence/0.3.0/cue.png) and [compare the masks](evidence/0.3.0/track.png).
+- The [extracted stage](evidence/0.3.0/stage.json) loaded all seven pieces. Removal of the drape in a separate request test left the drawn set playable. Additional tests covered delayed loading, invalid shapes and reduced decoration. [Opening visor](evidence/0.3.0/visor.png) · [500 × 320](evidence/0.3.0/stage-500.png) · [540 × 360](evidence/0.3.0/stage-540.png) · [390 × 844](evidence/0.3.0/stage-390.png) · [Reduced set](evidence/0.3.0/04-answer-six-mobile.png). All six choices, timer and Confirm fit at the three small sizes. The 95th percentile for 20 visible selection changes was 41.36 ms, including screenshot time with a paused answer clock.
+- [Two full-speed offline turns](evidence/0.3.0/sustain-2-real-sound.json) with music enabled took 55.89 and 56.01 s. They returned to the lobby after 7.98 and 8.00 s on the results screen. Board updates took 23.70 and 47.80 ms. The separate waveform test found identical music for different target counts, silence when muted and no voices still active after Stop. Room and hardware playback remain untested.
+- [100 accelerated turns](evidence/0.3.0/endurance-summary.json) recorded 100 distinct scores without outbound requests. An initial late-night simulation encountered the next daily board at turn 26. This single-day test now begins at virtual noon. The functional suite still checks midnight separately. Accelerated results measure repeated scoring and storage. They cannot measure wall-clock frame timing.
+
+Run `npm test`, `npm run package`, `node scripts/test-package.mjs` and `npm run test:browser`. Extract the ZIP to a clean folder. Pass its path to `node scripts/check-stage.mjs`. Use `node scripts/sustain.mjs 2 --sound` for real time and `node scripts/sustain.mjs 100 --accelerated` for the single-day run. These commands run locally with installed Chrome.
+
 ## 0.2.0 · December 13, 2026
 
 The offline archive `mask-parade-0.2.0.zip` has SHA-256 `63ff1608dd9595a93c74ef909585e4f70df295b0e077ee873738d6b918cd3edc`. A fresh extraction matched all 24 files. The release manifest digest was `c149ff800670827380a2f2cebe94e1661ce9651141c83aeb243c30d74b28294e`. These measurements apply to the earlier drawn edition.

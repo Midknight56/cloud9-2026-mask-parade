@@ -1,0 +1,109 @@
+{
+  "version": "0.3.0",
+  "manifestSha256": "0b7bc14f932582a9cc54e90ccc686ec5d1359cc75c5e31c13f805da38cf046c4",
+  "browser": "158.0.8127.108",
+  "node": "v24.19.0",
+  "hardware": "AMD Ryzen 9 9950X 16-Core Processor            ",
+  "memoryBytes": 100515217408,
+  "dimensions": "1280\u00d7720",
+  "clock": "Virtual clock; functional endurance only",
+  "offline": true,
+  "recordingActive": false,
+  "withSound": false,
+  "take": null,
+  "blockedOutboundRequests": 0,
+  "errors": [],
+  "checkpoints": [
+    {
+      "turn": 1,
+      "total": 1,
+      "distinct": 1,
+      "documentElements": 180,
+      "jsHeapUsedBytes": 4595400,
+      "jsHeapTotalBytes": 7131136
+    },
+    {
+      "turn": 10,
+      "total": 10,
+      "distinct": 10,
+      "documentElements": 188,
+      "jsHeapUsedBytes": 3347380,
+      "jsHeapTotalBytes": 8179712
+    },
+    {
+      "turn": 20,
+      "total": 20,
+      "distinct": 20,
+      "documentElements": 188,
+      "jsHeapUsedBytes": 3539508,
+      "jsHeapTotalBytes": 8441856
+    },
+    {
+      "turn": 30,
+      "total": 30,
+      "distinct": 30,
+      "documentElements": 188,
+      "jsHeapUsedBytes": 3282040,
+      "jsHeapTotalBytes": 10014720
+    },
+    {
+      "turn": 40,
+      "total": 40,
+      "distinct": 40,
+      "documentElements": 188,
+      "jsHeapUsedBytes": 3787444,
+      "jsHeapTotalBytes": 4771840
+    },
+    {
+      "turn": 50,
+      "total": 50,
+      "distinct": 50,
+      "documentElements": 188,
+      "jsHeapUsedBytes": 3734800,
+      "jsHeapTotalBytes": 5296128
+    },
+    {
+      "turn": 60,
+      "total": 60,
+      "distinct": 60,
+      "documentElements": 188,
+      "jsHeapUsedBytes": 3381064,
+      "jsHeapTotalBytes": 6868992
+    },
+    {
+      "turn": 70,
+      "total": 70,
+      "distinct": 70,
+      "documentElements": 188,
+      "jsHeapUsedBytes": 3619548,
+      "jsHeapTotalBytes": 6082560
+    },
+    {
+      "turn": 80,
+      "total": 80,
+      "distinct": 80,
+      "documentElements": 188,
+      "jsHeapUsedBytes": 3782044,
+      "jsHeapTotalBytes": 6082560
+    },
+    {
+      "turn": 90,
+      "total": 90,
+      "distinct": 90,
+      "documentElements": 188,
+      "jsHeapUsedBytes": 3633996,
+      "jsHeapTotalBytes": 6344704
+    },
+    {
+      "turn": 100,
+      "total": 100,
+      "distinct": 100,
+      "documentElements": 188,
+      "jsHeapUsedBytes": 4165128,
+      "jsHeapTotalBytes": 6344704
+    }
+  ],
+  "art": "local",
+  "virtualStart": "2026-12-13T17:00:00.000Z",
+  "turns": 100
+}
