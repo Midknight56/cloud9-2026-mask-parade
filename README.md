@@ -39,7 +39,9 @@ For a source build, copy the entire `dist` folder to the booth PC and use the ZI
 - **Second display.** Before play, choose **Second screen** or open [the read-only marquee](http://127.0.0.1:4179/?marquee) in another window of the same browser profile. Move it to the second display, then return focus to the stage. With one display, the lobby shows the top three.
 - **Interrupted turn.** Pressing `Esc` or losing focus makes the turn unranked. Choose **Resume as practice** to finish or **Return to the lobby** then **Take your seat** for a fresh ranked turn. After ten seconds unattended, the lobby returns. **Again** after practice starts practice.
 - **Play seat in use.** Return to the active stage. If that window crashed, allow seven seconds for its claim to expire, then choose **Check play seat** in the remaining stage window. Reopen a closed marquee between turns.
-- **Scores.** A temporary result has no daily place. A saved result can lack a rank if the standings were unavailable. Reopen the marquee to see the top ten. A normal handoff keeps the board. **Settings** → **Clear today's board** → **Clear today’s scores** removes today's results for this version.
+- **Scores.** A temporary result has no daily place. A saved result can lack a rank if the standings were unavailable. Reopen the marquee to see the top ten. Guest settings and normal handoffs keep the board.
+- **Operator reset.** Between turns, open the [operator stage](http://127.0.0.1:4179/?operator=1) in the same stage tab. With the play seat and local storage available, choose **Operator settings** → **Clear today's board**. Choose **Keep scores** to cancel. **Clear today’s scores** permanently removes today's playbills and matching verification logs for this version. A change of day or play seat cancels the reset. The marquee stays read-only.
+- **Guest handoff.** Return to [the guest stage](http://127.0.0.1:4179/) before the next visitor. The operator URL prevents accidental resets. Anyone who can enter that URL can use it, so restrict browser navigation and profile access on an unattended booth.
 
 ## Technological Implementation
 
@@ -69,3 +71,8 @@ The 172.40-second film demonstrates the 0.1.1 game from `a172761` (compiled mani
 ## Asset and tool credits
 
 All runtime drawings and sound are original code in this repository. The app uses the browser's existing fonts and has no third-party runtime media. TypeScript and Playwright are build and test dependencies with their respective package licenses. The [MIT license](LICENSE) covers the project source and original assets. The [rights and notices inventory](docs/RIGHTS.md) lists the assets, tools and notices.
+
+
+## Future visual work
+
+The [art direction brief](docs/ART-DIRECTION.md) covers proposed artwork and the checks it must pass. The playable build and recorded run use the existing art.

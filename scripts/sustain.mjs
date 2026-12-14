@@ -191,10 +191,29 @@ try {
     const marqueeEpochMs = await board.evaluate(turn => window.boardMeasures[turn], turn);
     assert.ok(Number.isFinite(marqueeEpochMs), 'Missing marquee mutation timestamp');
     if (accelerated) await advance(stage, 8001);
+    // Measure the transition in the page. A retry late in a long locator wait can
+    // be half a second apart, the entire margin above the eight-second hold.
+    if (!accelerated) {
+      try {
+        await stage.waitForFunction(() => window.boothMeasure.resetMs > 0, undefined,
+          { polling: 25, timeout: 10000 });
+      } catch (cause) {
+        console.log('Reset observation', await stage.evaluate(() => ({
+          screen: document.getElementById('game').dataset.screen,
+          visibility: document.visibilityState, focused: document.hasFocus(),
+          seconds: document.getElementById('reset-seconds').textContent,
+          elapsed: performance.now() - window.boothMeasure.results,
+          reset: window.boothMeasure.resetMs
+        })));
+        throw cause;
+      }
+    }
     await expect(stage.locator('#title-panel')).toBeVisible({ timeout: 8500 });
     await expect(stage.locator('#marks')).toBeHidden();
     await expect(stage.locator('#results-panel')).toBeHidden();
     const sample = await stage.evaluate(() => window.boothMeasure);
+    if (!accelerated) assert.ok(sample.resetMs >= 7500 && sample.resetMs <= 8500,
+      'Title transition outside the eight-second hold tolerance: ' + sample.resetMs);
     assert.equal(sample.feedbackMs.length, 6, 'Missing input feedback event');
     const marqueeUpdateMs = accelerated ? null : marqueeEpochMs - sample.resultEpochMs;
     report.completed.push({ run: turn, elapsedMs: sample.turnMs, resetMs: sample.resetMs, boardDelayEstimate, marqueeUpdateMs,

@@ -1,6 +1,6 @@
 import { BoothChannel } from './booth/channel.ts';
 import { openMarquee } from './booth/marquee.ts';
-import { alias, boardKey, BoothStore, localDay, ticketKey, type Entry } from './booth/store.ts';
+import { alias, boardKey, BoothStore, localDay, OPERATOR_SESSION, ticketKey, type Entry } from './booth/store.ts';
 import { StageArt, stageFrame } from './dance/art.ts';
 import { makePerformance, PREVIEW } from './dance/paths.ts';
 import { Inputs } from './play/input.ts';
@@ -450,6 +450,7 @@ class Theatre {
     byId('credits').addEventListener('click', () => {
       if (!this.show) this.openDialog('credits', 'Credits');
     });
+    if (OPERATOR_SESSION) byId('settings').textContent = 'Operator settings';
     byId('settings').addEventListener('click', () => this.settings());
     this.screens.dialog.addEventListener('cancel', event => { if (this.dialogKind === 'pause') event.preventDefault(); });
     this.screens.dialog.addEventListener('close', () => {
@@ -466,7 +467,7 @@ class Theatre {
 
   private settings() {
     if (this.show) return;
-    this.openDialog('settings', 'Booth settings');
+    this.openDialog('settings', OPERATOR_SESSION ? 'Operator settings' : 'Booth settings');
     for (const [id, property] of [['sound', 'sound'], ['decor', 'quiet'], ['contrast', 'contrast']] as const) {
       const box = byId<HTMLInputElement>(`${id}-setting`);
       box.checked = this.preferences[property];
@@ -483,8 +484,14 @@ class Theatre {
       });
     }
     this.audioStatus();
-    byId<HTMLButtonElement>('clear-board').disabled = !this.store || this.seat !== 'owned';
-    byId('clear-board').addEventListener('click', () => this.confirmClear());
+    const clear = byId<HTMLButtonElement>('clear-board');
+    if (!OPERATOR_SESSION) {
+      clear.remove();
+      return;
+    }
+    clear.disabled = !this.store || this.seat !== 'owned';
+    clear.hidden = false;
+    clear.addEventListener('click', () => this.confirmClear());
   }
 
   private audioStatus() {
@@ -493,7 +500,7 @@ class Theatre {
   }
 
   private confirmClear() {
-    if (!this.store || this.seat !== 'owned' || this.show) return;
+    if (!OPERATOR_SESSION || !this.store || this.seat !== 'owned' || this.show) return;
     const day = localDay();
     this.dialogKind = 'clear';
     const body = this.screens.modal('Clear the daily board?');
@@ -503,6 +510,7 @@ class Theatre {
     body.append(info, clear, cancel);
     cancel.addEventListener('click', () => this.settings());
     clear.addEventListener('click', async () => {
+      if (!this.screens.dialog.open || !clear.isConnected || this.show) return;
       clear.disabled = true;
       try {
         if (!this.store || this.seat !== 'owned') {

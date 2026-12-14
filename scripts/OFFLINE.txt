@@ -11,5 +11,15 @@ in the same browser profile. Put that window on the second display before
 starting a performance. Use Ctrl+C in the terminal to stop the loopback server.
 
 Use the same URL and port on each booth day to retain standings. Choose
-Settings to mute, reduce decoration, turn on high contrast, or clear the day.
+Settings to mute, reduce decoration or turn on high contrast.
 The board retains the last seven local days. Slow practice remains unranked.
+
+Between turns, open http://127.0.0.1:4179/?operator=1 in the stage tab.
+With the play seat and local storage available, choose Operator settings,
+then Clear today's board. Keep scores cancels. Clear today’s scores removes
+today's results and matching verification logs for this version permanently.
+If the day or seat changes, reopen the settings and check the board first.
+
+Return to http://127.0.0.1:4179/ before the next guest. Anyone who can enter
+the operator URL can use it. Restrict browser navigation and profile access
+on an unattended booth.

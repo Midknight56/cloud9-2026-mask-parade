@@ -8,6 +8,15 @@ export const LEASE_MS = 6500;
 const LEASE_KEY = 'play-seat';
 const DB_VERSION = 1;
 
+export function isOperatorStage(search: string): boolean {
+  const params = new URLSearchParams(search);
+  const values = params.getAll('operator');
+  return !params.has('marquee') && values.length === 1 && values[0] === '1';
+}
+
+// Only an explicit stage launch enables manual clearing. Never persist this in booth preferences.
+export const OPERATOR_SESSION = isOperatorStage(globalThis.location?.search ?? '');
+
 export interface Entry {
   key: string;
   board: string;
@@ -158,13 +167,14 @@ export class BoothStore {
     return rankEntries(await request<Entry[]>(tx.objectStore('results').index('board').getAll(boardKey(day))));
   }
 
-  async purge(day = localDay(), cutoff = expirationDay()) {
+  async purge(day = localDay()) {
     const tx = this.db.transaction(['results', 'staff'], 'readwrite');
-    this.removeOld(tx, day, cutoff);
+    this.removeOld(tx, day, expirationDay());
     await complete(tx);
   }
 
   async clearDay(day: string, owner: string) {
+    if (!OPERATOR_SESSION) throw new DOMException('Only the operator stage can clear scores.', 'NotAllowedError');
     // A confirmation dialog may outlive its day or its play seat.
     const tx = this.db.transaction(['meta', 'results', 'staff'], 'readwrite');
     const changed = complete(tx);

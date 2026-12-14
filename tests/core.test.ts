@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { alias, boardKey, localDay, rankEntries } from '../src/booth/store.ts';
+import { alias, boardKey, isOperatorStage, localDay, rankEntries } from '../src/booth/store.ts';
 import { stageFrame } from '../src/dance/art.ts';
 import { ACTS, makeDance, makePerformance, replayPerformance } from '../src/dance/paths.ts';
 import { MIN_SEPARATION } from '../src/dance/stage.ts';
@@ -176,6 +176,14 @@ test('interruption voids ranking, resumes at the same instant and abandons at te
   assert.equal(show.abandoned(30000), true);
   assert.equal(show.resume(31000, 30000), false);
   assert.equal(show.canRank, false);
+});
+
+test('only an explicit operator stage can request a board clear', () => {
+  assert.equal(isOperatorStage('?operator=1'), true);
+  for (const query of ['', '?operator', '?operator=0', '?operator=true', '?operator=01',
+    '?operator=1&operator=0', '?operator=1&operator=1', '?marquee&operator=1']) {
+    assert.equal(isOperatorStage(query), false, query);
+  }
 });
 
 test('one daily board combines seeds and gives ties a shared place', () => {

@@ -8,6 +8,7 @@ import { chromium, expect } from 'playwright/test';
 
 const port = 4189;
 const url = `http://127.0.0.1:${port}/`;
+const operatorUrl = url + '?operator=1';
 const server = spawn(process.execPath, ['dist/serve.mjs', String(port)], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
 const evidence = 'private/browser';
 const reports = [];
@@ -53,6 +54,17 @@ async function getStandings(page) {
     try { return await store.standings(); }
     finally { store.close(); }
   });
+}
+
+async function openStage(page, target) {
+  await page.goto(target);
+  await expect(page.locator('#start')).toBeEnabled();
+  // Navigation can cancel the outgoing stage's asynchronous seat release.
+  if (await page.locator('#spectator-panel').isVisible()) {
+    await page.clock.fastForward(7000);
+    await page.locator('#claim').click({ force: true });
+  }
+  await expect(page.locator('#start')).toBeVisible();
 }
 
 async function stableChoreography(context) {
@@ -395,8 +407,7 @@ async function probeClearAcrossMidnight(page) {
   const before = new Date('2026-12-13T23:57:00-05:00');
   await page.clock.install({ time: before });
   await page.clock.pauseAt(new Date(+before + 250));
-  await page.goto(url);
-  await expect(page.locator('#start')).toBeEnabled();
+  await openStage(page, operatorUrl);
   await page.locator('#settings').click({ force: true });
   await page.locator('#clear-board').click({ force: true });
   await page.clock.setSystemTime(new Date('2026-12-14T00:01:00-05:00'));
@@ -430,6 +441,7 @@ async function probeClearAcrossMidnight(page) {
 
 async function probePurgeRecovery(page) {
   // Continue the paused Bogotá clock from the clear-dialog test on December 14.
+  await openStage(page, url);
   const staff = (seed = false) => page.evaluate(async seed => {
     const { DB_NAME, ticketKey } = await import('/booth/store.js');
     return new Promise((resolve, reject) => {
@@ -506,6 +518,14 @@ async function probeStore(page) {
       if (cut.join(',') !== 'saved,duplicate') checks.push('one of two commits should be a duplicate');
       const board = await first.standings(day);
       if (board.length !== 2 || board.some(entry => entry.rank !== 1 || entry.points !== 800)) checks.push('tied places or duplicate protection');
+      // A marquee must refuse even an otherwise valid lease and date.
+      try {
+        await first.clearDay(day, 'first');
+        checks.push('marquee cleared the board');
+      } catch (reason) {
+        if (reason.name !== 'NotAllowedError') throw reason;
+      }
+      if ((await first.standings(day)).length !== 2) checks.push('marquee changed the board');
       const save = IDBObjectStore.prototype.add;
       IDBObjectStore.prototype.add = function(...args) {
         if (this.name === 'staff') throw new DOMException('Synthetic quota fault', 'QuotaExceededError');
@@ -524,7 +544,7 @@ async function probeStore(page) {
       if (!await second.claim('second')) checks.push('new owner could not acquire the seat');
       if (await first.seal('first', make('beefdead')) !== 'lost-seat') checks.push('expired owner saved after seat transferred');
       const tomorrow = localDay(new Date(Date.now() + 86400000));
-      await first.purge(tomorrow, day);
+      await first.purge(tomorrow);
       const historical = await first.standings(day);
       if (historical.length !== 2 || (await first.standings(tomorrow)).length) checks.push('local midnight board partition');
       const auditCount = await new Promise((resolve, reject) => {
@@ -575,6 +595,7 @@ try {
   await expect(page.getByRole('dialog')).toContainText('visual tracking');
   await page.getByRole('button', { name: 'Return', exact: true }).click();
   await page.locator('#settings').click();
+  await expect(page.locator('#clear-board')).toHaveCount(0);
   await page.locator('#sound-setting').uncheck();
   await page.locator('#decor-setting').check();
   await page.locator('#contrast-setting').check();
@@ -592,6 +613,10 @@ try {
   monitor(other, issues);
   await other.goto(url);
   await expect(other.locator('#spectator-panel')).toBeVisible();
+  await other.goto(operatorUrl);
+  await expect(other.locator('#spectator-panel')).toBeVisible();
+  await other.locator('#settings').click();
+  await expect(other.locator('#clear-board')).toBeDisabled();
   await other.close();
   await page.bringToFront();
   await page.evaluate(async () => {
@@ -687,7 +712,15 @@ try {
   await expect(page.locator('#result-note')).toContainText('No masks chosen');
   assert.equal((await getStandings(page)).length, 2);
   await go(page, 8000);
+  await expect(page.locator('#home-leaders li')).toHaveCount(2);
   await page.locator('#settings').click({ force: true });
+  await expect(page.locator('#clear-board')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Done', exact: true }).click({ force: true });
+  assert.deepEqual(await getStandings(page), results);
+  await openStage(page, operatorUrl);
+  await expect(page.locator('#settings')).toHaveText('Operator settings');
+  await page.locator('#settings').click({ force: true });
+  await expect(page.locator('#clear-board')).toBeEnabled();
   await page.locator('#clear-board').click({ force: true });
   await expect(page.getByRole('dialog')).toContainText('Clear the daily board?');
   await page.getByRole('button', { name: 'Keep scores', exact: true }).click({ force: true });
@@ -718,6 +751,13 @@ try {
   await page.locator('#clear-board').click({ force: true });
   await page.getByRole('button', { name: 'Clear today’s scores', exact: true }).click({ force: true });
   await expect(board.locator('#full-leaders li')).toHaveCount(0);
+  assert.deepEqual(await getStandings(page), []);
+  await openStage(page, url);
+  await expect(page.locator('#settings')).toHaveText('Settings');
+  await page.locator('#settings').click({ force: true });
+  await expect(page.locator('#clear-board')).toHaveCount(0);
+  await expect(page.locator('#contrast-setting')).toBeChecked();
+  await page.getByRole('button', { name: 'Done', exact: true }).click({ force: true });
 
   const faults = await context.newPage();
   monitor(faults, issues);
@@ -765,7 +805,8 @@ try {
   await stableChoreography(testContext);
   const testPage = await testContext.newPage();
   monitor(testPage, issues);
-  await testPage.goto(url + '?marquee');
+  await testPage.goto(url + '?marquee&operator=1');
+  await expect(testPage.locator('#marquee')).toBeVisible();
   assert.deepEqual(await probeStore(testPage), []);
   await testPage.goto(url);
   await expect(testPage.locator('#start')).toBeEnabled();
@@ -805,6 +846,7 @@ try {
   reports.push({ version: JSON.parse(manifest).version,
     manifestSha256: createHash('sha256').update(manifest).digest('hex'), measuredMarquee, measuredDeadline,
     regressionChecks: ['held Enter across reset', 'fresh key after reset', 'mouse double click', 'rapid touch undo', 'saved score with rank read failure',
+      'guest settings preserve scores', 'operator seat required', 'read-only marquee', 'operator clear and guest handoff',
       'stale clear confirmation', 'clear across midnight', 'midnight cleanup retry', 'cleanup after blocked startup', 'stop fanfare before replay',
       'input straddling the reveal', 'stored staff replay', 'gamepad focus after mouse start',
       'full marquee before and during a cue', 'marquee after failed read and recovery', 'short-screen answer and playbill',

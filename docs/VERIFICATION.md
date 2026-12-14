@@ -2,11 +2,21 @@
 
 December 13, 2026 · Version 0.1.1 · Local build.
 
+## Judging review of a97086f
+
+Visitors can adjust settings without seeing the daily clear button. The operator route also requires the play seat and a same-day confirmation. The URL separates controls for a supervised booth. It provides no authentication.
+
+All 12 core tests and 23 browser checks passed. The 20 files in the offline package match its manifest. The ZIP has SHA-256 `6a642e263d8959c46d2a4039c24b1d0a9ad0940a1c30556a9b202c7d25d850f6` and the compiled manifest has SHA-256 `262bed67d2b5edd24bd85c31b68f9a7f7be7e031135d74e6ffe76b2dfbd6e384`.
+
+The offline test saved 100 distinct scores in 100 accelerated turns. One earlier real-time check saw both scores but timed out waiting for the second lobby. It did not record the transition time. The test now observes the page transition directly, checks the 7.5 to 8.5 second range and verifies title visibility separately. Two real-time shows reached their playbills in 56.013 and 56.004 seconds. The lobby came back 7.978 and 7.999 seconds after the playbills appeared. The board updated within 11.1 milliseconds. The slower 95th percentile was 8.5 milliseconds between frames and 1.5 milliseconds for feedback. The completed sessions recorded zero page errors and no outbound requests.
+
+The film is an earlier capture. The first four captions were reviewed for reading speed. The next section covers the earlier build.
+
 ## Independent review of `7f09508` and follow-up tests
 
 This build retries the previous day's staff log cleanup if the database is temporarily unavailable. It also stops the last performance's fanfare before a guest starts another show. Three new browser tests cover a failed midnight cleanup, recovery after a blocked startup and the order of sound events on immediate replay.
 
-All 11 core tests and 19 browser checks passed. A separate package check rejected an unexpected script. The current ZIP has SHA-256 `fbf26d1bb972efe3d0e90e8b2208a1d25bc1c108a5f603018fb8c622c76a6e7f`. Its 20 files match the manifest with SHA-256 `aca13558a80753bf4005b9ec26e3d854fbef63e3cb6e697435e737a4408b7152`.
+All 11 core tests and 19 browser checks passed. A separate package check rejected an unexpected script. The earlier ZIP has SHA-256 `fbf26d1bb972efe3d0e90e8b2208a1d25bc1c108a5f603018fb8c622c76a6e7f`. Its 20 files match the manifest with SHA-256 `aca13558a80753bf4005b9ec26e3d854fbef63e3cb6e697435e737a4408b7152`.
 
 The packaged game completed 100 accelerated offline turns with 100 distinct saved results. Two real-time turns reached the playbill in 56.019 and 56.006 seconds. The slower 95th percentile was 8.4 ms for active frames and 0.7 ms for input feedback. The board updated within 9.6 ms. Both runs logged zero browser errors and zero blocked outbound requests.
 
