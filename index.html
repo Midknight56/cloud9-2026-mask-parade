@@ -31,6 +31,7 @@
             <canvas id="art" aria-hidden="true"></canvas>
             <div id="marks" class="marks" role="group" aria-label="Choose numbered masks" hidden></div>
             <div id="stage-call" class="stage-call" hidden aria-hidden="true"></div>
+            <div id="results-slot" class="results-slot"></div>
             <p id="art-fallback" class="stage-call" hidden>The stage needs a browser with Canvas 2D.</p>
           </div>
         </div>
@@ -81,15 +82,17 @@
           </dl>
           <ol id="tallies" class="tallies" aria-label="Lanterns found by dance"></ol>
           <p id="result-note" class="note" role="status"></p>
-          <div id="playbill-qr-wrap" class="playbill-qr" hidden>
-            <canvas id="playbill-qr" aria-label="Playbill QR code"></canvas>
-            <p>Scan to keep your playbill</p>
-          </div>
-          <div id="initials" class="initials-box" hidden>
-            <label for="initials-input">Your initials</label>
-            <input id="initials-input" type="text" maxlength="3" autocapitalize="characters" autocomplete="off" inputmode="text">
-            <p>Time left: <span id="initials-countdown">6</span> seconds</p>
-            <button id="initials-save" class="button outline" type="button">Save</button>
+          <div id="results-extras" class="results-extras">
+            <div id="playbill-qr-wrap" class="playbill-qr" hidden>
+              <canvas id="playbill-qr" aria-label="Playbill QR code"></canvas>
+              <p>Scan to keep your playbill</p>
+            </div>
+            <div id="initials" class="initials-box" hidden>
+              <label for="initials-input">Your initials</label>
+              <input id="initials-input" type="text" maxlength="3" autocapitalize="characters" autocomplete="off" inputmode="text">
+              <p>Time left: <span id="initials-countdown">6</span> seconds</p>
+              <button id="initials-save" class="button outline" type="button">Save</button>
+            </div>
           </div>
           <p id="result-tip" class="ticket-tip"></p>
           <button id="again" class="button gold" type="button" data-fresh>Again <span aria-hidden="true">↻</span></button>

@@ -60,7 +60,7 @@ async function measureCast(page) {
     await page.setViewportSize({ width, height });
     const layout = await page.evaluate(() => {
       const panel = document.querySelector('#title-panel');
-      const elements = ['h1', '.lede', '#start', '#practice'].map(selector => panel.querySelector(selector));
+      const elements = ['h1', '.lede', '#start', '#practice'].map(selector => document.querySelector(selector));
       const boxes = elements.filter(element => element && !element.hidden).map(element => {
         const { top, right, bottom, left } = element.getBoundingClientRect();
         return { top, right, bottom, left };
@@ -100,7 +100,7 @@ async function checkPlaybillFit(page) {
     const layout = await page.evaluate(() => {
       const panel = document.querySelector('#results-panel');
       const elements = ['#result-title', '#result-points', '#playbill-qr-wrap', '#initials', '#again']
-        .map(selector => panel.querySelector(selector));
+        .map(selector => document.querySelector(selector));
       const boxes = elements.map(element => {
         const { top, right, bottom, left } = element.getBoundingClientRect();
         return { top, right, bottom, left };
@@ -220,7 +220,10 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
     }
     if (screenshots && act === 0) {
       const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await capture(page, 'ev-play-1280x720');
       await page.setViewportSize({ width: 1920, height: 1080 });
+      await capture(page, 'ev-play-1920x1080');
       await capture(page, '03-answer-1920', true);
       await page.setViewportSize(viewport);
       await choose(1);
@@ -815,6 +818,20 @@ async function probeBoothWiring(browser) {
   await expect(page.locator('#result-hits')).toHaveText('10 / 10');
   await expect(page.locator('#playbill-qr')).toBeVisible();
   await expect(page.locator('#initials')).toBeVisible();
+  // Everything a guest needs on the score screen is on screen with no scrolling, at four common booth sizes.
+  for (const [width, height] of [[1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const seen = await page.evaluate(() => {
+      const ids = ['initials', 'playbill-qr', 'again', 'reset-seconds'];
+      const pts = document.getElementById('result-points'); const panel = document.getElementById('results-panel');
+      return { scrolled: scrollY, pointsInside: pts.scrollWidth <= panel.clientWidth && pts.getBoundingClientRect().right <= panel.getBoundingClientRect().right, hits: Object.fromEntries(ids.map(id => {
+        const box = document.getElementById(id).getBoundingClientRect();
+        return [id, box.width > 0 && box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth];
+      })) };
+    });
+    assert.deepEqual(seen, { scrolled: 0, pointsInside: true, hits: { initials: true, 'playbill-qr': true, again: true, 'reset-seconds': true } }, `score screen fit at ${width}x${height}`);
+    await capture(page, `score-fit-${width}x${height}`);
+  }
   await page.setViewportSize({ width: 360, height: 844 });
   const resultFit = await page.evaluate(() => {
     const panel = document.getElementById('results-panel');
@@ -1107,6 +1124,7 @@ try {
   console.log('Verified masked frames. Starting input and recovery tests.');
   await capture(page, '01-title-1280');
   await page.setViewportSize({ width: 1920, height: 1080 });
+  await capture(page, 'ev-title-1920x1080');
   await capture(page, '02-title-1920', true);
   await page.setViewportSize({ width: 1440, height: 960 });
   await capture(page, '11-title-3x2');
@@ -1201,6 +1219,10 @@ try {
   assert.equal(await page.evaluate(() => window.lastSeal), 'saved');
   await expect(board.locator('#full-leaders li')).toHaveCount(1);
   await capture(board, '08-marquee');
+  await board.setViewportSize({ width: 1920, height: 1080 });
+  await capture(board, 'ev-second-1920x1080');
+  await board.setViewportSize({ width: 1280, height: 720 });
+  await capture(board, 'ev-second-1280x720');
   await go(page, 8010);
   await expect(page.locator('#title-panel')).toBeVisible();
   await expect(page.locator('#marks')).toBeHidden();

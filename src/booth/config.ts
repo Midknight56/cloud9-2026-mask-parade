@@ -45,7 +45,7 @@ export function applyBooth(config: BoothConfig) {
 
 export function setBoothBest(config: BoothConfig, dailyBest?: number) {
   const score = config.best ?? dailyBest ?? null;
-  const label = score === null ? '' : `Score to beat ${score.toLocaleString('en')}`;
+  const label = score === null || score <= 0 ? '' : `Score to beat ${score.toLocaleString('en')}`;
   for (const id of ['booth-best', 'playbill-best']) {
     const best = document.getElementById(id);
     if (best) best.textContent = label;

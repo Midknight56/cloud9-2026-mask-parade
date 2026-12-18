@@ -45,3 +45,19 @@ test('initials validation accepts one to three letters and rejects other input',
   for (const initials of ['A', 'AB', 'ABC']) assert.equal(isValidInitials(initials), true);
   for (const initials of ['', 'ABCD', 'A1B', 'ab', ' A ', 'É']) assert.equal(isValidInitials(initials), false);
 });
+test('score to beat is hidden when none is set or the best is zero', async () => {
+  const { setBoothBest } = await import('../src/booth/config.ts');
+  const nodes: Record<string, { textContent: string }> = { 'booth-best': { textContent: 'x' }, 'playbill-best': { textContent: 'x' } };
+  (globalThis as unknown as { document: unknown }).document = { getElementById: (id: string) => nodes[id] ?? null };
+  const config = { name: 'n', accent: '#c9a24a', logo: '', best: null, site: '', pin: '' };
+  setBoothBest(config, 0);
+  assert.equal(nodes['booth-best'].textContent, '');
+  setBoothBest(config);
+  assert.equal(nodes['playbill-best'].textContent, '');
+  setBoothBest({ ...config, best: 0 });
+  assert.equal(nodes['booth-best'].textContent, '');
+  setBoothBest(config, 348);
+  assert.equal(nodes['booth-best'].textContent, 'Score to beat 348');
+  setBoothBest({ ...config, best: 500 }, 348);
+  assert.equal(nodes['playbill-best'].textContent, 'Score to beat 500');
+});
