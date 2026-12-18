@@ -142,7 +142,7 @@ test('deselection, excess picks, confirmation and multi-phase skips', () => {
   assert.equal(show.chosen.size, 0);
 });
 
-test('zero, mixed 700 and perfect 1000 plays match points with no speed bonus', () => {
+test('zero, mixed 700 and perfect 1000 plays preserve base points', () => {
   const play = (recipe: number[]) => {
     const show = launch();
     for (const [index, correct] of recipe.entries()) {
@@ -157,8 +157,60 @@ test('zero, mixed 700 and perfect 1000 plays match points with no speed bonus', 
   assert.equal(zero.canRank, false);
   assert.equal(play([1, 0, 1, 2, 2, 1]).summary().points, 700);
   const best = play([1, 1, 2, 2, 2, 2]);
-  assert.deepEqual(best.summary(), { points: 1000, hits: 10, perfect: 6, available: 10, supplied: true });
+  assert.deepEqual(best.summary(), { hits: 10, available: 10, perfect: 6, supplied: true, points: 1000, bonus: 300, total: 1300, answerMs: 0 });
   assert.equal(tally([scoreDance([1, 1, 4], [1, 5])]).points, 100);
+});
+
+test('perfect dances earn a speed bonus based on answer time', () => {
+  const correct = [1, 2];
+  assert.equal(scoreDance(correct, correct, 0).bonus, 50);
+  assert.equal(scoreDance(correct, correct, 1500).bonus, 25);
+  assert.equal(scoreDance(correct, correct, 2999).bonus, 0);
+  assert.equal(scoreDance(correct, correct, 3000).bonus, 0);
+  assert.equal(scoreDance([1, 3], correct, 0).bonus, 0);
+});
+
+test('Show measures the last answer event and uses the full window when no mask is chosen', () => {
+  const fast = launch();
+  const fastFloor = fast.performance.dances[0].answer[0];
+  assert.equal(fast.toggle(fastFloor, '0-answer', 8000), 'picked');
+  assert.equal(fast.confirm('0-answer', 8300), 'locked');
+  fast.advance(11000);
+  assert.equal(fast.results[0].answerMs, 300);
+  assert.equal(fast.results[0].bonus, 45);
+
+  const edited = launch();
+  const editedFloor = edited.performance.dances[0].answer[0];
+  assert.equal(edited.toggle(editedFloor, '0-answer', 8000), 'picked');
+  assert.equal(edited.toggle(editedFloor, '0-answer', 9000), 'removed');
+  assert.equal(edited.toggle(editedFloor, '0-answer', 9000), 'picked');
+  edited.advance(11000);
+  assert.equal(edited.results[0].answerMs, 1000);
+  assert.equal(edited.results[0].bonus, 33);
+
+  const empty = launch();
+  empty.advance(11000);
+  assert.equal(empty.results[0].answerMs, 3000);
+  assert.equal(empty.results[0].bonus, 0);
+
+  const practice = new Show(makePerformance('', () => 0), 'practice', 0, 'practice', '2026-12-13');
+  const practiceFloor = practice.performance.dances[0].answer[0];
+  assert.equal(practice.toggle(practiceFloor, '0-answer', 10000), 'picked');
+  practice.advance(15200);
+  assert.equal(practice.results[0].answerMs, 0);
+  assert.equal(practice.results[0].bonus, 50);
+});
+
+test('six perfect zero time dances add 300 bonus points to the total', () => {
+  const show = launch();
+  const results = show.performance.dances.map(dance => scoreDance(dance.answer, dance.answer, 0));
+  const summary = tally(results);
+  const basePoints = results.reduce((sum, result) => sum + result.hits * 100, 0);
+  assert.equal(summary.points, basePoints);
+  assert.equal(summary.bonus, 300);
+  assert.equal(summary.total, basePoints + 300);
+  assert.equal(summary.total, 1300);
+  assert.equal(summary.answerMs, 0);
 });
 
 test('interruption voids ranking, resumes at the same instant and abandons at ten seconds', () => {
@@ -231,6 +283,23 @@ test('one daily board combines seeds and gives ties a shared place', () => {
     { key: 'c', board: key, day, finish: 0, alias: alias('86753090'), hits: 1, perfect: 1, points: 100 },
   ]);
   assert.deepEqual(result.map(({ key: run, rank }) => [run, rank]), [['a', 1], ['b', 1], ['c', 3]]);
+});
+
+test('ranking uses answer time after points and shares places only when both tie', () => {
+  const entry = (key: string, points: number, answerMs: number | undefined, finish: number) => ({
+    key, board: 'board', day: '2026-12-13', finish, alias: key, points, hits: 0, perfect: 0,
+    ...(answerMs === undefined ? {} : { answerMs }), bonus: 0,
+  });
+  const ranked = rankEntries([
+    entry('slow-high-score', 1001, 5000, 0),
+    entry('slower', 1000, 2000, 2),
+    entry('tie-later', 1000, 1000, 3),
+    entry('tie-earlier', 1000, 1000, 1),
+    entry('legacy', 1000, undefined, 0),
+  ]);
+  assert.deepEqual(ranked.map(({ key, rank }) => [key, rank]), [
+    ['slow-high-score', 1], ['tie-earlier', 2], ['tie-later', 2], ['slower', 4], ['legacy', 5],
+  ]);
 });
 test('labeled random and perfect scoring controls', () => {
   let state = 0x9e3779b9;

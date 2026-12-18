@@ -321,9 +321,9 @@ class Theatre {
   }
 
   private async save(show: Show) {
-    const { points, hits, perfect } = show.summary();
+    const { total: points, hits, perfect, answerMs, bonus } = show.summary();
     const key = ticketKey(show.day, show.runId);
-    const entry: Entry = { key, board: boardKey(show.day), day: show.day, finish: Date.now(), alias: alias(show.runId), points, hits, perfect };
+    const entry: Entry = { key, board: boardKey(show.day), day: show.day, finish: Date.now(), alias: alias(show.runId), points, answerMs, bonus, hits, perfect };
     const showTemporary = () => {
       if (this.show === show) byId('result-note').textContent = 'Temporary result. This playbill could not be saved.';
     };
