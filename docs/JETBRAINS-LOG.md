@@ -5,3 +5,5 @@
 | 2026-12-18 11:40 | Junie task (Junie Lite) | mp-01-scoring | task/scoring | finished | 3.1 |
 | 2026-12-18 11:42 | Junie review (Junie Lite) | mp-01-review | task/scoring | finished | 0.4 |
 | 2026-12-18 11:52 | Junie task (Junie Lite) | mp-02-booth-logic | task/booth-logic | finished | 4.7 |
+| 2026-12-18 12:32 | Junie task (Junie Lite) | mp-03-booth-wire | task/booth-wire | finished | 36.6 |
+| 2026-12-18 12:38 | Junie review (Junie Lite) | mp-03-review | task/booth-wire | finished | 4 |

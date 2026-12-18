@@ -1,4 +1,5 @@
-import { localDay, type Place } from './booth/store.ts';
+import { INITIALS_MS, initialsOf, playbillLink, qrMatrix, QR_QUIET, type BoothConfig } from './booth/booth.ts';
+import { isValidInitials, localDay, type Place } from './booth/store.ts';
 import { type Dance } from './dance/paths.ts';
 import { HEIGHT, WIDTH } from './dance/stage.ts';
 import { type Scene, type Show } from './play/phases.ts';
@@ -49,6 +50,37 @@ export class Screens {
     return node;
   });
   private mode: Show['mode'] | null = null;
+  private saveInitials?: (initials: string) => void;
+
+  constructor() {
+    const input = byId<HTMLInputElement>('initials-input');
+    const save = byId<HTMLButtonElement>('initials-save');
+    input.addEventListener('beforeinput', event => {
+      const inputEvent = event as InputEvent;
+      if (!inputEvent.inputType.startsWith('insert')) return;
+      const text = inputEvent.data ?? inputEvent.dataTransfer?.getData('text/plain');
+      if (text === undefined || text === null) return;
+      const inserted = initialsOf(text);
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? start;
+      const before = initialsOf(input.value.slice(0, start));
+      const after = initialsOf(input.value.slice(end));
+      if (inserted === text && before.length + inserted.length + after.length <= 3) return;
+      event.preventDefault();
+      const allowed = inserted.slice(0, Math.max(0, 3 - before.length - after.length));
+      input.value = (before + allowed + after).slice(0, 3);
+      const caret = before.length + allowed.length;
+      input.setSelectionRange(caret, caret);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    input.addEventListener('input', () => {
+      input.value = initialsOf(input.value);
+      save.disabled = !isValidInitials(input.value);
+    });
+    save.addEventListener('click', () => {
+      if (isValidInitials(input.value)) this.saveInitials?.(input.value);
+    });
+  }
 
   idle(seat: 'owned' | 'spectator' | 'storage', available: boolean) {
     byId('game').dataset.screen = 'title';
@@ -176,7 +208,7 @@ export class Screens {
       ? 'Place on ' + show.day : 'Daily place';
   }
 
-  playbill(show: Show) {
+  playbill(show: Show, config: BoothConfig, aliasName: string) {
     byId('game').dataset.screen = 'results';
     const result = show.summary();
     byId('live-panel').hidden = true;
@@ -197,7 +229,7 @@ export class Screens {
     byId('result-rank').textContent = '—';
     byId('result-tip').textContent = replayTip(show.results);
     this.rankDay(show);
-    byId('result-note').textContent = show.resultNote;
+    byId('result-note').textContent = show.mode === 'ranked' && show.canRank ? aliasName : show.resultNote;
     byId('tallies').replaceChildren(...show.results.map((dance, index) => {
       const item = document.createElement('li');
       item.classList.toggle('perfect', dance.perfect);
@@ -205,6 +237,8 @@ export class Screens {
       item.setAttribute('aria-label', `Dance ${index + 1}, ${dance.hits} of ${dance.correct.length}`);
       return item;
     }));
+    this.updatePlaybill(show, config, aliasName);
+    this.closeInitials();
     byId('result-title').focus({ preventScroll: true });
     this.announce(`Final playbill. ${result.total} points. ${result.perfect} perfect dances.`);
   }
@@ -212,6 +246,67 @@ export class Screens {
   ranking(place?: Place) {
     byId('result-note').textContent = place ? place.alias : 'Score saved locally. Place could not be read.';
     if (place) byId('result-rank').textContent = `#${place.rank}`;
+  }
+
+  updatePlaybill(show: Show, config: BoothConfig, aliasName: string) {
+    const wrap = byId('playbill-qr-wrap');
+    const canvas = byId<HTMLCanvasElement>('playbill-qr');
+    if (show.mode === 'practice') {
+      wrap.hidden = true;
+      return;
+    }
+    const summary = show.summary();
+    const card = {
+      day: show.day,
+      alias: aliasName,
+      points: summary.total,
+      bonus: summary.bonus,
+      hits: summary.hits,
+      perfect: summary.perfect,
+      answerMs: summary.answerMs,
+      found: show.results.map(result => result.hits),
+    };
+    const link = playbillLink(config, location.origin, card);
+    const matrix = qrMatrix(link);
+    const side = matrix.length + QR_QUIET * 2;
+    const moduleSize = 4;
+    canvas.width = side * moduleSize;
+    canvas.height = side * moduleSize;
+    canvas.style.width = `${side * moduleSize}px`;
+    canvas.style.height = `${side * moduleSize}px`;
+    canvas.dataset.link = link;
+    canvas.dataset.matrix = matrix.map(row => row.map(dark => dark ? '1' : '0').join('')).join('\n');
+    const context = canvas.getContext('2d', { alpha: false });
+    if (context) {
+      context.imageSmoothingEnabled = false;
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = '#000';
+      matrix.forEach((row, y) => row.forEach((dark, x) => {
+        if (dark) context.fillRect((x + QR_QUIET) * moduleSize, (y + QR_QUIET) * moduleSize, moduleSize, moduleSize);
+      }));
+    }
+    wrap.hidden = false;
+  }
+
+  showInitials(onSave: (initials: string) => void) {
+    this.saveInitials = onSave;
+    const input = byId<HTMLInputElement>('initials-input');
+    input.value = '';
+    byId<HTMLButtonElement>('initials-save').disabled = true;
+    byId('initials-countdown').textContent = String(INITIALS_MS / 1000);
+    byId('initials').hidden = false;
+  }
+
+  initialsCountdown(remainingMs: number) {
+    byId('initials-countdown').textContent = String(Math.ceil(remainingMs / 1000));
+  }
+
+  closeInitials() {
+    byId('initials').hidden = true;
+    byId<HTMLInputElement>('initials-input').value = '';
+    byId<HTMLButtonElement>('initials-save').disabled = true;
+    this.saveInitials = undefined;
   }
 
   updateChoices(show: Show) {

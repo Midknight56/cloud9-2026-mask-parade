@@ -45,8 +45,10 @@
         <section id="title-panel" class="panel title-panel" aria-labelledby="main-title">
           <div class="display-mark" aria-hidden="true"><i></i>✧<i></i></div>
           <p class="eyebrow">A lantern tracking game</p>
+          <div class="booth-identity"><span id="booth-mark" class="booth-mark" aria-hidden="true"></span><p id="booth-name" class="booth-name"></p></div>
           <h1 id="main-title">Mask <em>Parade</em></h1>
-          <p class="lede">Follow the lanterns.<br> Pick their masks.</p>
+          <p class="lede"><span>Track the carry through the fight.</span><br><span>Follow the lanterns. Pick their masks.</span></p>
+          <p id="booth-best" class="booth-best"></p>
           <p class="show-length">6 dances <span aria-hidden="true">·</span> 56 seconds</p>
           <button type="button" id="start" class="button gold" data-fresh disabled>Take your seat <span aria-hidden="true">↗</span></button>
           <button type="button" id="practice" class="button outline" data-fresh disabled>Slow practice</button>
@@ -71,6 +73,7 @@
           <h2 id="result-title" tabindex="-1">The curtain falls</h2>
           <p id="result-points" class="ticket-points"></p>
           <p id="result-speed" class="note"></p>
+          <p id="playbill-best" class="booth-best"></p>
           <dl class="ticket-metrics">
             <div><dt>Lanterns found</dt><dd id="result-hits"></dd></div>
             <div><dt>Perfect dances</dt><dd id="result-perfect"></dd></div>
@@ -78,6 +81,16 @@
           </dl>
           <ol id="tallies" class="tallies" aria-label="Lanterns found by dance"></ol>
           <p id="result-note" class="note" role="status"></p>
+          <div id="playbill-qr-wrap" class="playbill-qr" hidden>
+            <canvas id="playbill-qr" aria-label="Playbill QR code"></canvas>
+            <p>Scan to keep your playbill</p>
+          </div>
+          <div id="initials" class="initials-box" hidden>
+            <label for="initials-input">Your initials</label>
+            <input id="initials-input" type="text" maxlength="3" autocapitalize="characters" autocomplete="off" inputmode="text">
+            <p>Time left: <span id="initials-countdown">6</span> seconds</p>
+            <button id="initials-save" class="button outline" type="button">Save</button>
+          </div>
           <p id="result-tip" class="ticket-tip"></p>
           <button id="again" class="button gold" type="button" data-fresh>Again <span aria-hidden="true">↻</span></button>
           <p class="reset-note" aria-hidden="true">Next guest in <span id="reset-seconds">8</span> s</p>
@@ -117,6 +130,7 @@
     </header>
     <section class="marquee-board" aria-labelledby="marquee-title">
       <div class="display-mark" aria-hidden="true"><i></i>✧<i></i></div>
+      <div class="booth-identity marquee-identity"><span id="marquee-mark" class="booth-mark" aria-hidden="true"></span><p id="marquee-booth" class="booth-name"></p></div>
       <p class="eyebrow">Mask Parade</p>
       <h1 id="marquee-title">Today's <em>marquee</em></h1>
       <p id="marquee-day" class="note"></p>
@@ -147,6 +161,7 @@
     </ol>
     <p>Use touch, a mouse, <kbd>1</kbd>–<kbd>6</kbd>, or arrows and <kbd>Space</kbd>. <kbd>Enter</kbd> confirms. On a gamepad use the D-pad, A to select and X to confirm.</p>
     <p class="note">This game requires visual tracking. Slow practice gives you more time and stays off the daily board.</p>
+    <p class="note source-note">People have studied how well we follow several moving targets since 1988: Pylyshyn and Storm, Spatial Vision 3(3), 179 to 197, PubMed 3153671.</p>
     <button class="button gold" value="close">Return</button>
   </template>
   <template id="settings-copy">
@@ -156,6 +171,12 @@
     <label class="check-row"><span><strong>High contrast</strong><small>Brighter text and control outlines</small></span><input id="contrast-setting" type="checkbox"></label>
     <p id="audio-state" class="note" role="status"></p>
     <p class="note">The board keeps the last seven booth days. Play uses guest aliases.</p>
+    <div id="pin-step" class="operator-pin">
+      <label for="staff-pin">Staff PIN</label>
+      <input id="staff-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+      <button id="check-pin" class="button outline" type="button">Check</button>
+      <p id="pin-message" class="note" role="status">Enter the staff PIN.</p>
+    </div>
     <button id="clear-board" type="button" class="text-button" hidden disabled>Clear today's board</button>
     <button class="button gold" value="close">Done</button>
   </template>

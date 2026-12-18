@@ -19,7 +19,7 @@ function build() {
 }
 
 try {
-  for (const name of ['package.json', 'tsconfig.json', 'index.html', 'LICENSE', 'src', 'scripts']) {
+  for (const name of ['package.json', 'tsconfig.json', 'index.html', 'playbill.html', 'booth.json', 'LICENSE', 'src', 'scripts']) {
     await cp(join(root, name), join(copy, name), { recursive: true });
   }
   await mkdir(join(copy, 'node_modules'));
@@ -30,9 +30,13 @@ try {
   const manifestPath = join(copy, 'dist/release.json');
   const baseline = await readFile(manifestPath);
   const page = await readFile(join(copy, 'dist/index.html'), 'utf8');
+  const playbill = await readFile(join(copy, 'dist/playbill.html'), 'utf8');
+  const booth = await readFile(join(copy, 'dist/booth.json'), 'utf8');
   const icon = await readFile(join(copy, 'src/favicon.png'));
   assert.ok(page.includes('data:image/png;base64,' + icon.toString('base64')));
   assert.equal(page.includes('href="./favicon.png"'), false);
+  assert.ok(playbill.includes('src="./playbill.js"'));
+  assert.deepEqual(JSON.parse(booth), JSON.parse(await readFile(join(copy, 'booth.json'), 'utf8')));
   const stray = join(copy, 'dist/play/stale-output.js');
   await writeFile(stray, '// Simulated output from an earlier build.\n');
 

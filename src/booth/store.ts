@@ -33,6 +33,10 @@ export interface Ticket { entry: Entry; seed: string; log: PlayEvent[]; }
 export interface Place extends Entry { rank: number; }
 type Lease = { owner: string; expires: number };
 
+export function isValidInitials(initials: unknown): initials is string {
+  return typeof initials === 'string' && /^[A-Z]{1,3}$/u.test(initials);
+}
+
 export function localDay(date = new Date()): string {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(part => String(part).padStart(2, '0')).join('-');
 }
@@ -177,6 +181,26 @@ export class BoothStore {
   async standings(day = localDay()): Promise<Place[]> {
     const tx = this.db.transaction('results', 'readonly');
     return rankEntries(await request<Entry[]>(tx.objectStore('results').index('board').getAll(boardKey(day))));
+  }
+
+  async setAlias(key: string, initials: string): Promise<'saved' | 'missing'> {
+    if (!isValidInitials(initials)) return 'missing';
+    const tx = this.db.transaction('results', 'readwrite', { durability: 'strict' });
+    const changed = complete(tx);
+    const task = async () => {
+      const results = tx.objectStore('results');
+      const entry = await request<Entry | undefined>(results.get(key));
+      if (!entry || entry.key !== key || entry.board !== boardKey(entry.day) || !key.startsWith(`${entry.board}/`)) return 'missing' as const;
+      entry.alias = initials;
+      await request(results.put(entry));
+      return 'saved' as const;
+    };
+    const updated = task().catch(error => {
+      try { tx.abort(); } catch { /* an asynchronous IDB error may already have aborted */ }
+      throw error;
+    });
+    const [result] = await Promise.all([updated, changed]);
+    return result;
   }
 
   async purge(day = localDay()) {
