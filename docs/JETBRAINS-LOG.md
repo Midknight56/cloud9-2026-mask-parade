@@ -11,3 +11,4 @@
 | 2026-12-18 14:15 | Junie review (Junie Lite) | mp-04-review | task/bigger-cast | finished | 3.8 |
 | 2026-12-18 14:17 | WebStorm 2026.3.1 inspect (scripts/inspect.ps1) | final source of src | task/release | finished, 24 reports | 1 |
 | 2026-12-18 14:20 | lane lead, by hand | fixes: empty booth name, ASCII aliases, test harness fake clock wait, outside check script | task/release | finished | n/a |
+| 2026-12-18 15:40 | lane lead, by hand | 0.4.1 fixes: score screen fit at 4 sizes (QR and initials move onto the stage), hide score to beat 0, points number fit | task/fit | finished | n/a |

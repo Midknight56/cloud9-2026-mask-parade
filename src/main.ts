@@ -677,6 +677,21 @@ class Theatre {
   }
 }
 
+// On a wide, tall window the QR code and the initials box move onto the stage so the score panel fits on screen.
+function placeResultExtras() {
+  const extras = document.getElementById('results-extras');
+  const slot = document.getElementById('results-slot');
+  const home = document.getElementById('result-tip');
+  if (!extras || !slot || !home) return;
+  const wide = matchMedia('(min-width: 900px) and (min-height: 600px)');
+  const move = () => {
+    if (wide.matches) slot.append(extras);
+    else home.before(extras);
+  };
+  wide.addEventListener('change', move);
+  move();
+}
+placeResultExtras();
 versionTags();
 if (new URLSearchParams(location.search).has('marquee')) {
   decorateTitles();
