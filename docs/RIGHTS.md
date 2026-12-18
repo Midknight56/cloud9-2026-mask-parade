@@ -36,3 +36,7 @@ The game uses system fonts through the browser. The runtime requests Georgia, Ti
 | FFmpeg and Pillow | Local preparation of the film, captions and contact sheet. |
 
 The package lock identifies the build and test dependencies. The offline ZIP contains the built game, its loopback launcher, instructions, manifest and MIT license. Development dependencies, browser binaries and editing tools are separate installs.
+
+## QR code encoder
+
+`src/booth/qrcodegen.ts` is the QR Code generator library by Project Nayuki (MIT licence, Copyright (c) Project Nayuki, source `nayuki/QR-Code-generator`, file `typescript-javascript/qrcodegen.ts`). The only change is the word `export` before the first namespace. The licence text is in the header of that file. It runs in the page with no network call.
