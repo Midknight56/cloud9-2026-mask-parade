@@ -44,6 +44,16 @@ For a source build, copy the entire `dist` folder to the booth PC and use the ZI
 - **Operator reset.** Between turns, open the [operator stage](http://127.0.0.1:4179/?operator=1) in the same stage tab. With the play seat and local storage available, choose **Operator settings** → **Clear today's board**. Choose **Keep scores** to cancel. **Clear today’s scores** permanently removes today's playbills and matching verification logs for this version. A change of day or play seat cancels the reset. The marquee stays read-only.
 - **Guest handoff.** Return to [the guest stage](http://127.0.0.1:4179/) before the next visitor. The operator URL prevents accidental resets. Anyone who can enter that URL can use it, so restrict browser navigation and profile access on an unattended booth.
 
+## New in 0.4.0: booth layer
+
+- **Skill line.** Track the carry through the fight. People have studied how well we follow several moving targets since 1988 (Pylyshyn and Storm, Spatial Vision 3(3), 179 to 197, PubMed 3153671).
+- **Scoring.** 100 points per lantern, plus up to 50 bonus points per dance for a fast, fully correct answer. Ties on points are broken by the total answer time. Lower wins.
+- **Booth file.** `booth.json` sets the booth name, accent colour, an optional logo file path you supply, a score to beat, the public site the QR code opens, and a four digit staff PIN. No logo file is in the repo.
+- **Initials.** A top ten score can add up to three letters for six seconds. Then the random name stays.
+- **QR playbill.** The playbill shows a QR code. It opens `playbill.html` on the site named in `booth.json`, which draws the same playbill from the link alone. The QR code is made in the page with no network call.
+- **Staff PIN.** The operator page asks for the PIN before it clears the board. It keeps a guest from tapping the staff page by mistake. It is not security: `booth.json` is a readable file on the booth PC.
+- **Bigger dancers.** The dancers are drawn larger and the stage is wider. On a 1920 by 1080 screen a dancer is 1.52 times taller than in 0.3.1. The dance paths are unchanged.
+
 ## Technological Implementation
 
 - [Choreography](src/dance/paths.ts) assigns one independent carousel shift per act with uniform sampling and replacement. Each shift applies a permutation between two choreographed crossing phrases. Repeating a complete set of motion motifs changes a crossover's curvature while preserving destinations. [The geometry audit](src/dance/validate.ts) checks continuous margins by subtracting a speed bound from sampled distances.
@@ -67,7 +77,6 @@ Mask Parade strips away costume and label differences during the tracking interv
 
 A complete ranked run reaches its playbill at 56 seconds. Select **Again** or let the eight-second display expire to hand the booth to the next guest. The board updates after a score is sealed. [The release notes](docs/STATUS.md) and [verification record](docs/VERIFICATION.md) list the current proof and the public work still pending.
 
-The 172.40-second film demonstrates the 0.1.1 game from `a172761` (compiled manifest `50ffeab9…`). At 2:28, follow the [WebStorm inspection and render comparison](AI_SHOWCASE.md). At 2:44, the left image shows the original 0.1.0 deadline bug and the right shows the 0.1.1 correction. Measurements labeled `206bc3b0…` belong to an earlier 0.1.1 build.
 
 ## Asset and tool credits
 
@@ -76,7 +85,7 @@ The illustrated stage combines paper textures with drawn shapes. The fallback dr
 
 ## Stage artwork and offline packaging
 
-The 0.3.1 build includes [seven illustrated pieces](src/plates) for the ivory visor, programme seal, performer states, wings and stage. They follow the [art direction brief](docs/ART-DIRECTION.md). Reduce decoration switches the stage to its simpler drawings. A slow or damaged set leaves those drawings in place for the entire turn. The game can change sets in the lobby only.
+The 0.4.0 build includes [seven illustrated pieces](src/plates) for the ivory visor, programme seal, performer states, wings and stage. They follow the [art direction brief](docs/ART-DIRECTION.md). Reduce decoration switches the stage to its simpler drawings. A slow or damaged set leaves those drawings in place for the entire turn. The game can change sets in the lobby only.
 
 The build checks the names and sizes in [the plate manifest](src/dance/plates.ts). For a drawing-only build, start in a clean checkout without `src/plates` or any earlier build output.
 

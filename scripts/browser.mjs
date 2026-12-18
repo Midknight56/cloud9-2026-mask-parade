@@ -417,6 +417,8 @@ async function probeInputDeadline(page) {
   await page.goto(url);
   await expect(page.locator('#start')).toBeEnabled();
   await page.clock.install();
+  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
+  await page.waitForTimeout(120);
   await page.clock.pauseAt(new Date(Date.now() + 190));
   await page.locator('#start').click({ force: true });
   await go(page, 7210);
@@ -806,6 +808,8 @@ async function probeBoothWiring(browser) {
   await page.setViewportSize({ width: 1280, height: 720 });
   assert.ok(await page.locator('#title-panel').evaluate(panel => panel.scrollWidth <= panel.clientWidth));
   await page.clock.install();
+  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
+  await page.waitForTimeout(120);
   await page.clock.pauseAt(new Date(Date.now() + 250));
   const points = await perfectWiredShow(page);
   await expect(page.locator('#result-hits')).toHaveText('10 / 10');
@@ -979,6 +983,8 @@ async function probeBoothWiring(browser) {
   await operator.goto(operatorUrl);
   await expect(operator.locator('#start')).toBeEnabled();
   await operator.clock.install();
+  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
+  await operator.waitForTimeout(120);
   await operator.clock.pauseAt(new Date(Date.now() + 250));
   await operator.locator('#settings').click();
   await expect(operator.locator('#clear-board')).toBeHidden();
@@ -1048,6 +1054,8 @@ async function probeBoothWiring(browser) {
   await practice.goto(url);
   await expect(practice.locator('#load-state')).toContainText('Local scores are unavailable');
   await practice.clock.install();
+  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
+  await practice.waitForTimeout(120);
   await practice.clock.pauseAt(new Date(Date.now() + 250));
   await practice.locator('#practice').click({ force: true });
   await expect(practice.locator('#phase-title')).toHaveText('Places, please');
@@ -1153,6 +1161,8 @@ try {
     };
   });
   await page.clock.install();
+  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
+  await page.waitForTimeout(120);
   await page.clock.pauseAt(new Date(Date.now() + 250));
   await page.locator('#start').click({ force: true });
   await expect(page.locator('#phase-title')).toHaveText('Places, please');
@@ -1365,6 +1375,8 @@ try {
   await testPage.goto(url);
   await expect(testPage.locator('#start')).toBeEnabled();
   await testPage.clock.install();
+  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
+  await testPage.waitForTimeout(120);
   await testPage.clock.pauseAt(new Date(Date.now() + 180));
   await testPage.locator('#start').tap({ force: true });
   const touch = await controlledShow(testPage, 'touch');

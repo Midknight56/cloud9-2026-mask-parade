@@ -1,0 +1,69 @@
+{
+  "source": "https://www.thonky.com/qr-code-tutorial/character-capacities",
+  "read": "2026-12-18",
+  "what": "Byte mode capacity at error correction M, QR versions 1 to 10",
+  "rows": [
+    {
+      "version": 1,
+      "published": 14,
+      "ours": 14,
+      "match": true
+    },
+    {
+      "version": 2,
+      "published": 26,
+      "ours": 26,
+      "match": true
+    },
+    {
+      "version": 3,
+      "published": 42,
+      "ours": 42,
+      "match": true
+    },
+    {
+      "version": 4,
+      "published": 62,
+      "ours": 62,
+      "match": true
+    },
+    {
+      "version": 5,
+      "published": 84,
+      "ours": 84,
+      "match": true
+    },
+    {
+      "version": 6,
+      "published": 106,
+      "ours": 106,
+      "match": true
+    },
+    {
+      "version": 7,
+      "published": 122,
+      "ours": 122,
+      "match": true
+    },
+    {
+      "version": 8,
+      "published": 152,
+      "ours": 152,
+      "match": true
+    },
+    {
+      "version": 9,
+      "published": 180,
+      "ours": 180,
+      "match": true
+    },
+    {
+      "version": 10,
+      "published": 213,
+      "ours": 213,
+      "match": true
+    }
+  ],
+  "matched": 10,
+  "total": 10
+}
