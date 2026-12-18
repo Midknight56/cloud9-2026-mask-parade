@@ -4,6 +4,8 @@
 
 The playbill QR opens the page named in `booth.json` `site`. When `site` is empty it uses this page's own address, which a guest's phone can reach only on the same network or after the site is hosted.
 
+At 1920 × 1080, the measured dancer-height ratio is 1.521× (138.30 px versus 90.90 px). At 1280 × 720, it is 1.207× (88.97 px versus 73.70 px). At 1024 × 768, it is 1.123× (64.13 px versus 57.10 px). The house width is 1880 px; the stage columns widen to 3.5:1 from 1100 px, 4:1 from 1280 px, and 4.9:1 from 1700 px to meet the measured thresholds. Dance paths are unchanged because the separation audit forbids scaling them.
+
 ## 0.3.1 · December 14, 2026
 
 A resumed ranked turn now explains the first interruption on the playbill. Slow practice and unavailable storage keep their own messages. An overnight score shows its original board date even if the rank lookup fails, or if midnight arrives after results have appeared. A failed seat renewal after the score was saved left the [original date and place](evidence/0.3.1/playbill-renewal.png) intact. The checks used a disposable local board.

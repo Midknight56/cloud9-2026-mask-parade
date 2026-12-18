@@ -1,11 +1,12 @@
 import { loadPlates, type Plates } from './plates.ts';
 import { decorateTitles, visor } from './visor.ts';
 import type { Dance } from './paths.ts';
-import { HEIGHT, WIDTH, type Point } from './stage.ts';
+import { HEIGHT, SILHOUETTE_RADIUS, WIDTH, type Point } from './stage.ts';
 import type { DanceResult } from '../play/score.ts';
 
 type Context = CanvasRenderingContext2D;
 export type StagePhase = 'curtain' | 'cue' | 'track' | 'answer' | 'reveal' | 'empty';
+export const PERFORMER_SCALE = 1.1;
 export interface Performer {
   center: Point;
   mask: 'open' | 'ivory' | 'gold';
@@ -236,7 +237,9 @@ const canvas = (width: number, height: number) => {
 export class StageArt {
   private readonly scenery = canvas(WIDTH, HEIGHT);
   private readonly sprites: Record<Performer['mask'], HTMLCanvasElement> = {
-    open: canvas(76, 86), ivory: canvas(76, 86), gold: canvas(76, 86),
+    open: canvas(Math.ceil(76 * PERFORMER_SCALE), Math.ceil(86 * PERFORMER_SCALE)),
+    ivory: canvas(Math.ceil(76 * PERFORMER_SCALE), Math.ceil(86 * PERFORMER_SCALE)),
+    gold: canvas(Math.ceil(76 * PERFORMER_SCALE), Math.ceil(86 * PERFORMER_SCALE)),
   };
   private readonly context: Context;
   private quiet = false;
@@ -288,7 +291,12 @@ export class StageArt {
     for (const mask of ['open', 'ivory', 'gold'] as const) {
       const ink = this.sprites[mask].getContext('2d', { willReadFrequently: true })!;
       ink.resetTransform();
-      ink.clearRect(0, 0, 76, 86);
+      ink.clearRect(0, 0, this.sprites[mask].width, this.sprites[mask].height);
+      ink.scale(PERFORMER_SCALE, PERFORMER_SCALE);
+      ink.save();
+      ink.beginPath();
+      ink.arc(38, 43, (SILHOUETTE_RADIUS - 2.5) / PERFORMER_SCALE, 0, Math.PI * 2);
+      ink.clip();
       if (parts) ink.drawImage(parts[mask], 0, 0, 76, 86);
       else {
         ink.translate(38, 43);
@@ -296,6 +304,7 @@ export class StageArt {
         ink.scale(.975, .975);
         paperDancer(ink, mask);
       }
+      ink.restore();
     }
     this.surface.dataset.art = parts ? 'local' : 'drawn';
   }
@@ -322,10 +331,17 @@ export class StageArt {
     const bob = frame.phase === 'track' && !this.quiet ? Math.sin(seconds * 26) * 1.25 : 0;
     for (const performer of frame.dancers) {
       const { x, y } = performer.center;
-      ellipse(ctx, x, y + 29, 33, 8, '#190d20a0');
-      if (frame.phase === 'cue' && performer.lantern) lantern(ctx, performer.lantern, x + 33, y - 24, this.quiet ? 0 : Math.sin(seconds * 8));
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, SILHOUETTE_RADIUS, 0, Math.PI * 2);
+      ctx.clip();
+      ellipse(ctx, x, y + 29 * PERFORMER_SCALE, 33 * PERFORMER_SCALE, 8 * PERFORMER_SCALE, '#190d20a0');
+      ctx.restore();
+      if (frame.phase === 'cue' && performer.lantern) {
+        lantern(ctx, performer.lantern, x + 33 * PERFORMER_SCALE, y - 24 * PERFORMER_SCALE, this.quiet ? 0 : Math.sin(seconds * 8));
+      }
       if (performer.verdict) this.verdict(ctx, performer);
-      ctx.drawImage(this.sprites[performer.mask], x - 38, y - 43 + bob);
+      ctx.drawImage(this.sprites[performer.mask], x - 38 * PERFORMER_SCALE, y - 43 * PERFORMER_SCALE + bob);
     }
     if (preview && frame.phase === 'answer') this.rehearsalMarks(ctx, preview);
   }
@@ -393,6 +409,7 @@ export class StageArt {
     const { x, y } = performer.center;
     ctx.save();
     ctx.translate(x, y);
+    ctx.scale(PERFORMER_SCALE, PERFORMER_SCALE);
     const color = performer.verdict === 'wrong' ? '#ff9b94' : '#fae59d';
     ctx.beginPath();
     ctx.arc(0, 0, 43, 0, 2 * Math.PI);

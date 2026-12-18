@@ -7,3 +7,5 @@
 | 2026-12-18 11:52 | Junie task (Junie Lite) | mp-02-booth-logic | task/booth-logic | finished | 4.7 |
 | 2026-12-18 12:32 | Junie task (Junie Lite) | mp-03-booth-wire | task/booth-wire | finished | 36.6 |
 | 2026-12-18 12:38 | Junie review (Junie Lite) | mp-03-review | task/booth-wire | finished | 4 |
+| 2026-12-18 13:52 | Junie task (Junie Lite) | mp-04-bigger-cast | task/bigger-cast | finished | 71.9 |
+| 2026-12-18 14:15 | Junie review (Junie Lite) | mp-04-review | task/bigger-cast | finished | 3.8 |

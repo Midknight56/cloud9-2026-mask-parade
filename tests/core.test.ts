@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { alias, boardKey, isOperatorStage, localDay, rankEntries } from '../src/booth/store.ts';
-import { stageFrame } from '../src/dance/art.ts';
+import { PERFORMER_SCALE, stageFrame } from '../src/dance/art.ts';
 import { ACTS, makeDance, makePerformance, replayPerformance } from '../src/dance/paths.ts';
-import { MIN_SEPARATION } from '../src/dance/stage.ts';
+import { MIN_SEPARATION, SILHOUETTE_RADIUS } from '../src/dance/stage.ts';
 import { minimumViewportWidth, validateCueIndependence, validateGeometry } from '../src/dance/validate.ts';
 import { RANKED, sceneAt, Show } from '../src/play/phases.ts';
 import { scoreDance, tally } from '../src/play/score.ts';
@@ -12,6 +12,11 @@ import { VERSION } from '../src/version.ts';
 
 const launch = (draw = () => 0) => new Show(makePerformance('', draw), 'ranked', 1000, 'controlled', '2026-12-13');
 const startOfAnswer = (index: number) => 8000 + index * 9000;
+
+test('larger performer artwork stays inside its audited silhouette', () => {
+  assert.ok(PERFORMER_SCALE * 76 / 2 <= SILHOUETTE_RADIUS);
+  assert.ok(PERFORMER_SCALE * 86 / 2 <= SILHOUETTE_RADIUS + 4);
+});
 
 test('all ranked variants preserve cast separation, placement, reach and continuous speed', () => {
   const geometry = validateGeometry();
