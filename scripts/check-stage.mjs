@@ -74,7 +74,7 @@ try {
   await expect(page.locator('#art')).toHaveAttribute('data-art', source);
   await expect(page.locator('#start')).toBeEnabled();
   report.art = await page.evaluate(async () => {
-    const { StageArt, stageFrame } = await import('/dance/art.js');
+    const { PERFORMER_SCALE, StageArt, stageFrame } = await import('/dance/art.js');
     const { fitsPerformer, plates } = await import('/dance/plates.js');
     const { PREVIEW } = await import('/dance/paths.js');
     const surface = document.createElement('canvas');
@@ -86,7 +86,24 @@ try {
     const ink = surface.getContext('2d', { alpha:false,willReadFrequently:true });
     const drawing = new StageArt(surface);
     drawing.setQuiet(true);
-    const bodyFits = Object.values(drawing.sprites).map(s => fitsPerformer(s.getContext('2d')));
+    const bodyFits = Object.values(drawing.sprites).map(s => {
+      const ctx = s.getContext('2d');
+      const { width, height } = s;
+      const pixels = ctx.getImageData(0, 0, width, height).data;
+      let maxRadius = 0, area = 0, face = 0, coat = 0, boots = 0;
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const index = 4 * (y * width + x);
+        if (!pixels[index + 3]) continue;
+        maxRadius = Math.max(maxRadius, Math.hypot(Math.abs(x + .5 - 38 * PERFORMER_SCALE) + .5,
+          Math.abs(y + .5 - 43 * PERFORMER_SCALE) + .5 + 1.25));
+        if (pixels[index + 3] < 128) continue;
+        area++;
+        if (y <= 26 * PERFORMER_SCALE) face++;
+        else if (y <= 66 * PERFORMER_SCALE) coat++;
+        else boots++;
+      }
+      return { fits: fitsPerformer(ctx, PERFORMER_SCALE), width, height, maxRadius, area, face, coat, boots };
+    });
     const source = document.querySelector('#art').dataset.art;
     const complete = initial === 'local' ? 'local' : 'drawn';
     // A synthetic decoder controls arrival time. These rectangles are test doubles, never production assets.
@@ -157,7 +174,8 @@ try {
     return {source, complete, bodyFits, counter, ...results};
   });
   assert.equal(report.art.source,report.art.complete);
-  assert.deepEqual(report.art.bodyFits,[true,true,true]);
+  console.log('Performer silhouette checks: ' + JSON.stringify(report.art.bodyFits));
+  assert.deepEqual(report.art.bodyFits.map(body => body.fits),[true,true,true]);
   for (const key of ['early','afterDecode','reduced','damaged','outside','speck']) assert.equal(report.art[key],'drawn',key);
   assert.equal(report.art.lobby,'local');
   assert.deepEqual(report.art.pixels,[21,101,156,255]);

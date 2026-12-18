@@ -14,25 +14,28 @@ export const plates = {
 export type Plates = Record<keyof typeof plates, HTMLImageElement>;
 
 // Inspect the actual cached size, including the outer corner of each opaque pixel.
-export function fitsPerformer(ctx: CanvasRenderingContext2D): boolean {
-  const pixels = ctx.getImageData(0, 0, 76, 86).data;
+export function fitsPerformer(ctx: CanvasRenderingContext2D, scale = 1): boolean {
+  const width = ctx.canvas.width;
+  const height = ctx.canvas.height;
+  const pixels = ctx.getImageData(0, 0, width, height).data;
   let area = 0;
   let face = 0;
   let coat = 0;
   let boots = 0;
-  for (let y = 0; y < 86; y++) for (let x = 0; x < 76; x++) {
-    if (!pixels[4 * (y * 76 + x) + 3]) continue;
-    const dx = Math.abs(x + .5 - 38) + .5;
-    const dy = Math.abs(y + .5 - 43) + .5 + 1.25;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (!pixels[4 * (y * width + x) + 3]) continue;
+    const dx = Math.abs(x + .5 - 38 * scale) + .5;
+    const dy = Math.abs(y + .5 - 43 * scale) + .5 + 1.25;
     if (Math.hypot(dx, dy) > SILHOUETTE_RADIUS) return false;
-    if (pixels[4 * (y * 76 + x) + 3] < 128) continue;
+    if (pixels[4 * (y * width + x) + 3] < 128) continue;
     area++;
-    if (y <= 26) face++;
-    else if (y <= 66) coat++;
+    if (y <= 26 * scale) face++;
+    else if (y <= 66 * scale) coat++;
     else boots++;
   }
   // Reject a technically decodable but nearly empty costume before it can hide a bearer.
-  return area >= 800 && face >= 100 && coat >= 300 && boots >= 40;
+  const areaScale = scale * scale;
+  return area >= 800 * areaScale && face >= 100 * areaScale && coat >= 300 * areaScale && boots >= 40 * areaScale;
 }
 
 export async function loadPlates(): Promise<Plates | undefined> {

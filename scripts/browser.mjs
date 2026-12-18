@@ -13,6 +13,7 @@ const server = spawn(process.execPath, ['dist/serve.mjs', String(port)], { stdio
 const evidence = 'private/browser/' + JSON.parse(await readFile('dist/release.json', 'utf8')).version;
 const reports = [];
 const manifest = await readFile('dist/release.json');
+const trace = process.argv.includes('--trace');
 let browser;
 await mkdir(evidence, { recursive: true });
 
@@ -28,11 +29,14 @@ async function reachServer() {
 }
 
 async function go(page, ms) {
+  const duration = ms;
+  if (trace && duration >= 1000) console.log(`[clock] start ${duration}ms ${page.url()}`);
   while (ms > 0) {
-    const segment = Math.min(ms, 190);
+    const segment = Math.min(ms, 100);
     await page.clock.fastForward(segment);
     ms -= segment;
   }
+  if (trace && duration >= 1000) console.log(`[clock] end ${duration}ms ${page.url()}`);
 }
 
 function monitor(page, issues) {
@@ -42,9 +46,78 @@ function monitor(page, issues) {
   });
 }
 
-async function capture(page, file) {
+async function capture(page, file, fullPage = false) {
   if (process.argv.includes('--no-screens')) return;
-  await page.screenshot({ path: `${evidence}/${file}.png`, animations: 'disabled' });
+  await page.screenshot({ path: `${evidence}/${file}.png`, animations: 'disabled', fullPage });
+}
+
+async function measureCast(page) {
+  const baselineWidths = new Map([[1920, 1057], [1280, 857], [1024, 664]]);
+  const thresholds = new Map([[1920, 1.5], [1280, 1.2], [1024, 1.0]]);
+  const scale = await page.evaluate(async () => (await import('/dance/art.js')).PERFORMER_SCALE ?? 1);
+  const measurements = [];
+  for (const [width, height] of [[1920, 1080], [1280, 720], [1024, 768], [844, 390], [360, 640]]) {
+    await page.setViewportSize({ width, height });
+    const layout = await page.evaluate(() => {
+      const panel = document.querySelector('#title-panel');
+      const elements = ['h1', '.lede', '#start', '#practice'].map(selector => panel.querySelector(selector));
+      const boxes = elements.filter(element => element && !element.hidden).map(element => {
+        const { top, right, bottom, left } = element.getBoundingClientRect();
+        return { top, right, bottom, left };
+      });
+      const overlaps = boxes.flatMap((box, index) => boxes.slice(index + 1).filter(other =>
+        Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 &&
+        Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1));
+      return {
+        pageOverflow: document.documentElement.scrollWidth > innerWidth,
+        panelOverflow: panel.scrollWidth > panel.clientWidth,
+        panelVerticalOverflow: panel.scrollHeight > panel.clientHeight,
+        missingControl: elements.some(element => !element || element.hidden),
+        overlaps: overlaps.length,
+      };
+    });
+    assert.deepEqual(layout, { pageOverflow: false, panelOverflow: false, panelVerticalOverflow: false, missingControl: false, overlaps: 0 }, `title layout at ${width}×${height}`);
+    if (baselineWidths.has(width)) {
+      const stageCanvasCssWidth = await page.locator('#art').evaluate(canvas => canvas.getBoundingClientRect().width);
+      const dancerHeightPx = 86 * scale * stageCanvasCssWidth / 1000;
+      const baselineDancerHeightPx = 86 * baselineWidths.get(width) / 1000;
+      measurements.push({ width, height, stageCanvasCssWidth, dancerHeightPx, baselineDancerHeightPx,
+        ratio: dancerHeightPx / baselineDancerHeightPx, minimumRatio: thresholds.get(width) });
+    }
+  }
+  console.log('Cast size measurements: ' + JSON.stringify(measurements));
+  for (const measurement of measurements) {
+    assert.ok(measurement.ratio >= measurement.minimumRatio,
+      `${measurement.width}×${measurement.height} dancer ratio ${measurement.ratio.toFixed(3)} is below ${measurement.minimumRatio}`);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  return measurements;
+}
+
+async function checkPlaybillFit(page) {
+  for (const [width, height] of [[1920, 1080], [1280, 720], [1024, 768], [844, 390], [360, 640]]) {
+    await page.setViewportSize({ width, height });
+    const layout = await page.evaluate(() => {
+      const panel = document.querySelector('#results-panel');
+      const elements = ['#result-title', '#result-points', '#playbill-qr-wrap', '#initials', '#again']
+        .map(selector => panel.querySelector(selector));
+      const boxes = elements.map(element => {
+        const { top, right, bottom, left } = element.getBoundingClientRect();
+        return { top, right, bottom, left };
+      });
+      const overlaps = boxes.flatMap((box, index) => boxes.slice(index + 1).filter(other =>
+        Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 &&
+        Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1));
+      return {
+        pageOverflow: document.documentElement.scrollWidth > innerWidth,
+        panelOverflow: panel.scrollWidth > panel.clientWidth,
+        panelVerticalOverflow: panel.scrollHeight > panel.clientHeight,
+        hiddenContent: elements.some(element => element.hidden || getComputedStyle(element).display === 'none'),
+        overlaps: overlaps.length,
+      };
+    });
+    assert.deepEqual(layout, { pageOverflow: false, panelOverflow: false, panelVerticalOverflow: false, hiddenContent: false, overlaps: 0 }, `playbill layout at ${width}×${height}`);
+  }
 }
 
 async function getStandings(page) {
@@ -99,6 +172,7 @@ async function padButton(page, index, step) {
 }
 
 async function controlledShow(page, input = 'keyboard', expected = [1000, 0], screenshots = false, from = 0, firstAnswer = 7100, actLength = 9000, finishAt = 56100, answerLength = 3000) {
+  if (trace) console.log(`[show] start ${input} ${page.url()}`);
   let elapsed = from;
   const step = async ms => { await go(page, ms); elapsed += ms; };
   if (screenshots) {
@@ -108,6 +182,7 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
     await capture(page, '10-masked-dance');
   }
   for (let act = 0; act < 6; act++) {
+    if (trace) console.log(`[show] ${input} act ${act + 1} ${page.url()}`);
     const answerStart = firstAnswer + actLength * act;
     await step(Math.max(0, answerStart - elapsed));
     const size = act < 2 ? 4 : act < 4 ? 5 : 6;
@@ -144,7 +219,10 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
       assert.deepEqual(await page.evaluate(() => window.touchClicks), [1, 2]);
     }
     if (screenshots && act === 0) {
-      await capture(page, '03-answer-desktop');
+      const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await capture(page, '03-answer-1920', true);
+      await page.setViewportSize(viewport);
       await choose(1);
       await choose(2);
       await expect(page.locator('#feedback')).toContainText('All lanterns assigned');
@@ -192,12 +270,17 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
       await expect(page.locator('#stage')).toBeVisible();
     }
   }
+  if (trace) console.log(`[show] end ${input} ${page.url()}`);
   await go(page, finishAt - elapsed);
   await expect(page.locator('#results-panel')).toBeVisible();
   const points = Number((await page.locator('#result-points').innerText()).replace(/[^0-9]/g, ''));
   assert.ok(points >= expected[1] && points <= expected[0], `Score ${points} outside expected bounds`);
   if (screenshots) {
-    await capture(page, '06-playbill');
+    await expect(page.locator('#playbill-qr-wrap')).toBeVisible();
+    await expect(page.locator('#initials')).toBeVisible();
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await capture(page, '06-playbill-1920', true);
+    await checkPlaybillFit(page);
     await page.setViewportSize({ width: 640, height: 360 });
     const ticket = await page.evaluate(() => {
       const elements = ['result-title', 'result-points', 'result-rank', 'again'].map(id => {
@@ -714,6 +797,7 @@ async function probeBoothWiring(browser) {
   const issues = [];
   monitor(page, issues);
   await page.goto(url);
+  assert.ok(await page.evaluate(() => document.styleSheets[0].cssRules.length > 0 && getComputedStyle(document.getElementById("start")).display !== "inline"), "stylesheet parsed and applied");
   await expect(page.locator('#start')).toBeEnabled();
   await expect(page.locator('#booth-name')).toHaveText('Cloud9 x JetBrains booth');
   await page.setViewportSize({ width: 360, height: 800 });
@@ -1003,6 +1087,7 @@ try {
   monitor(page, issues);
   await page.goto(url);
   await expect(page.locator('#start')).toBeEnabled();
+  const castMeasurements = await measureCast(page);
   const set = await page.locator('html').getAttribute('data-plates') === 'local' ? 'local' : 'drawn';
   await expect(page.locator('#art')).toHaveAttribute('data-art', set);
   // The decoder settles across animation frames. Inspect on the real
@@ -1014,10 +1099,11 @@ try {
   console.log('Verified masked frames. Starting input and recovery tests.');
   await capture(page, '01-title-1280');
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await capture(page, '02-title-1920');
+  await capture(page, '02-title-1920', true);
   await page.setViewportSize({ width: 1440, height: 960 });
   await capture(page, '11-title-3x2');
   await page.setViewportSize({ width: 1280, height: 720 });
+  if (trace) console.log('[flow] settings and initial input checks');
   await page.locator('#help').click();
   await expect(page.getByRole('dialog')).toContainText('visual tracking');
   await page.getByRole('button', { name: 'Return', exact: true }).click();
@@ -1097,8 +1183,10 @@ try {
   await expect(page.locator('#start')).toBeEnabled();
   await expect(page.locator('#announcer')).toHaveText('');
 
+  if (trace) console.log('[flow] first ranked show');
   await page.locator('#start').click({ force: true });
   const first = await controlledShow(page, 'keyboard', [1000, 0], true);
+  if (trace) console.log('[flow] first ranked show complete');
   await expect(page.locator('#result-note')).not.toContainText('Sealing');
   assert.equal(await page.evaluate(() => window.lastSeal), 'saved');
   await expect(board.locator('#full-leaders li')).toHaveCount(1);
@@ -1127,6 +1215,7 @@ try {
     };
     window.lastSeal = null;
   });
+  if (trace) console.log('[flow] second ranked show setup');
   await go(page, 7110);
   const firstMask = page.getByRole('button', { name: 'Mask 1', exact: true });
   await firstMask.dblclick({ force: true, delay: 25 });
@@ -1134,6 +1223,7 @@ try {
   await firstMask.click({ force: true });
   await expect(page.locator('#selection-count')).toHaveText('0 of 1 chosen');
   const second = await controlledShow(page, 'pointer', [1000, 0], false, 7110);
+  if (trace) console.log('[flow] second ranked show complete');
   await expect(page.locator('#result-note')).toContainText('Score saved locally');
   assert.equal(await page.evaluate(() => window.lastSeal), 'saved');
   await expect(board.locator('#full-leaders li')).toHaveCount(2);
@@ -1148,6 +1238,7 @@ try {
   assert.ok(results[0].finish <= results[1].finish);
 
   await expect(page.locator('#again')).toBeVisible();
+  if (trace) console.log('[flow] empty show');
   await page.locator('#again').click({ force: true });
   await expect(page.locator('#phase-title')).toHaveText('Places, please');
   await go(page, 56100);
@@ -1159,6 +1250,7 @@ try {
   await expect(page.locator('#clear-board')).toHaveCount(0);
   await page.getByRole('button', { name: 'Done', exact: true }).click({ force: true });
   assert.deepEqual(await getStandings(page), results);
+  if (trace) console.log('[flow] board clearing and seat transfer');
   await routeStaffPin(page);
   await openStage(page, operatorUrl);
   await expect(page.locator('#settings')).toHaveText('Operator settings');
@@ -1206,6 +1298,7 @@ try {
   await expect(page.locator('#contrast-setting')).toBeChecked();
   await page.getByRole('button', { name: 'Done', exact: true }).click({ force: true });
 
+  if (trace) console.log('[flow] storage fault path');
   const faults = await context.newPage();
   monitor(faults, issues);
   await faults.emulateMedia({ contrast: 'more' });
@@ -1222,6 +1315,7 @@ try {
   await expect(faults.locator('#phase-title')).toHaveText('Places, please');
   await context.close();
 
+  if (trace) console.log('[flow] marquee and deadline probes');
   const boardContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await monitorTraffic(boardContext);
   const boardProbe = await boardContext.newPage();
@@ -1238,6 +1332,7 @@ try {
   await edgeContext.close();
 
   for (const scenario of ['focus', 'midnight', 'lookup', 'rollover', 'renewal']) {
+    if (trace) console.log(`[flow] playbill ${scenario}`);
     const playbillContext = await browser.newContext({
       timezoneId: 'America/Bogota', viewport: { width: 640, height: 360 },
     });
@@ -1249,6 +1344,7 @@ try {
     await playbillContext.close();
   }
 
+  if (trace) console.log('[flow] date and purge recovery');
   const dateContext = await browser.newContext({ timezoneId: 'America/Bogota' });
   await monitorTraffic(dateContext);
   const dateProbe = await dateContext.newPage();
@@ -1257,6 +1353,7 @@ try {
   await probePurgeRecovery(dateProbe);
   await dateContext.close();
 
+  if (trace) console.log('[flow] touch and controller input');
   const testContext = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await monitorTraffic(testContext);
   await stableChoreography(testContext);
@@ -1307,7 +1404,7 @@ try {
   assert.deepEqual(issues, []);
   assert.deepEqual(outbound, []);
   reports.push({ version: JSON.parse(manifest).version,
-    manifestSha256: createHash('sha256').update(manifest).digest('hex'), measuredMarquee, measuredDeadline,
+    manifestSha256: createHash('sha256').update(manifest).digest('hex'), measuredMarquee, measuredDeadline, castMeasurements,
     regressionChecks: ['held Enter across reset', 'fresh key after reset', 'mouse double click', 'rapid touch undo', 'saved score with rank read failure',
       'guest settings preserve scores', 'operator seat required', 'read-only marquee', 'operator clear and guest handoff',
       'stale clear confirmation', 'clear across midnight', 'midnight cleanup retry', 'cleanup after blocked startup', 'stop fanfare before replay',
