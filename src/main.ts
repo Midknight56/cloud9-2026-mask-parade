@@ -1,6 +1,8 @@
 import { BoothChannel } from './booth/channel.ts';
+import { canTakeInitials, INITIALS_MS, tryPin, type PinState } from './booth/booth.ts';
+import { applyBooth, FALLBACK_BOOTH_CONFIG, loadBoothConfig, setBoothBest } from './booth/config.ts';
 import { openMarquee } from './booth/marquee.ts';
-import { alias, boardKey, BoothStore, localDay, OPERATOR_SESSION, ticketKey, type Entry } from './booth/store.ts';
+import { alias, boardKey, BoothStore, isValidInitials, localDay, OPERATOR_SESSION, ticketKey, type Entry, type Place } from './booth/store.ts';
 import { StageArt, stageFrame } from './dance/art.ts';
 import { makePerformance, PREVIEW } from './dance/paths.ts';
 import { Inputs } from './play/input.ts';
@@ -16,6 +18,7 @@ type Preferences = { sound: boolean; music: boolean; quiet: boolean; contrast: b
 
 const PREF_KEY = 'mask-parade-settings';
 const MOTIF_KEY = 'mask-parade-motifs';
+let pinState: PinState = { misses: 0, lockedUntil: 0 };
 
 function token(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, '0')).join('');
@@ -74,6 +77,14 @@ class Theatre {
   private audioOk = true;
   private hiddenAt = 0;
   private idleKey = 0;
+  private boothConfig = FALLBACK_BOOTH_CONFIG;
+  private boothSequence = 0;
+  private bestScore: number | null = null;
+  private currentPlaybillAlias = '';
+  private initialsTimer?: number;
+  private initialsUntil = 0;
+  private initialsShow?: Show;
+  private pinApproved = false;
 
   constructor(art: StageArt) {
     this.art = art;
@@ -93,12 +104,16 @@ class Theatre {
       else void this.readStandings();
     });
     window.addEventListener('pagehide', () => {
+      this.clearInitials();
       this.interrupt('The play window was hidden.');
       void this.store?.relinquish(this.owner).catch(() => undefined);
     });
     window.addEventListener('pageshow', () => { if (this.ready && !this.show) void this.claim(); });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.interrupt('The play window was hidden.');
+      if (document.hidden) {
+        this.clearInitials();
+        this.interrupt('The play window was hidden.');
+      }
       else this.sync();
     });
     window.setInterval(() => { void this.heartbeat(); }, 1250);
@@ -107,6 +122,7 @@ class Theatre {
   }
 
   private async init() {
+    void this.refreshBooth();
     try {
       this.store = await BoothStore.open();
       await this.purgeIfDue();
@@ -120,7 +136,9 @@ class Theatre {
   }
 
   private idle(focus = false) {
+    this.clearInitials();
     this.show = undefined;
+    this.currentPlaybillAlias = '';
     this.art.enterLobby();
     this.input.setScene();
     this.input.setController(undefined);
@@ -176,6 +194,7 @@ class Theatre {
     } finally {
       this.acquiring = false;
     }
+    this.updateClearAvailability();
     if (this.seat === 'spectator' && this.show && this.show.scene.phase !== 'results') {
       this.idle();
       this.screens.announce('The play seat moved to another tab. This performance was abandoned.');
@@ -192,6 +211,8 @@ class Theatre {
     const current = ++this.sequence;
     const status = byId('board-status');
     if (!this.store) {
+      this.bestScore = null;
+      setBoothBest(this.boothConfig);
       showLeaders(byId('home-leaders'), [], 3);
       status.textContent = 'The daily board is unavailable.';
       return;
@@ -199,10 +220,14 @@ class Theatre {
     try {
       const places = await this.store.standings();
       if (current !== this.sequence) return;
+      this.bestScore = places[0]?.points ?? null;
+      setBoothBest(this.boothConfig, this.bestScore ?? undefined);
       showLeaders(byId('home-leaders'), places, 3);
       status.textContent = places.length ? `${places.length} sealed ${places.length === 1 ? 'performance' : 'performances'} today` : 'Waiting for the first playbill.';
     } catch {
       if (current !== this.sequence) return;
+      this.bestScore = null;
+      setBoothBest(this.boothConfig);
       showLeaders(byId('home-leaders'), [], 3);
       status.textContent = 'The daily board is unavailable.';
     }
@@ -211,6 +236,7 @@ class Theatre {
   private start(mode: Mode, controller?: number) {
     if (!this.ready || this.seat === 'spectator' || document.hidden || !document.hasFocus() || this.screens.dialog.open ||
       (this.show && this.show.scene.phase !== 'results')) return false;
+    this.clearInitials();
     this.sound.stop();
     const day = localDay();
     let previous = '';
@@ -223,6 +249,7 @@ class Theatre {
     if (mode === 'ranked' && this.seat === 'storage') mode = 'temporary';
     const now = performance.now();
     const running = new Show(performancePlan, mode, now, token(), day);
+    this.currentPlaybillAlias = alias(running.runId);
     this.art.freezeForTurn();
     this.show = running;
     this.rafAt = now;
@@ -239,7 +266,65 @@ class Theatre {
       if (this.show === running && running.scene.phase === 'curtain' && running.interruptionAt === null) this.sound.phase('curtain');
     });
     this.channel.send({ type: 'curtain', until: Date.now() + READY_MS });
+    void this.refreshBooth(running);
     return true;
+  }
+
+  private async refreshBooth(expectedShow?: Show) {
+    const request = ++this.boothSequence;
+    const config = await loadBoothConfig();
+    if (request !== this.boothSequence || (expectedShow && this.show !== expectedShow)) return;
+    this.boothConfig = config;
+    applyBooth(config);
+    setBoothBest(config, this.bestScore ?? undefined);
+    if (this.show?.scene.phase === 'results' && this.currentPlaybillAlias) {
+      this.screens.updatePlaybill(this.show, config, this.currentPlaybillAlias);
+    }
+  }
+
+  private updateClearAvailability() {
+    const clear = document.getElementById('clear-board') as HTMLButtonElement | null;
+    if (clear) clear.disabled = !this.store || this.seat !== 'owned';
+  }
+
+  private clearInitials() {
+    if (this.initialsTimer !== undefined) clearInterval(this.initialsTimer);
+    this.initialsTimer = undefined;
+    this.initialsUntil = 0;
+    this.initialsShow = undefined;
+    this.screens.closeInitials();
+  }
+
+  private offerInitials(show: Show, place: Place) {
+    this.clearInitials();
+    if (show.mode !== 'ranked' || !canTakeInitials(place.rank)) return;
+    this.initialsShow = show;
+    this.initialsUntil = Date.now() + INITIALS_MS;
+    this.screens.showInitials(initials => { void this.saveInitials(show, place, initials); });
+    const update = () => {
+      if (this.initialsShow !== show || this.show !== show || show.scene.phase !== 'results' || document.hidden || Date.now() >= this.initialsUntil) {
+        this.clearInitials();
+        return;
+      }
+      this.screens.initialsCountdown(this.initialsUntil - Date.now());
+    };
+    update();
+    this.initialsTimer = window.setInterval(update, 100);
+  }
+
+  private async saveInitials(show: Show, place: Place, initials: string) {
+    if (this.initialsShow !== show || this.show !== show || document.hidden || Date.now() >= this.initialsUntil || !isValidInitials(initials)) return;
+    this.clearInitials();
+    try {
+      if (!this.store || await this.store.setAlias(place.key, initials) !== 'saved') return;
+    } catch { return; }
+    this.channel.send({ type: 'sealed' });
+    if (this.show === show && show.scene.phase === 'results') {
+      this.currentPlaybillAlias = initials;
+      this.screens.ranking({ ...place, alias: initials });
+      this.screens.updatePlaybill(show, this.boothConfig, initials);
+    }
+    void this.readStandings();
   }
 
   private sync(now = performance.now()): string {
@@ -272,7 +357,9 @@ class Theatre {
       this.sound.stop();
       this.sound.phase(scene.phase, show.results[scene.act]?.hits, scene);
       if (scene.phase === 'results') {
-        this.screens.playbill(show);
+        this.clearInitials();
+        this.currentPlaybillAlias = alias(show.runId);
+        this.screens.playbill(show, this.boothConfig, this.currentPlaybillAlias);
         if (show.canRank) void this.save(show);
       } else {
         this.screens.onPhase(show);
@@ -345,7 +432,17 @@ class Theatre {
     this.channel.send({ type: 'sealed' });
     // A failed rank lookup cannot undo a committed score.
     const places = await store.standings(show.day).catch(() => []);
-    if (this.show === show) this.screens.ranking(places.find(place => place.key === key));
+    if (this.show === show) {
+      this.bestScore = places[0]?.points ?? null;
+      setBoothBest(this.boothConfig, this.bestScore ?? undefined);
+      const place = places.find(candidate => candidate.key === key);
+      this.screens.ranking(place);
+      if (place) {
+        this.currentPlaybillAlias = place.alias;
+        this.screens.updatePlaybill(show, this.boothConfig, place.alias);
+        this.offerInitials(show, place);
+      }
+    }
   }
 
   private interrupt(reason: string, wallTime = Date.now()) {
@@ -501,12 +598,35 @@ class Theatre {
     }
     this.audioStatus();
     const clear = byId<HTMLButtonElement>('clear-board');
+    const pinStep = byId('pin-step');
     if (!OPERATOR_SESSION) {
       clear.remove();
+      pinStep.remove();
       return;
     }
     clear.disabled = !this.store || this.seat !== 'owned';
-    clear.hidden = false;
+    clear.hidden = true;
+    this.pinApproved = false;
+    pinStep.hidden = false;
+    const pin = byId<HTMLInputElement>('staff-pin');
+    const check = byId<HTMLButtonElement>('check-pin');
+    const message = byId('pin-message');
+    check.addEventListener('click', () => {
+      const now = Date.now();
+      const result = tryPin(pin.value, this.boothConfig, pinState, now);
+      pinState = result.state;
+      if (result.ok) {
+        this.pinApproved = true;
+        pinStep.hidden = true;
+        clear.hidden = false;
+        this.updateClearAvailability();
+        message.textContent = '';
+      } else {
+        const locked = result.why === 'locked' || result.state.lockedUntil > now;
+        message.textContent = result.why === 'no-pin' ? 'Set a staff PIN in booth.json to clear the board.'
+          : locked ? 'Too many tries. Wait 45 seconds.' : 'That PIN is not right.';
+      }
+    });
     clear.addEventListener('click', () => this.confirmClear());
   }
 
@@ -518,7 +638,7 @@ class Theatre {
   }
 
   private confirmClear() {
-    if (!OPERATOR_SESSION || !this.store || this.seat !== 'owned' || this.show) return;
+    if (!OPERATOR_SESSION || !this.pinApproved || !this.store || this.seat !== 'owned' || this.show) return;
     const day = localDay();
     this.dialogKind = 'clear';
     const body = this.screens.modal('Clear the daily board?');

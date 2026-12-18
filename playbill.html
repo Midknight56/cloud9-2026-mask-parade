@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#210c16">
+  <title>Mask Parade playbill</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./playbill.js"></script>
+</head>
+<body>
+  <main class="house playbill-page">
+    <header class="mast">
+      <span class="mast-logo"><span class="seal" aria-hidden="true">✦</span><span>The Lantern Theatre<small>Mask Parade</small></span></span>
+    </header>
+    <section class="playbill-sheet" aria-labelledby="playbill-title">
+      <p class="eyebrow">A saved performance</p>
+      <h1 id="playbill-title">Mask Parade playbill</h1>
+      <p id="playbill-booth" class="playbill-booth"></p>
+      <p id="playbill-best" class="booth-best"></p>
+      <p id="playbill-invalid" class="playbill-invalid" role="status">This playbill link is not valid.</p>
+      <div id="playbill-content" hidden>
+        <p id="playbill-alias" class="booth-name"></p>
+        <dl id="playbill-data" class="playbill-data"></dl>
+        <ol id="playbill-dances" class="playbill-dances"></ol>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

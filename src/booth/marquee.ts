@@ -1,4 +1,5 @@
 import { BoothChannel } from './channel.ts';
+import { applyBooth, loadBoothConfig, setBoothBest } from './config.ts';
 import { BoothStore, localDay } from './store.ts';
 import { byId, showLeaders } from '../screens.ts';
 
@@ -19,14 +20,18 @@ export async function openMarquee() {
     if (refreshing) return;
     refreshing = true;
     const now = new Date();
+    const config = await loadBoothConfig();
+    applyBooth(config);
     dateLabel.textContent = new Intl.DateTimeFormat('en', { dateStyle: 'full' }).format(now);
     try {
       store ??= await BoothStore.open();
       const entries = await store.standings(localDay(now));
+      setBoothBest(config, entries[0]?.points);
       showLeaders(byId('full-leaders'), entries, 10);
       byId('marquee-total').textContent = `${entries.length} sealed ${entries.length === 1 ? 'performance' : 'performances'}`;
       empty.textContent = entries.length ? '' : 'The board is waiting for its first playbill.';
     } catch {
+      setBoothBest(config);
       store?.close();
       store = undefined;
       showLeaders(byId('full-leaders'), [], 10);

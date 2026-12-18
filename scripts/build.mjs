@@ -13,6 +13,8 @@ const sourceVersion = await readFile(join(root, 'src', 'version.ts'), 'utf8');
 if (!sourceVersion.includes("'" + version + "'")) throw new Error('App and package versions differ');
 const staticFiles = {
   'index.html': 'index.html',
+  'playbill.html': 'playbill.html',
+  'booth.json': 'booth.json',
   'src/style.css': 'style.css',
   'src/favicon.png': 'favicon.png',
   'scripts/serve.mjs': 'serve.mjs',
@@ -76,6 +78,11 @@ const compilation = spawnSync(process.execPath, [join(root, 'node_modules/typesc
 });
 if (compilation.error) throw compilation.error;
 if (compilation.status !== 0) process.exit(compilation.status ?? 1);
+const playbillScript = join(dist, 'playbill.js');
+const compiledPlaybill = await readFile(playbillScript, 'utf8');
+const standalonePlaybill = compiledPlaybill.replace(/\nexport \{\};\s*$/u, '\n');
+if (standalonePlaybill === compiledPlaybill) throw new Error('Check the standalone playbill script output');
+await writeFile(playbillScript, standalonePlaybill);
 await mkdir(dist, { recursive: true });
 for (const [source, target] of Object.entries(staticFiles)) await cp(join(root, source), join(dist, target));
 // A tab can request its icon after going offline or changing focus. Embed this

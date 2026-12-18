@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { once } from 'node:events';
@@ -67,6 +67,20 @@ async function openStage(page, target) {
   await expect(page.locator('#start')).toBeVisible();
 }
 
+async function routeStaffPin(page) {
+  await page.route('**/booth.json', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ name: 'Cloud9 x JetBrains booth', accent: '#c9a24a', logo: '', best: null, site: '', pin: '4821' }),
+  }));
+}
+
+async function authorizeClear(page) {
+  await page.locator('#staff-pin').fill('4821');
+  await page.locator('#check-pin').click({ force: true });
+  await expect(page.locator('#clear-board')).toBeVisible();
+}
+
 async function stableChoreography(context) {
   await context.addInitScript(() => {
     const systemDraw = crypto.getRandomValues.bind(crypto);
@@ -84,7 +98,7 @@ async function padButton(page, index, step) {
   await step(37);
 }
 
-async function controlledShow(page, input = 'keyboard', expected = [1000, 0], screenshots = false, from = 0) {
+async function controlledShow(page, input = 'keyboard', expected = [1000, 0], screenshots = false, from = 0, firstAnswer = 7100, actLength = 9000, finishAt = 56100, answerLength = 3000) {
   let elapsed = from;
   const step = async ms => { await go(page, ms); elapsed += ms; };
   if (screenshots) {
@@ -94,7 +108,7 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
     await capture(page, '10-masked-dance');
   }
   for (let act = 0; act < 6; act++) {
-    const answerStart = 7000 + 9000 * act + 100;
+    const answerStart = firstAnswer + actLength * act;
     await step(Math.max(0, answerStart - elapsed));
     const size = act < 2 ? 4 : act < 4 ? 5 : 6;
     await expect(page.locator('[data-choose]')).toHaveCount(size);
@@ -170,7 +184,7 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
       else await page.locator('#confirm').click({ force: true });
       await expect(page.locator('#selection-count')).toHaveText('Answer sealed');
     }
-    await step(3010 + answerStart - elapsed);
+    await step(answerLength + 10 + answerStart - elapsed);
     await expect(page.locator('[data-choose]')).toHaveCount(0);
     if (screenshots && act === 0) await capture(page, '05-reveal');
     if (screenshots && act === 4) {
@@ -178,7 +192,7 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
       await expect(page.locator('#stage')).toBeVisible();
     }
   }
-  await go(page, 56100 - elapsed);
+  await go(page, finishAt - elapsed);
   await expect(page.locator('#results-panel')).toBeVisible();
   const points = Number((await page.locator('#result-points').innerText()).replace(/[^0-9]/g, ''));
   assert.ok(points >= expected[1] && points <= expected[0], `Score ${points} outside expected bounds`);
@@ -333,7 +347,9 @@ async function probeInputDeadline(page) {
     const element = document.activeElement;
     return { floor: element.dataset.choose, outline: getComputedStyle(element).outlineStyle };
   });
-  assert.deepEqual(focus, { floor: '1', outline: 'solid' });
+  const focusState = await page.evaluate(() => ({ phase: document.getElementById('phase-title').textContent,
+    choices: document.querySelectorAll('[data-choose]').length, screen: document.getElementById('game').dataset.screen }));
+  assert.deepEqual(focus, { floor: '1', outline: 'solid' }, JSON.stringify(focusState));
   await capture(page, '14-pad-focus-after-mouse');
   await go(page, 9900 - (7210 + 40 + 2 * 37));
   await page.evaluate(() => {
@@ -496,10 +512,12 @@ async function probePlaybill(page, scenario) {
 
 async function probeClearAcrossMidnight(page) {
   const before = new Date('2026-12-13T23:57:00-05:00');
+  await routeStaffPin(page);
   await page.clock.install({ time: before });
   await page.clock.pauseAt(new Date(+before + 250));
   await openStage(page, operatorUrl);
   await page.locator('#settings').click({ force: true });
+  await authorizeClear(page);
   await page.locator('#clear-board').click({ force: true });
   await page.clock.setSystemTime(new Date('2026-12-14T00:01:00-05:00'));
   await go(page, 1550);
@@ -524,6 +542,7 @@ async function probeClearAcrossMidnight(page) {
   assert.deepEqual((await getStandings(page)).map(place => place.points), [700]);
   await page.getByRole('button', { name: 'Close', exact: true }).click({ force: true });
   await page.locator('#settings').click({ force: true });
+  await authorizeClear(page);
   await page.locator('#clear-board').click({ force: true });
   await page.getByRole('button', { name: 'Clear today’s scores', exact: true }).click({ force: true });
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -658,10 +677,318 @@ async function probeStore(page) {
   });
 }
 
+async function perfectWiredShow(page, start = '#start') {
+  const answers = await page.evaluate(async () => {
+    const { makePerformance } = await import('/dance/paths.js');
+    const previous = localStorage.getItem('mask-parade-motifs')?.split('/')[1] ?? '';
+    return makePerformance(previous, () => 0).dances.map(dance => dance.answer);
+  });
+  await page.locator(start).click({ force: true });
+  await expect(page.locator('#phase-title')).toHaveText('Places, please');
+  let elapsed = 0;
+  for (let act = 0; act < 6; act++) {
+    const answerStart = 7001 + 9000 * act;
+    await go(page, answerStart - elapsed);
+    elapsed = answerStart;
+    await expect(page.locator('[data-choose]')).toHaveCount(act < 2 ? 4 : act < 4 ? 5 : 6);
+    for (const number of answers[act]) await page.keyboard.press(String(number));
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#selection-count')).toHaveText('Answer sealed');
+  }
+  await go(page, 56000 + 100 - elapsed);
+  await expect(page.locator('#results-panel')).toBeVisible();
+  await expect(page.locator('#result-perfect')).toHaveText('6 / 6');
+  return Number((await page.locator('#result-points').innerText()).replace(/[^0-9]/g, ''));
+}
+
+async function probeBoothWiring(browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const outbound = [];
+  await context.route('**/*', route => {
+    if (route.request().url().startsWith(url)) return route.continue();
+    outbound.push(route.request().url());
+    return route.abort();
+  });
+  await stableChoreography(context);
+  const page = await context.newPage();
+  const issues = [];
+  monitor(page, issues);
+  await page.goto(url);
+  await expect(page.locator('#start')).toBeEnabled();
+  await expect(page.locator('#booth-name')).toHaveText('Cloud9 x JetBrains booth');
+  await page.setViewportSize({ width: 360, height: 800 });
+  assert.ok(await page.locator('#title-panel').evaluate(panel => panel.scrollWidth <= panel.clientWidth));
+  await capture(page, 'booth-title-360');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  assert.ok(await page.locator('#title-panel').evaluate(panel => panel.scrollWidth <= panel.clientWidth));
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 250));
+  const points = await perfectWiredShow(page);
+  await expect(page.locator('#result-hits')).toHaveText('10 / 10');
+  await expect(page.locator('#playbill-qr')).toBeVisible();
+  await expect(page.locator('#initials')).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 844 });
+  const resultFit = await page.evaluate(() => {
+    const panel = document.getElementById('results-panel');
+    const bounds = panel.getBoundingClientRect();
+    const contained = ['playbill-qr-wrap', 'initials', 'playbill-best'].every(id => {
+      const element = document.getElementById(id);
+      if (getComputedStyle(element).display === 'none') return true;
+      const box = element.getBoundingClientRect();
+      return box.left >= bounds.left && box.right <= bounds.right;
+    });
+    return { noOverflow: panel.scrollWidth <= panel.clientWidth, contained };
+  });
+  assert.deepEqual(resultFit, { noOverflow: true, contained: true });
+  await capture(page, 'booth-results-360');
+  await page.setViewportSize({ width: 640, height: 360 });
+  const compactResult = await page.evaluate(() => ({
+    elements: ['result-title', 'result-points', 'result-rank', 'again'].map(id => {
+      const { top, bottom } = document.getElementById(id).getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    }),
+    stage: getComputedStyle(document.querySelector('.stage-side')).display,
+  }));
+  assert.deepEqual(compactResult, { elements: [true, true, true, true], stage: 'none' });
+  await capture(page, 'booth-results-640x360');
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const qr = page.locator('#playbill-qr');
+  const qrState = await qr.evaluate(canvas => {
+    const bounds = canvas.getBoundingClientRect();
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let nonWhite = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      if (pixels[index] < 245 || pixels[index + 1] < 245 || pixels[index + 2] < 245) nonWhite++;
+    }
+    return { width: bounds.width, height: bounds.height, nonWhite,
+      link: canvas.dataset.link, matrix: canvas.dataset.matrix };
+  });
+  assert.ok(qrState.width >= 120 && qrState.height >= 120, JSON.stringify(qrState));
+  assert.ok(qrState.nonWhite > 0, 'QR canvas must contain dark modules');
+  assert.ok(qrState.link && qrState.matrix, 'QR canvas must expose the link and module matrix');
+  const matrixPath = `${evidence}/playbill-matrix.txt`;
+  await writeFile(matrixPath, qrState.matrix + '\n');
+  assert.equal(execFileSync('python', ['-I', 'tests/qr_decode_check.py', matrixPath, qrState.link], { encoding: 'utf8' }).trim(), 'OK');
+  const original = await getStandings(page);
+  assert.equal(original.length, 1);
+  const randomAlias = original[0].alias;
+  const savedKey = original[0].key;
+  const input = page.locator('#initials-input');
+  await expect(input).toBeVisible();
+  await input.fill('a1b2c');
+  await expect(input).toHaveValue('ABC');
+  await page.keyboard.press('1');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#results-panel')).toBeVisible();
+  assert.equal(Number((await page.locator('#result-points').innerText()).replace(/[^0-9]/g, '')), points);
+  await page.locator('#initials-save').click();
+  await expect(page.locator('#result-note')).toHaveText('ABC');
+  await expect(page.locator('#playbill-qr')).toHaveAttribute('data-link', /who=ABC/u);
+  const updatedQr = await qr.evaluate(canvas => ({ link: canvas.dataset.link, matrix: canvas.dataset.matrix }));
+  assert.ok(updatedQr.link && updatedQr.matrix);
+  await writeFile(matrixPath, updatedQr.matrix + '\n');
+  assert.equal(execFileSync('python', ['-I', 'tests/qr_decode_check.py', matrixPath, updatedQr.link], { encoding: 'utf8' }).trim(), 'OK');
+  const updated = await getStandings(page);
+  assert.equal(updated[0].key, savedKey, 'changing initials must preserve the ticket key');
+  assert.equal(updated[0].alias, 'ABC');
+
+  const fileContext = await browser.newContext();
+  const fileBill = await fileContext.newPage();
+  const fileUrl = new URL('../dist/playbill.html', import.meta.url).href;
+  await fileBill.goto(fileUrl + updatedQr.link.slice(updatedQr.link.indexOf('#')));
+  await expect(fileBill.locator('#playbill-content')).toBeVisible();
+  await expect(fileBill.locator('#playbill-alias')).toHaveText('ABC');
+  assert.equal(Number((await fileBill.locator('#playbill-points').innerText()).replace(/[^0-9]/g, '')), points);
+  await fileContext.close();
+
+  const board = await context.newPage();
+  monitor(board, issues);
+  await board.goto(url + '?marquee');
+  await expect(board.locator('#full-leaders')).toContainText('ABC');
+  await expect(board.locator('#marquee-booth')).toHaveText('Cloud9 x JetBrains booth');
+  await board.setViewportSize({ width: 360, height: 844 });
+  assert.ok(await board.locator('#marquee-booth').evaluate(element => {
+    const box = element.getBoundingClientRect();
+    return box.left >= 0 && box.right <= innerWidth;
+  }));
+
+  const configured = await context.newPage();
+  await configured.route('**/booth.json', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ name: 'Configured booth', accent: '#123456', logo: 'missing-logo.png', best: 725, site: '', pin: '' }),
+  }));
+  await configured.goto(url);
+  await expect(configured.locator('#booth-name')).toHaveText('Configured booth');
+  await expect(configured.locator('#booth-best')).toHaveText('Score to beat 725');
+  await expect(configured.locator('#playbill-best')).toHaveText('Score to beat 725');
+  await expect(configured.locator('#booth-mark')).toHaveAttribute('data-logo-failed', 'missing-logo.png');
+  await expect(configured.locator('#booth-mark img')).toHaveCount(0);
+  assert.equal(await configured.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--booth-accent').trim()), '#123456');
+
+  const billRequests = [];
+  const bill = await context.newPage();
+  monitor(bill, issues);
+  await bill.route('**/*', async route => {
+    const requestUrl = new URL(route.request().url());
+    const localAssets = ['/playbill.html', '/playbill.js', '/style.css', '/booth.json'];
+    if (requestUrl.origin === new URL(url).origin && localAssets.includes(requestUrl.pathname)) {
+      await route.continue();
+      return;
+    }
+    await setTimeout(350);
+    await route.abort('internetdisconnected');
+  });
+  bill.on('request', request => billRequests.push(new URL(request.url()).pathname));
+  await bill.route('**/booth.json', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ name: 'Configured playbill booth', accent: '#c9a24a', logo: '', best: 725, site: '', pin: '' }),
+  }));
+  await bill.goto(updatedQr.link);
+  await expect(bill.locator('#playbill-content')).toBeVisible();
+  await expect(bill.locator('#playbill-title')).toHaveText('Mask Parade playbill');
+  assert.equal(Number((await bill.locator('#playbill-points').innerText()).replace(/[^0-9]/g, '')), points);
+  await expect(bill.locator('#playbill-alias')).toHaveText('ABC');
+  await expect(bill.locator('#playbill-booth')).toHaveText('Configured playbill booth');
+  await expect(bill.locator('#playbill-best')).toHaveText('Score to beat 725');
+  await bill.goto(url + 'playbill.html#ver=9');
+  await bill.reload();
+  await expect(bill.locator('#playbill-invalid')).toBeVisible();
+  await expect(bill.locator('#playbill-content')).toBeHidden();
+  await setTimeout(400);
+  assert.ok(billRequests.includes('/booth.json'));
+  assert.ok(billRequests.includes('/style.css'));
+  assert.ok(billRequests.includes('/playbill.js'));
+  assert.ok(billRequests.includes('/playbill.html'));
+  assert.ok(billRequests.every(path => ['/playbill.html', '/playbill.js', '/style.css', '/booth.json'].includes(path)), billRequests.join(', '));
+
+  const secondPoints = await perfectWiredShow(page, '#again');
+  assert.equal(secondPoints, points);
+  await expect(page.locator('#initials')).toBeVisible();
+  const secondRandomAlias = await page.locator('#result-note').textContent();
+  assert.ok(secondRandomAlias && secondRandomAlias !== 'ABC');
+  await go(page, 6001);
+  await expect(page.locator('#initials')).toBeHidden();
+  await expect(page.locator('#result-note')).toHaveText(secondRandomAlias);
+  const secondEntry = (await getStandings(page)).find(entry => entry.key !== savedKey);
+  assert.ok(secondEntry);
+  assert.notEqual(secondEntry.alias, 'ABC');
+  assert.deepEqual(issues, []);
+  assert.deepEqual(outbound, []);
+  await context.close();
+
+  const pinContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await pinContext.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
+  await stableChoreography(pinContext);
+  const operator = await pinContext.newPage();
+  const pinIssues = [];
+  monitor(operator, pinIssues);
+  let staffPin = '';
+  await operator.route('**/booth.json', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ name: 'Cloud9 x JetBrains booth', accent: '#c9a24a', logo: '', best: null, site: '', pin: staffPin }),
+  }));
+  await operator.goto(operatorUrl);
+  await expect(operator.locator('#start')).toBeEnabled();
+  await operator.clock.install();
+  await operator.clock.pauseAt(new Date(Date.now() + 250));
+  await operator.locator('#settings').click();
+  await expect(operator.locator('#clear-board')).toBeHidden();
+  const pin = operator.locator('#staff-pin');
+  await operator.evaluate(async () => {
+    const { BoothStore, boardKey, localDay, ticketKey } = await import('/booth/store.js');
+    const store = await BoothStore.open();
+    try {
+      const day = localDay();
+      const tx = store.db.transaction('results', 'readwrite');
+      tx.objectStore('results').add({ key: ticketKey(day, 'pin-guard'), board: boardKey(day), day,
+        finish: Date.now(), alias: 'Ivory Lark 700', points: 100, answerMs: 500, bonus: 0, hits: 1, perfect: 0 });
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve;
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally { store.close(); }
+  });
+  await operator.locator('#check-pin').click();
+  await expect(operator.locator('#pin-message')).toHaveText('Set a staff PIN in booth.json to clear the board.');
+  assert.equal((await getStandings(operator)).length, 1);
+  staffPin = '4821';
+  await operator.reload();
+  await expect(operator.locator('#start')).toBeEnabled();
+  await operator.bringToFront();
+  if (await operator.locator('#spectator-panel').isVisible()) {
+    await go(operator, 7000);
+    await operator.locator('#claim').click({ force: true });
+    await expect(operator.locator('#spectator-panel')).toBeHidden();
+  }
+  await operator.locator('#settings').click();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await pin.fill('0000');
+    await operator.locator('#check-pin').click();
+    await expect(operator.locator('#pin-message')).toHaveText('That PIN is not right.');
+  }
+  await pin.fill('0000');
+  await operator.locator('#check-pin').click();
+  await expect(operator.locator('#pin-message')).toHaveText('Too many tries. Wait 45 seconds.');
+  assert.equal((await getStandings(operator)).length, 1);
+  await go(operator, 45001);
+  await pin.fill('4821');
+  await operator.locator('#check-pin').click();
+  await expect(operator.locator('#clear-board')).toBeVisible();
+  await expect(operator.locator('#clear-board')).toBeEnabled();
+  assert.equal((await getStandings(operator)).length, 1);
+  await operator.locator('#clear-board').click();
+  await expect(operator.getByRole('dialog')).toContainText('Clear the daily board?');
+  await operator.getByRole('button', { name: 'Clear today’s scores', exact: true }).click();
+  await expect(operator.getByRole('dialog')).toBeHidden();
+  await expect(operator.locator('#home-leaders li')).toHaveCount(0);
+  assert.equal((await getStandings(operator)).length, 0);
+  await expect(operator.locator('#settings')).toHaveText('Operator settings');
+  await pinContext.close();
+  assert.deepEqual(pinIssues, []);
+  const practiceContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await practiceContext.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
+  await stableChoreography(practiceContext);
+  const practice = await practiceContext.newPage();
+  const practiceIssues = [];
+  monitor(practice, practiceIssues);
+  await practice.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked by operator', 'SecurityError'); } });
+    Object.defineProperty(window, 'indexedDB', { get() { throw new DOMException('Blocked by operator', 'SecurityError'); } });
+    Object.defineProperty(window, 'BroadcastChannel', { value: class { constructor() { throw new Error('Channel unavailable'); } } });
+  });
+  await practice.goto(url);
+  await expect(practice.locator('#load-state')).toContainText('Local scores are unavailable');
+  await practice.clock.install();
+  await practice.clock.pauseAt(new Date(Date.now() + 250));
+  await practice.locator('#practice').click({ force: true });
+  await expect(practice.locator('#phase-title')).toHaveText('Places, please');
+  const practicePoints = await controlledShow(practice, 'keyboard', [1000, 0], false, 0, 10100, 14800, 90800, 5200);
+  await expect(practice.locator('#playbill-qr-wrap')).toBeHidden();
+  await expect(practice.locator('#initials')).toBeHidden();
+  await go(practice, 8010);
+  await practice.locator('#start').click({ force: true });
+  await expect(practice.locator('#play-mode')).toHaveText('Temporary results');
+  const temporaryPoints = await controlledShow(practice);
+  await expect(practice.locator('#playbill-qr-wrap')).toBeVisible();
+  await expect(practice.locator('#initials')).toBeHidden();
+  await practiceContext.close();
+  assert.deepEqual(practiceIssues, []);
+  return { points, qrPixels: qrState.nonWhite, qrSize: qrState.width, requests: billRequests, initials: 'ABC', pin: '4821', practicePoints, temporaryPoints };
+}
+
 try {
   await Promise.all([reachServer(), (async () => {
-    browser = await chromium.launch({ headless: true, channel: process.env.MASK_PARADE_CHROME ?? 'chrome' });
+    browser = await chromium.launch({ headless: true, channel: process.env.MASK_PARADE_CHROME ?? 'chrome', args: ['--mute-audio'] });
   })()]);
+  if (process.argv.includes('--wire-only')) {
+    const wired = await probeBoothWiring(browser);
+    console.log(JSON.stringify({ boothWiring: wired }, null, 2));
+  } else {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const issues = [];
   const outbound = [];
@@ -815,7 +1142,9 @@ try {
   const results = await getStandings(page);
   assert.equal(results.length, 2);
   assert.equal(results[0].board, results[1].board);
-  assert.deepEqual(results.map(place => place.rank), [1, 1]);
+  assert.equal(results[0].points, results[1].points);
+  assert.ok(results[0].answerMs < results[1].answerMs);
+  assert.deepEqual(results.map(place => place.rank), [1, 2]);
   assert.ok(results[0].finish <= results[1].finish);
 
   await expect(page.locator('#again')).toBeVisible();
@@ -830,14 +1159,18 @@ try {
   await expect(page.locator('#clear-board')).toHaveCount(0);
   await page.getByRole('button', { name: 'Done', exact: true }).click({ force: true });
   assert.deepEqual(await getStandings(page), results);
+  await routeStaffPin(page);
   await openStage(page, operatorUrl);
   await expect(page.locator('#settings')).toHaveText('Operator settings');
   await page.locator('#settings').click({ force: true });
+  await authorizeClear(page);
   await expect(page.locator('#clear-board')).toBeEnabled();
   await page.locator('#clear-board').click({ force: true });
   await expect(page.getByRole('dialog')).toContainText('Clear the daily board?');
   await page.getByRole('button', { name: 'Keep scores', exact: true }).click({ force: true });
   assert.equal((await getStandings(page)).length, 2);
+  await page.locator('#settings').click({ force: true });
+  await authorizeClear(page);
   await page.locator('#clear-board').click({ force: true });
   await page.evaluate(async () => {
     const { BoothStore, LEASE_MS } = await import('/booth/store.js');
@@ -861,6 +1194,7 @@ try {
   await go(page, 1450);
   await expect(page.locator('#start')).toBeEnabled();
   await page.locator('#settings').click({ force: true });
+  await authorizeClear(page);
   await page.locator('#clear-board').click({ force: true });
   await page.getByRole('button', { name: 'Clear today’s scores', exact: true }).click({ force: true });
   await expect(board.locator('#full-leaders li')).toHaveCount(0);
@@ -962,8 +1296,14 @@ try {
   await testPage.evaluate(() => { window.testPad.connected = false; });
   await go(testPage, 90);
   await expect(testPage.getByRole('dialog')).toContainText('controller was disconnected');
+  const finalEntries = await getStandings(testPage);
+  assert.equal(finalEntries.length, 4);
+  const inputEntries = finalEntries.filter(entry => entry.hits === 3);
+  assert.equal(inputEntries.length, 2);
+  assert.deepEqual([touch, controller].sort((a, b) => a - b), inputEntries.map(entry => entry.points).sort((a, b) => a - b));
+  for (const entry of [...results, ...inputEntries]) assert.equal(entry.points - entry.bonus, entry.hits * 100);
   await testContext.close();
-  assert.deepEqual([first, second, touch, controller], [300, 300, 300, 300]);
+  assert.deepEqual([first, second].sort((a, b) => a - b), results.map(entry => entry.points).sort((a, b) => a - b));
   assert.deepEqual(issues, []);
   assert.deepEqual(outbound, []);
   reports.push({ version: JSON.parse(manifest).version,
@@ -977,8 +1317,11 @@ try {
       'sealed pause announcements', 'queued close during a new pause', 'active seat transfer announcement', 'system contrast with storage denied'],
     browser: browser.version(), first, second, touch, simulatedGamepad: controller, sealed: 2, maskedPixelComparisons: pixelChecks, viewport: '1280×720, 1920×1080, 1440×960, 390×844, 844×390, 640×360, 540×360, 500×320 and 1280×600', externalRequests: outbound.length, issues });
   await context.close();
+  const boothWiring = await probeBoothWiring(browser);
+  reports.push({ boothWiring });
   console.log(JSON.stringify(reports, null, 2));
   await writeFile(`${evidence}/functional.json`, JSON.stringify(reports, null, 2) + '\n');
+  }
 } finally {
   await browser?.close();
   if (server.exitCode === null) {
