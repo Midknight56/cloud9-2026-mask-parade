@@ -24,6 +24,8 @@ export interface Entry {
   finish: number;
   alias: string;
   points: number;
+  answerMs: number;
+  bonus: number;
   hits: number;
   perfect: number;
 }
@@ -53,8 +55,18 @@ export function alias(runId: string): string {
 
 export function rankEntries(entries: Entry[]): Place[] {
   let rank = 1;
-  return [...entries].sort((a, b) => b.points - a.points || a.finish - b.finish || a.key.localeCompare(b.key)).map((entry, index, sorted) => {
-    if (index > 0 && entry.points !== sorted[index - 1].points) rank = index + 1;
+  return [...entries].sort((a, b) => {
+    const scoreOrder = b.points - a.points;
+    if (scoreOrder) return scoreOrder;
+    const aAnswerMs = a.answerMs ?? Infinity;
+    const bAnswerMs = b.answerMs ?? Infinity;
+    if (aAnswerMs !== bAnswerMs) return aAnswerMs < bAnswerMs ? -1 : 1;
+    return a.finish - b.finish || a.key.localeCompare(b.key);
+  }).map((entry, index, sorted) => {
+    if (index > 0) {
+      const previous = sorted[index - 1];
+      if (entry.points !== previous.points || (entry.answerMs ?? Infinity) !== (previous.answerMs ?? Infinity)) rank = index + 1;
+    }
     return { ...entry, rank };
   });
 }

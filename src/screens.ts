@@ -136,14 +136,14 @@ export class Screens {
       case 'reveal': {
         const result = show.results[scene.act];
         phase.textContent = result.perfect ? 'Bravo!' : result.hits ? 'One found' : 'The lantern path';
-        description.textContent = `You found ${result.hits} of ${result.correct.length}. +${result.hits * 100} points.`;
+        description.textContent = `You found ${result.hits} of ${result.correct.length}. +${result.hits * 100} points.${result.bonus ? ` Speed +${result.bonus}.` : ''}`;
         feedback.textContent = result.chosen.length ? '' : 'Time ran out before a mask was chosen.';
         this.announce(`The lantern${plural} finished at mask${plural} ${result.correct.join(' and ')}. ${description.textContent}`);
         break;
       }
       default: break;
     }
-    byId('points').textContent = show.summary().points.toLocaleString('en');
+    byId('points').textContent = show.summary().total.toLocaleString('en');
   }
 
   updateMode(show: Show) {
@@ -187,10 +187,11 @@ export class Screens {
     byId('stage-call').hidden = false;
     this.clearMarks();
     const points = byId('result-points');
-    points.textContent = result.points.toLocaleString('en');
+    points.textContent = result.total.toLocaleString('en');
     const unit = document.createElement('small');
     unit.textContent = 'points';
     points.append(unit);
+    byId('result-speed').textContent = `Speed bonus +${result.bonus} · Answer time ${(result.answerMs / 1000).toFixed(1)} s`;
     byId('result-hits').textContent = `${result.hits} / ${result.available}`;
     byId('result-perfect').textContent = `${result.perfect} / ${show.results.length}`;
     byId('result-rank').textContent = '—';
@@ -205,7 +206,7 @@ export class Screens {
       return item;
     }));
     byId('result-title').focus({ preventScroll: true });
-    this.announce(`Final playbill. ${result.points} points. ${result.perfect} perfect dances.`);
+    this.announce(`Final playbill. ${result.total} points. ${result.perfect} perfect dances.`);
   }
 
   ranking(place?: Place) {

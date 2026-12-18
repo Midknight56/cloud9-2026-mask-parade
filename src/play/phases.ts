@@ -72,7 +72,16 @@ export class Show {
   private seal(act: number) {
     if (this.results[act]) return;
     const marks = this.scene.act === act ? [...this.chosen] : [];
-    this.results[act] = scoreDance(marks, this.performance.dances[act].answer);
+    const answerStart = READY_MS + act * actDuration(this.timing) + this.timing.cue + this.timing.track;
+    let answerMs = this.timing.answer;
+    for (let index = this.log.length - 1; index >= 0; index--) {
+      const event = this.log[index];
+      if (event.act === act && (event.action === 'pick' || event.action === 'undo' || event.action === 'lock')) {
+        answerMs = event.ms - answerStart;
+        break;
+      }
+    }
+    this.results[act] = scoreDance(marks, this.performance.dances[act].answer, answerMs, this.timing.answer);
     this.record('cutoff', act);
   }
 
