@@ -1,0 +1,34 @@
+{
+  "_status": "DRAFT 18 Dec 2026. Public source story. The film is not recorded yet, so said, place, full_use and the film times are empty on purpose.",
+  "who": "A guest at a Cloud9 booth at a live event: a fan who has about one minute and no account",
+  "problem": "A booth needs a game that works offline, takes one minute, and hands the next guest a clean turn",
+  "why": "An event game has to teach itself in seconds, score fairly and show a daily board so the queue keeps moving",
+  "true_story": {
+    "words": "Cloud9 describes its AWS Aim Trainer as an offline-capable booth activation where fans compare their scores on a dynamic leaderboard at live events.",
+    "source": "public source: https://cloud9.gg/case-study/jetbrains-integrations/ (Cloud9 x JetBrains Technical Integrations, AWS Aim Trainer section, read 18 Dec 2026)"
+  },
+  "said": {
+    "who": "",
+    "problem": "",
+    "why": ""
+  },
+  "setting": "A booth at a live Cloud9 event: one screen for play, a second screen for the daily board",
+  "place": [],
+  "full_use": [],
+  "real_data": {
+    "what": "The game uses no match data. Its score tables and tie rules come from the game's own rules",
+    "source": "",
+    "at": ""
+  },
+  "outside_check": {
+    "answer_by": "The public QR capacity table by Thonky",
+    "source": "https://www.thonky.com/qr-code-tutorial/character-capacities",
+    "total": 10,
+    "matched": 10,
+    "refused": 0,
+    "wrong": 0,
+    "said": "",
+    "proof": "docs/outside-check.json",
+    "extra": "Also: the offline claim in the Cloud9 case study is checked by the browser run, which makes 0 requests outside the booth address."
+  }
+}

@@ -1,15 +1,28 @@
 # Mask Parade workflow evidence
 
-**Task.** Change which dancers carry the lights while holding every path fixed. Look for a visual clue that survives after the masks close.
+Every claim here has a row in [docs/JETBRAINS-LOG.md](docs/JETBRAINS-LOG.md). The Junie task files are in [docs/tasks](docs/tasks).
 
-**Inspection.** WebStorm 2026.3.1 ran the [Contest profile](.idea/inspectionProfiles/Contest.xml). The 16:57:24 report flagged the unresolved `--fill` property, the unused `TRACK_MS` constant, and four locally caught throws. The [timeline segment](src/style.css#L140) now declares the property, the [ranked clock](src/play/phases.ts#L12) imports the constant, and the booth paths handle expected storage outcomes explicitly. The 17:07:29 recheck cleared those findings and retained 127 other reports. [Dated WebStorm record](docs/WEBSTORM.md)
+## Tools
 
-**Reproduce the checks.** Build as described in the [README](README.md). Open [Mask Parade geometry and clock](.run/Mask%20Parade%20geometry%20and%20clock.run.xml) in WebStorm or use `npm test`. With Chrome installed, run `npm run test:browser` for the separate pixel and booth checks. In the 172.40-second film, the inspection starts at 2:28 and the pixel comparison at 2:36.
+JetBrains Junie (the Junie Lite plan, run by script with the model fixed) wrote the 0.4.0 changes task by task. WebStorm 2026.3.1 ran the Contest inspection profile on the final source with [scripts/inspect.ps1](scripts/inspect.ps1). A lead engineer wrote each task file, read every diff, ran the tests and fixed what Junie got wrong.
 
-The render test changes which dancers carry lanterns while holding the choreography, clock and decoration fixed. The cue frame is the positive control. Its visible lanterns must change. One track comparison initially differed by two color-channel bytes despite identical render inputs. The fix clears the whole canvas with the identity transform before repainting each frame. The next browser run showed no changed bytes in any of the six tracking or answer comparisons. All cue comparisons still detected changes, and the accessible mask labels matched.
+## One real problem
 
-The booth test also exposed a score-saving fault. When the play lease expired just before a playbill saved, the game showed a temporary score even though the same tab still owned the seat. The score transaction now renews that lease if ownership is unchanged. It rejects a score after another tab takes ownership. Browser tests also force a failure during the paired staff audit write and check for a full rollback.
+A booth game needs a fair tie-break and a reason to answer fast. The task: add a speed bonus (up to 50 points per perfect dance) and break ties by total answer time. Junie wrote it in 3 minutes with tests written first. `npm test` went from 17 to 21 passing tests.
 
-An independent automated review of the 0.1.0 ZIP found a race at the answering deadline. The input handler could sample the time, then sample it again after the reveal had begun. A cast ribbon appeared under four stale answer controls in the reproduced case. The fix passes the same timestamp to the input and the phase transition. The 0.1.1 check uses a controlled press near the bell and verifies that the reveal has zero choice buttons. The film shows the original and revised capture of that same boundary.
+## Mistakes caught
 
-See [the verification record](docs/VERIFICATION.md), [the browser comparison](scripts/browser.mjs), [the motion drawing](src/dance/art.ts), and [the lease](src/booth/store.ts). These are local workflow results. A JetBrains Air session and a public workflow link have not been verified.
+- A Junie task added a booth config reader that accepted an empty booth name. The lead found it by reading the diff and added a test.
+- Playbill links carry the guest name. Nothing limited its length or letters, so a long name could make the QR code too large to scan. Junie's review of the sister project found the same fault in the code it wrote there. The lead fixed both: names are letters, digits and spaces, 24 at most. A test checks it.
+- Junie's review of the staff PIN called it exposed. That is true: `booth.json` is a readable file. The README now says the PIN only keeps a guest from tapping the staff page by mistake.
+
+## One mistake that was ours
+
+After the booth layer went in, the headless browser flow failed about one run in four. The lead found the cause with a log of every interruption: a real animation frame queued before the test's fake clock started fired once with a real time stamp, and the game read that as a stalled clock. The game was right and the test was wrong. The test now waits 120 ms after it installs the fake clock. Eight runs in a row pass.
+
+## Proof
+
+- `npm test`: 33 tests pass. `npx tsc --noEmit` is clean.
+- `node scripts/browser.mjs`: 8 of 8 runs pass with every booth feature on, and a second program (OpenCV) decodes the page's QR code to the same link.
+- Dancer height on a 1920 by 1080 screen is 1.52 times the 0.3.1 height. The goal was 1.6. The dance paths cannot be scaled without breaking the separation audit.
+- WebStorm inspection of `src`: 24 reports: 9 in the vendored QR encoder, 6 unused CSS selectors, 6 duplicated code blocks between `booth.ts` and `playbill.ts`, 2 readonly field hints and 1 unneeded local variable. Result files: [docs/WEBSTORM.md](docs/WEBSTORM.md).
