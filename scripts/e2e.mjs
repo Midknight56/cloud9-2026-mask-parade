@@ -150,11 +150,12 @@ async function beginRun(page, selector = '#start') {
 async function waitForPhase(page, phase, maximumWait = 1000, errors = []) {
   let waited = 0;
   const title = page.locator('#phase-title');
-  while (waited <= maximumWait && (await title.innerText()).trim() !== phase) {
+  // The words are the contract; capitals are only style.
+  while (waited <= maximumWait && (await title.textContent()).trim() !== phase) {
     await page.clock.fastForward(100);
     waited += 100;
   }
-  const actual = (await title.innerText()).trim();
+  const actual = (await title.textContent()).trim();
   if (actual !== phase) {
     const state = await page.evaluate(() => ({ screen: document.getElementById('game').dataset.screen,
       phase: document.getElementById('phase-title').textContent, timer: document.getElementById('timer').textContent,

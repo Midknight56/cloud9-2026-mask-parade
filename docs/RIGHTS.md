@@ -2,28 +2,18 @@
 
 The project's [MIT license](../LICENSE) covers the source and original contributions. The offline ZIP includes the license.
 
-## Illustrated stage in 0.3.0
-
-The pictures of the illustrated edition were made for this project. No contest data, photographs, third-party characters or team graphics were used. [The offline art build](../scripts/plates.mjs) identifies the source PNGs by SHA-256 and draws the final pieces in Canvas.
-
-| Local draft | Seed | Role in the final art |
-| --- | ---: | --- |
-| 28 | 1977039 | Mirrored fan wings, inked eyes, split star and programme seal |
-| 32 | 2151220291 | Paper curls and coat swatch on one redrawn performer with three face states |
-| 42 | 1611868881 | Velvet fold beneath the brass clasp on the two theatre wings |
-| 45 | 3069502154 | Still paper beneath the stage wash and floor transition |
+Stage pictures and dancers: made for this project. Fonts: Teko and Rajdhani, SIL Open Font License 1.1, see [fonts/FONT-LICENSES.txt](../src/fonts/FONT-LICENSES.txt). The score and bells are synthesized in the game.
 
 ## Original assets
 
 | Asset | Source |
 | --- | --- |
-| Curtains, lights, stage, performers, masks and lanterns | The [Canvas renderer](../src/dance/art.ts) and [folded visor](../src/dance/visor.ts) combine original drawings with the seven [local pieces](../src/plates). The simpler set is drawn in code. |
 | Motion and reveal ribbons | The original [choreography](../src/dance/paths.ts) drives motion and [stage artwork](../src/dance/art.ts) draws the paths. |
 | Theatre notes, selection sounds and bells | The [Web Audio score](../src/play/sound.ts) synthesizes notes at runtime, including a new original [waltz](../src/play/waltz.ts). The game bundles no sound recordings. |
 | Icon, programme, playbill and marquee | The original [icon](../src/favicon.png), [page](../index.html) and [style sheet](../src/style.css). |
 | Gallery and film | Local captures of the project plus original caption and verification cards. The film shows generated guest aliases, and its WebStorm card quotes the local inspection result. |
 
-The pages bundle Teko and Rajdhani in weights 500, 600 and 700 under the SIL Open Font License 1.1. The license and copyright notices are included in [the font license file](../src/fonts/FONT-LICENSES.txt) and in the offline package. The game uses no external game assets, licensed match data or remote media service.
+The game uses no external game assets, licensed match data or remote media service.
 
 ## Tools and notices
 

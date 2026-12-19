@@ -644,7 +644,7 @@ h1 em { color: var(--gold); font-style: normal; }
 #act-marker { color: var(--beam); font-size: clamp(.9rem, 1.1vw, 1.15rem); letter-spacing: .1em; }
 #act-marker::before { border: 1px solid var(--beam); background: rgba(7,12,30,.95); }
 .proscenium { border-block: 2px solid var(--beam); background: linear-gradient(125deg, #121d38, #30455f 46%, #15213a 56%, #243a55 76%, #111a31); }
-.stage { background: var(--midnight); box-shadow: 0 0 0 1px var(--midnight); }
+.stage { overflow: visible; background: var(--midnight); box-shadow: 0 0 0 1px var(--midnight); }
 .stage-call {
   color: var(--gold-bright);
   border: 2px solid var(--beam);
@@ -696,12 +696,16 @@ h1 em { color: var(--gold); font-style: normal; }
   place-items: center;
   width: clamp(44px, 8%, 87px);
   height: clamp(44px, 13.5%, 84px);
+  margin-top: calc(-7% - 1.8rem);
   border: 0;
   border-radius: 0;
   background: rgba(191,233,255,.88);
   color: var(--ivory);
   clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
   cursor: pointer;
+}
+@media (max-width: 560px) {
+  .proscenium { margin-top: 36px; }
 }
 .mark::before { content: ''; position: absolute; inset: 2px; background: rgba(7,12,30,.96); clip-path: inherit; }
 .mark span {

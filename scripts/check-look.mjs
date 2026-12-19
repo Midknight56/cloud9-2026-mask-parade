@@ -7,7 +7,7 @@ import { chromium, expect } from 'playwright/test';
 
 const port = 4195;
 const url = `http://127.0.0.1:${port}/`;
-const viewports = [[390, 844], [844, 390], [1280, 720], [1366, 768], [1920, 1080]];
+const viewports = [[390, 844], [500, 320], [540, 360], [640, 360], [844, 390], [1280, 600], [1280, 720], [1366, 768], [1920, 1080]];
 const errors = [];
 const failed = [];
 const external = [];
@@ -115,12 +115,23 @@ async function checkContrast(page, selector, label, minRatio) {
 async function assertMarkAndTimeline(page, width) {
   const result = await page.evaluate(() => {
     const stage = document.querySelector('#stage').getBoundingClientRect();
+    const stageSide = document.querySelector('.stage-side').getBoundingClientRect();
     const marks = [...document.querySelectorAll('.mark')].map(mark => {
       const rect = mark.getBoundingClientRect();
+      const centerX = stage.left + Number.parseFloat(mark.style.left) / 100 * stage.width;
+      const centerY = stage.top + Number.parseFloat(mark.style.top) / 100 * stage.height;
+      const face = {
+        left: centerX - 22 * stage.width / 1000,
+        right: centerX + 22 * stage.width / 1000,
+        top: centerY - 47 * stage.height / 600,
+        bottom: centerY - 13 * stage.height / 600,
+      };
       return {
         width: rect.width,
         height: rect.height,
-        inside: rect.left >= stage.left - 1 && rect.top >= stage.top - 1 && rect.right <= stage.right + 1 && rect.bottom <= stage.bottom + 1,
+        insideScene: rect.left >= stageSide.left - 1 && rect.top >= stageSide.top - 1 && rect.right <= stageSide.right + 1 && rect.bottom <= stageSide.bottom + 1,
+        insideViewport: rect.left >= -1 && rect.top >= -1 && rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1,
+        touchesFace: rect.left <= face.right && rect.right >= face.left && rect.top <= face.bottom && rect.bottom >= face.top,
         clipPath: getComputedStyle(mark).clipPath,
       };
     });
@@ -140,8 +151,12 @@ async function assertMarkAndTimeline(page, width) {
     `${width}px timer is outside the viewport: ${JSON.stringify(result.timer)}`);
   for (const mark of result.marks) {
     assert.ok(mark.width >= 44 && mark.height >= 44, `${width}px mark is under 44 by 44: ${JSON.stringify(mark)}`);
-    assert.ok(mark.inside, `${width}px mark is outside stage: ${JSON.stringify(mark)}`);
+    assert.ok(mark.insideScene, `${width}px mark is outside the clipped stage area: ${JSON.stringify(mark)}`);
+    assert.ok(mark.insideViewport, `${width}px mark is outside viewport: ${JSON.stringify(mark)}`);
     assert.notEqual(mark.clipPath, 'none', `${width}px mark has no clip path`);
+  }
+  if (width === 1280 || width === 1920) {
+    for (const mark of result.marks) assert.equal(mark.touchesFace, false, `${width}px mark touches the dancer face: ${JSON.stringify(mark)}`);
   }
   assert.deepEqual(result.labels, ['cue', 'track', 'answer', 'reveal'], `${width}px timeline labels`);
   assert.deepEqual(result.labelTransforms, ['uppercase', 'uppercase', 'uppercase', 'uppercase'], `${width}px timeline label case`);
@@ -208,6 +223,8 @@ try {
   watch(page);
   await page.goto(url, { waitUntil: 'networkidle' });
   await expect(page.locator('#start')).toBeEnabled();
+  // loadPlates marks the canvas local only after all three performer states decode and pass validation.
+  await expect(page.locator('#art')).toHaveAttribute('data-art', 'local');
   await checkFontsAndFit(page, '#main-title', 'lobby');
   await checkContrast(page, '#main-title', 'title', 4.5);
   for (const viewport of viewports) {
@@ -228,6 +245,28 @@ try {
   await page.locator('#start').click({ force: true });
   await expect(page.locator('#phase-title')).toHaveText('Places, please');
   await answerPhase(page);
+  await setViewport(page, [1920, 1080]);
+  const sharpness = await page.locator('#art').evaluate(canvas => {
+    const { width, height } = canvas;
+    const pixels = canvas.getContext('2d', { willReadFrequently: true }).getImageData(width - 600 >> 1, height - 300, 600, 300).data;
+    const gray = (x, y) => {
+      const offset = (y * 600 + x) * 4;
+      return .2126 * pixels[offset] + .7152 * pixels[offset + 1] + .0722 * pixels[offset + 2];
+    };
+    let sum = 0;
+    let square = 0;
+    let count = 0;
+    for (let y = 1; y < 299; y++) for (let x = 1; x < 599; x++) {
+      const laplacian = 4 * gray(x, y) - gray(x - 1, y) - gray(x + 1, y) - gray(x, y - 1) - gray(x, y + 1);
+      sum += laplacian;
+      square += laplacian * laplacian;
+      count++;
+    }
+    return Math.sqrt(square / count - (sum / count) ** 2);
+  });
+  // Measured 56.82 on the crisp render; pin 45 as the minimum floor-crop Laplacian standard deviation.
+  console.log(`1920x1080 stage floor Laplacian standard deviation: ${sharpness}`);
+  assert.ok(sharpness > 45, `1920x1080 stage floor is unexpectedly soft: Laplacian standard deviation ${sharpness}`);
   for (const viewport of viewports) {
     await setViewport(page, viewport);
     await assertMarkAndTimeline(page, viewport[0]);

@@ -63,7 +63,7 @@ For a source build, copy the entire `dist` folder to the booth PC and use the ZI
 
 ## Design
 
-The stage uses original paper costumes, velvet curtains, brass rails and amber floor lights. While the masks are closed each member draws from the same sprite. Both lanterns have different shapes. Gold dash and dot patterns label the two paths during the reveal. Picks stay outlined so a visitor can tell what they selected before confirming.
+The Midnight Arena uses a navy hall, steel accents, gold footlights and ivory masks. While the masks are closed each member draws from the same sprite. Both lanterns have different shapes. Gold dash and dot patterns label the two paths during the reveal. Picks stay outlined so a visitor can tell what they selected before confirming.
 
 ## Potential Impact
 
@@ -80,13 +80,13 @@ A complete ranked run reaches its playbill at 56 seconds. Select **Again** or le
 
 ## Asset and tool credits
 
-The illustrated stage combines paper textures with drawn shapes. The fallback drawings, choreography and sound are original code in this repository. The app bundles Teko and Rajdhani as local fonts under the SIL Open Font License 1.1 and has no third party runtime media. TypeScript and Playwright are build and test dependencies with their respective package licenses. The [MIT license](LICENSE) covers the project source and original contributions. The [rights and notices inventory](docs/RIGHTS.md) lists the assets, tools and notices.
+Stage pictures and dancers are made for this project. Fonts: Teko and Rajdhani, SIL Open Font License 1.1, see [the font licenses](src/fonts/FONT-LICENSES.txt). The score and bells are synthesized in the game. TypeScript and Playwright are build and test dependencies with their respective package licenses. The [MIT license](LICENSE) covers the project source and original contributions. The [rights and notices inventory](docs/RIGHTS.md) lists the assets, tools and notices.
 
 
 ## Stage artwork and offline packaging
 
 The 0.4.2 build includes [seven illustrated pieces](src/plates) for the ivory visor, programme seal, performer states, wings and stage. They follow the [art direction brief](docs/ART-DIRECTION.md). Reduce decoration switches the stage to its simpler drawings. A slow or damaged set leaves those drawings in place for the entire turn. The game can change sets in the lobby only.
 
-The build checks the names and sizes in [the plate manifest](src/dance/plates.ts). For a drawing-only build, start in a clean checkout without `src/plates` or any earlier build output.
+The build checks the names and sizes in [the plate manifest](src/dance/plates.ts) and packages the stage pictures and dancers made for this project. See [the rights and notices inventory](docs/RIGHTS.md).
 
 Run `npm run package` to build the offline ZIP in `private/`. Extract the archive to a clean directory, then run `node scripts/check-stage.mjs <extracted-folder>` from the source checkout with that directory substituted. The check verifies hashes and serves only the local package. The earlier film and results remain evidence for their named build.

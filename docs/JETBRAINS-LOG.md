@@ -16,3 +16,8 @@
 | 2026-12-18 20:55 | lane lead, by hand | 0.4.2: version bump, e2e script reads the version, E2E table, film scripts | task/e2e | finished | n/a |
 | 2026-12-19 11:17 | Junie task (Junie Lite) | mp-06-look-ui | task/look-ui | finished | 17.1 |
 | 2026-12-19 11:26 | Junie review (Junie Lite) | mp-06-look-ui-review | task/look-ui | finished | 2.8 |
+| 2026-12-19 | Task 07 test adjustment | Tag bounds now use the clipped stage area because the CSS lift intentionally extends above the canvas. | n/a | n/a | n/a |
+| 2026-12-19 | Task 07 raster fixture | The 2× scenery cache antialiases the synthetic drape probe; update its expected RGBA sample to the measured render. | n/a | n/a | n/a |
+| 2026-12-19 | Task 07 credits assertion | Verify the revised stage art credit instead of the removed old art sentence. | n/a | n/a | n/a |
+| 2026-12-19 12:09 | Junie task (Junie Lite) | mp-07-look-stage | task/look-stage | finished | 27.7 |
+| 2026-12-19 12:31 | Junie review (Junie Lite) | mp-07-look-stage-review | task/look-stage | finished | 3.3 |

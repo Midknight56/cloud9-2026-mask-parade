@@ -1,0 +1,29 @@
+# Task 07: the Midnight Arena stage (canvas art, dancers, tags)
+
+Repo: Mask Parade. Task 06 (all HTML and CSS) is merged. This task changes the stage that is drawn on the canvas. Read first: `src/dance/art.ts` (scenery :238 and :282-290, blit :328, dancer draw :331-345, lanterns :206, curtains `propCurtains` :108, `paperDancer` :176), `src/dance/plates.ts` (manifest, `fitsPerformer`), `src/dance/stage.ts`, `src/screens.ts:377-398` (`makeMarks`), `src/style.css` (`.mark`).
+
+## Pictures already in `src/plates/` (copied by me; same names and sizes as before, so the manifest does not change)
+- `MP-04.png` 2000x1200: the arena (navy hall, spotlights, a big empty floor). It replaces the old burgundy stage picture.
+- `MP-02-open.png`, `MP-02-ivory.png`, `MP-02-gold.png` 608x688: the dancer with a bigger head and a big mask (same black and gold suit). They already pass `fitsPerformer` (face 646 of 100 needed).
+- `MP-03.png` 512x2048: side drapes, now midnight blue with gold trim.
+- `MP-01.png` and `MP-01-seal.png` are the winged mask brand pictures. Do not change them.
+
+## Changes
+1. **Crisp back cloth.** The picture is painted into a 1000x600 offscreen canvas and then upscaled, so it is soft at 1080p. Make the offscreen canvas 2000x1200 (stage units stay 1000x600; scale the drawing by 2) or draw the plate in `draw()`. Keep it CPU backed. Extra memory at most 10 MB.
+2. **Palette in code.** Everything the code draws on the stage (pelmet, columns, footlights, floor tint, vignette, the fallback art used when plates are missing) moves from burgundy, red and old gold to the Midnight Arena palette: navy #070B1A and #0E1730, steel #BFE9FF, gold #FFE08A and #F2C14E, ivory #FFF8E1. Footlight lamps stay gold. No burgundy or red velvet is left on the stage.
+3. **Floor light and reflection** drawn in `draw()` under the dancers: a soft spotlight ellipse on the floor under each dancer, and a faint upside down reflection of each dancer sprite (alpha 0.16 fading to 0 over its height). Also three soft light beams from the top that sweep slowly (alpha at most 0.10). These may use only the dancer positions, `seconds` and `quiet`. No random, no `Date`, no `performance.now`, no per target value. In track and answer phases every dancer gets exactly the same treatment. In `quiet` (reduced decoration) mode: no reflection, the beams do not move.
+4. **Tags above the heads.** Today the numbered hex tag sits on the dancer's face and hides the mask. In CSS only, lift `.mark` so its lower edge sits at the top of the hair: for example `margin-top: calc(-5.2% - 1.2rem)` (percent margins use the width of `#marks`, which has the stage size). Keep each tag at least 44 px, keep the click target working (e2e clicks `[data-choose]`), and keep all tags inside the viewport at the sizes the browser test lists (500x320, 540x360, 640x360, 844x390, 1280x600).
+5. **Lanterns** keep their offsets; only the glow colour becomes #FFE08A.
+6. **End to end test reads the real words.** The new style shows headings in capitals with CSS (`text-transform: uppercase`). `scripts/e2e.mjs` `waitForPhase` reads `#phase-title` with `innerText`, which returns the capitals, so 28 of 36 rows fail ("PICK THEIR MASKS" against "Pick their masks"). Change the two reads (lines 153 and 157) from `title.innerText()` to `title.textContent()`, with a comment: the words are the contract, the capitals are only style. I proved this on a copy: all 36 rows pass with that change and no other. Do not change any expected string or number.
+7. `docs/RIGHTS.md` and the credits text in `index.html` (about line 187): both still describe the old art. Replace each with: "Stage pictures and dancers: made for this project. Fonts: Teko and Rajdhani, SIL Open Font License 1.1, see fonts/FONT-LICENSES.txt. The score and bells are synthesized in the game." Keep any sentence about the music that is already true. Check that no test reads the removed sentence.
+8. (old item) `docs/RIGHTS.md`: one line for the stage pictures and dancers ("pictures made for this project").
+
+## Tests first (write them, show them fail, then pass)
+Extend `scripts/check-look.mjs` (the file from task 06; add checks, do not rewrite it):
+- At 1920x1080 and 1280x720, in the answer phase, for every `.mark` the tag rectangle does not touch the face rectangle of its dancer. Face rectangle in stage units: x from -22 to +22, y from -47 to -13 around the dancer position (the dancer position is the tag's `left` and `top` percent of the stage before the lift: read the style values before the lift or compute from the unlifted position). Convert to pixels with the canvas rectangle.
+- The stage canvas shows plates (`#art[data-art="local"]`) with the new plates, and the three states open, ivory and gold all load (the page must not fall back to `drawn`).
+- The 1920x1080 stage shot is sharp: the standard deviation of the Laplacian on a 600x300 crop of the floor is above a threshold you measure on the new build and pin (state the number in a comment).
+Keep green: `npm test` (34), `npx tsc --noEmit`, `npm run build`, `npm run test:stage`, `npm run test:browser` (this includes the pixel leak test: track, repeat and answer must be 0 bytes), `npm run test:look`, and, after `npm run package`, `npm run test:e2e` (36 rows, all PASS). `node scripts/sustain.mjs` already fails on the old 0.4.2 commit with `booth.json ... ERR_INTERNET_DISCONNECTED`; leave it alone. `core.test.ts` `stageFrame` equality in track and answer must hold. If a test must change on purpose, add one line to `docs/JETBRAINS-LOG.md` with the reason. Delete `dist/` before the build if plate files changed.
+
+## Done when
+All of the above pass, including the 36 e2e rows. `docs/e2e-results.json` is rewritten by the e2e run: that is expected. Do not commit, do not run git. Do not edit `src/plates/*` (they are final).

@@ -178,7 +178,7 @@ try {
   assert.deepEqual(report.art.bodyFits.map(body => body.fits),[true,true,true]);
   for (const key of ['early','afterDecode','reduced','damaged','outside','speck']) assert.equal(report.art[key],'drawn',key);
   assert.equal(report.art.lobby,'local');
-  assert.deepEqual(report.art.pixels,[21,101,156,255]);
+  assert.deepEqual(report.art.pixels,[30,108,161,255]);
   report.sound = await page.evaluate(async () => {
     const { TheatreSound } = await import('/play/sound.js');
     const original = window.AudioContext;
