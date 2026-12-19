@@ -1,5 +1,5 @@
 {
-  "_status": "DRAFT 18 Dec 2026. Public source story. The film is not recorded yet, so said, place, full_use and the film times are empty on purpose.",
+  "_status": "DRAFT 18 Dec 2026. Public source story. Film made 18 Dec 2026 from the 0.4.2 package.",
   "who": "A guest at a Cloud9 booth at a live event: a fan who has about one minute and no account",
   "problem": "A booth needs a game that works offline, takes one minute, and hands the next guest a clean turn",
   "why": "An event game has to teach itself in seconds, score fairly and show a daily board so the queue keeps moving",
@@ -8,17 +8,75 @@
     "source": "public source: https://cloud9.gg/case-study/jetbrains-integrations/ (Cloud9 x JetBrains Technical Integrations, AWS Aim Trainer section, read 18 Dec 2026)"
   },
   "said": {
-    "who": "",
-    "problem": "",
-    "why": ""
+    "who": "a Cloud9 booth",
+    "problem": "A booth game must teach itself in seconds",
+    "why": "then hand over to the next guest"
   },
   "setting": "A booth at a live Cloud9 event: one screen for play, a second screen for the daily board",
-  "place": [],
-  "full_use": [],
+  "place": [
+    {
+      "thing": "the curtain and the first dance",
+      "at": "0:03"
+    },
+    {
+      "thing": "identical masked dancers changing places",
+      "at": "0:14"
+    },
+    {
+      "thing": "the lantern that shows who to follow",
+      "at": "0:24"
+    },
+    {
+      "thing": "the numbered masks to pick",
+      "at": "0:33"
+    },
+    {
+      "thing": "the playbill with QR code and initials box",
+      "at": "0:46"
+    },
+    {
+      "thing": "the second screen marquee",
+      "at": "0:55"
+    },
+    {
+      "thing": "the playbill page opened from the QR link",
+      "at": "0:59"
+    },
+    {
+      "thing": "slow practice",
+      "at": "1:43"
+    }
+  ],
+  "full_use": [
+    {
+      "step": "start a show from the title",
+      "at": "0:02"
+    },
+    {
+      "step": "follow the lanterns through the dances",
+      "at": "0:14"
+    },
+    {
+      "step": "pick the masks and confirm",
+      "at": "0:33"
+    },
+    {
+      "step": "read the playbill and add initials",
+      "at": "0:46"
+    },
+    {
+      "step": "scan the QR code to open the playbill page",
+      "at": "0:59"
+    },
+    {
+      "step": "hand over to the next guest",
+      "at": "1:04"
+    }
+  ],
   "real_data": {
-    "what": "The game uses no match data. Its score tables and tie rules come from the game's own rules",
-    "source": "",
-    "at": ""
+    "what": "Cloud9's public booth case study, quoted in the film, and the project's own test results shown on screen",
+    "source": "https://cloud9.gg/case-study/jetbrains-integrations/",
+    "at": "0:18"
   },
   "outside_check": {
     "answer_by": "The public QR capacity table by Thonky",
@@ -27,7 +85,7 @@
     "matched": 10,
     "refused": 0,
     "wrong": 0,
-    "said": "",
+    "said": "The QR encoder matches a public capacity table, 10 of 10.",
     "proof": "docs/outside-check.json",
     "extra": "Also: the offline claim in the Cloud9 case study is checked by the browser run, which makes 0 requests outside the booth address."
   }

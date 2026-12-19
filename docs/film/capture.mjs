@@ -106,11 +106,15 @@ async function recorder(name, page) {
     cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
   });
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, everyNthFrame: 2 });
+  // Chrome sends screencast frames only when the picture changes, so a still page needs one frame of its own.
+  const first = await page.screenshot({ type: 'jpeg', quality: 80 });
+  const firstName = String(n++).padStart(6, '0') + '.jpg';
+  fs.writeFileSync(path.join(dir, firstName), first); list.push([+now().toFixed(3), firstName]);
   takes[name] = { list, cdp };
 }
 async function stopRecorder(name) {
   await takes[name].cdp.send('Page.stopScreencast').catch(() => {});
-  fs.writeFileSync(path.join(out, name + '.frames.json'), JSON.stringify({ frames: takes[name].list }));
+  fs.writeFileSync(path.join(out, name + '.frames.json'), JSON.stringify({ frames: takes[name].list.sort((a, b) => a[0] - b[0]) }));
 }
 
 const marquee = await context.newPage();
