@@ -23,7 +23,7 @@ The pictures of the illustrated edition were made for this project. No contest d
 | Icon, programme, playbill and marquee | The original [icon](../src/favicon.png), [page](../index.html) and [style sheet](../src/style.css). |
 | Gallery and film | Local captures of the project plus original caption and verification cards. The film shows generated guest aliases, and its WebStorm card quotes the local inspection result. |
 
-The game uses system fonts through the browser. The runtime requests Georgia, Times New Roman, Trebuchet MS and Verdana with browser fallbacks. The media uses installed Windows typefaces in rendered text. Font files are outside the release bundle. The game uses no external game assets, licensed match data or remote media service.
+The pages bundle Teko and Rajdhani in weights 500, 600 and 700 under the SIL Open Font License 1.1. The license and copyright notices are included in [the font license file](../src/fonts/FONT-LICENSES.txt) and in the offline package. The game uses no external game assets, licensed match data or remote media service.
 
 ## Tools and notices
 

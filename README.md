@@ -80,7 +80,7 @@ A complete ranked run reaches its playbill at 56 seconds. Select **Again** or le
 
 ## Asset and tool credits
 
-The illustrated stage combines paper textures with drawn shapes. The fallback drawings, choreography and sound are original code in this repository. The app uses the browser's existing fonts and has no third-party runtime media. TypeScript and Playwright are build and test dependencies with their respective package licenses. The [MIT license](LICENSE) covers the project source and original contributions. The [rights and notices inventory](docs/RIGHTS.md) lists the assets, tools and notices.
+The illustrated stage combines paper textures with drawn shapes. The fallback drawings, choreography and sound are original code in this repository. The app bundles Teko and Rajdhani as local fonts under the SIL Open Font License 1.1 and has no third party runtime media. TypeScript and Playwright are build and test dependencies with their respective package licenses. The [MIT license](LICENSE) covers the project source and original contributions. The [rights and notices inventory](docs/RIGHTS.md) lists the assets, tools and notices.
 
 
 ## Stage artwork and offline packaging

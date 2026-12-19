@@ -934,11 +934,15 @@ async function probeBoothWiring(browser) {
   assert.equal(await configured.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--booth-accent').trim()), '#123456');
 
   const billRequests = [];
+  const localAssets = [
+    '/playbill.html', '/playbill.js', '/style.css', '/booth.json', '/arena-bg.jpg',
+    '/fonts/Teko-500.woff2', '/fonts/Teko-600.woff2', '/fonts/Teko-700.woff2',
+    '/fonts/Rajdhani-500.woff2', '/fonts/Rajdhani-600.woff2', '/fonts/Rajdhani-700.woff2',
+  ];
   const bill = await context.newPage();
   monitor(bill, issues);
   await bill.route('**/*', async route => {
     const requestUrl = new URL(route.request().url());
-    const localAssets = ['/playbill.html', '/playbill.js', '/style.css', '/booth.json'];
     if (requestUrl.origin === new URL(url).origin && localAssets.includes(requestUrl.pathname)) {
       await route.continue();
       return;
@@ -968,7 +972,7 @@ async function probeBoothWiring(browser) {
   assert.ok(billRequests.includes('/style.css'));
   assert.ok(billRequests.includes('/playbill.js'));
   assert.ok(billRequests.includes('/playbill.html'));
-  assert.ok(billRequests.every(path => ['/playbill.html', '/playbill.js', '/style.css', '/booth.json'].includes(path)), billRequests.join(', '));
+  assert.ok(billRequests.every(path => localAssets.includes(path)), billRequests.join(', '));
 
   const secondPoints = await perfectWiredShow(page, '#again');
   assert.equal(secondPoints, points);

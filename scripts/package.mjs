@@ -9,6 +9,13 @@ const manifest = await readFile('dist/release.json');
 const {version, files} = JSON.parse(manifest);
 const sha = data => createHash('sha256').update(data).digest('hex');
 assert.match(version,/^\d+\.\d+\.\d+$/);
+const arenaFiles = [
+  'arena-bg.jpg',
+  'fonts/FONT-LICENSES.txt',
+  'fonts/Teko-500.woff2', 'fonts/Teko-600.woff2', 'fonts/Teko-700.woff2',
+  'fonts/Rajdhani-500.woff2', 'fonts/Rajdhani-600.woff2', 'fonts/Rajdhani-700.woff2',
+];
+for (const name of arenaFiles) assert.ok(Object.hasOwn(files, name), `Missing arena asset: ${name}`);
 const members = Object.keys(files).concat('release.json').sort();
 const dir = await readdir('dist',{recursive:true,withFileTypes:true});
 assert.equal(dir.some(e=>e.isSymbolicLink()),false);

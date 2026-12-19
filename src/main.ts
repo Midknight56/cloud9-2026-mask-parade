@@ -674,6 +674,7 @@ class Theatre {
     this.art.setQuiet(this.preferences.quiet);
     this.sound.setEnabled(this.preferences.sound, this.preferences.music);
     document.documentElement.classList.toggle('high-contrast', this.preferences.contrast);
+    document.documentElement.classList.toggle('reduced-decoration', this.preferences.quiet);
   }
 }
 

@@ -14,3 +14,5 @@
 | 2026-12-18 15:40 | lane lead, by hand | 0.4.1 fixes: score screen fit at 4 sizes (QR and initials move onto the stage), hide score to beat 0, points number fit | task/fit | finished | n/a |
 | 2026-12-18 19:48 | Junie task (Junie Lite) | mp-05-e2e | task/e2e | finished | 173 |
 | 2026-12-18 20:55 | lane lead, by hand | 0.4.2: version bump, e2e script reads the version, E2E table, film scripts | task/e2e | finished | n/a |
+| 2026-12-19 11:17 | Junie task (Junie Lite) | mp-06-look-ui | task/look-ui | finished | 17.1 |
+| 2026-12-19 11:26 | Junie review (Junie Lite) | mp-06-look-ui-review | task/look-ui | finished | 2.8 |

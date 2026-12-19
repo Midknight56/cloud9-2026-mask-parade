@@ -253,7 +253,7 @@ try {
       const data=ctx.getImageData(0,0,bitmap.width,bitmap.height).data;
       bitmap.close();
       let n=0;
-      for (let i=0;i<data.length;i+=4) if(data[i]===255&&data[i+1]===224&&data[i+2]===158)n++;
+      for (let i=0;i<data.length;i+=4) if(data[i]===255&&data[i+1]===224&&data[i+2]===138)n++;
       return n;
     },snap.data);
     assert.equal(gold>100,i%2===0,'Visible choice '+i+' gold '+gold);

@@ -13,6 +13,7 @@
     "test:stage": "node scripts/check-stage.mjs",
     "test": "node --experimental-transform-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
     "test:browser": "node scripts/browser.mjs",
+    "test:look": "node scripts/check-look.mjs",
     "test:e2e": "node scripts/e2e.mjs"
   },
   "devDependencies": {

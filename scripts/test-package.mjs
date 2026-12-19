@@ -33,6 +33,17 @@ try {
   const playbill = await readFile(join(copy, 'dist/playbill.html'), 'utf8');
   const booth = await readFile(join(copy, 'dist/booth.json'), 'utf8');
   const icon = await readFile(join(copy, 'src/favicon.png'));
+  const arenaFiles = [
+    'arena-bg.jpg',
+    'fonts/FONT-LICENSES.txt',
+    'fonts/Teko-500.woff2', 'fonts/Teko-600.woff2', 'fonts/Teko-700.woff2',
+    'fonts/Rajdhani-500.woff2', 'fonts/Rajdhani-600.woff2', 'fonts/Rajdhani-700.woff2',
+  ];
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  for (const name of arenaFiles) {
+    assert.ok(Object.hasOwn(manifest.files, name), `Missing arena asset in manifest: ${name}`);
+    assert.ok((await readFile(join(copy, 'dist', name))).length > 0, `Empty arena asset: ${name}`);
+  }
   assert.ok(page.includes('data:image/png;base64,' + icon.toString('base64')));
   assert.equal(page.includes('href="./favicon.png"'), false);
   assert.ok(playbill.includes('src="./playbill.js"'));
