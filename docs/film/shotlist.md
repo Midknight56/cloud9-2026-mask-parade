@@ -1,4 +1,4 @@
-# Film shot list (Mask Parade 0.4.2, 2:32)
+# Film shot list (Mask Parade 0.5.0, 2:32)
 
 Made by `docs/film/capture.mjs` (real headless Chrome on the packaged build, two visitors really play) and `docs/film/assemble.py` (cuts, captions, sound). The only help for the player: the random source is fixed for one call at each start, so the script knows the right masks, like a guest who tracks well. The second visitor picks one wrong mask on purpose. Middle dances of each show are cut for time. The voice is the free Kokoro voice (`af_heart`) added with `voice.py`. Captions are in [captions.srt](captions.srt), the same text as the burned in captions and the spoken lines.
 
