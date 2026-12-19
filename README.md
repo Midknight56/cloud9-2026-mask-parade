@@ -85,7 +85,7 @@ Stage pictures and dancers are made for this project. Fonts: Teko and Rajdhani, 
 
 ## Stage artwork and offline packaging
 
-The 0.4.2 build includes [seven illustrated pieces](src/plates) for the ivory visor, programme seal, performer states, wings and stage. They follow the [art direction brief](docs/ART-DIRECTION.md). Reduce decoration switches the stage to its simpler drawings. A slow or damaged set leaves those drawings in place for the entire turn. The game can change sets in the lobby only.
+The 0.5.0 build includes [seven pictures](src/plates) for the winged mask, programme seal, the dancer in three states, the side drapes and the arena back cloth. They follow the [art direction brief](docs/ART-DIRECTION.md). Reduce decoration switches the stage to its simpler drawings. A slow or damaged set leaves those drawings in place for the entire turn. The game can change sets in the lobby only.
 
 The build checks the names and sizes in [the plate manifest](src/dance/plates.ts) and packages the stage pictures and dancers made for this project. See [the rights and notices inventory](docs/RIGHTS.md).
 

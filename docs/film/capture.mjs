@@ -210,7 +210,7 @@ async function show(name, file, seconds, range = {}) {
   await sleep(Math.max(0, seconds * 1000 - (now() - start) * 1000));
   await stopRecorder(name);
 }
-await show('v-e2e', 'docs/E2E-0.4.x.md', 9);
+await show('v-e2e', 'docs/E2E.md', 9);
 await show('v-outside', 'docs/OUTSIDE-CHECK.md', 6);
 await show('v-task', 'docs/tasks/03-booth-wire.md', 5.5);
 await show('v-log', 'docs/JETBRAINS-LOG.md', 5);

@@ -21,3 +21,4 @@
 | 2026-12-19 | Task 07 credits assertion | Verify the revised stage art credit instead of the removed old art sentence. | n/a | n/a | n/a |
 | 2026-12-19 12:09 | Junie task (Junie Lite) | mp-07-look-stage | task/look-stage | finished | 27.7 |
 | 2026-12-19 12:31 | Junie review (Junie Lite) | mp-07-look-stage-review | task/look-stage | finished | 3.3 |
+| 2026-12-19 13:00 | lane lead, by hand | 0.5.0: version bump, art direction, README, E2E doc, AI showcase notes, end to end run on the new look | main | finished | n/a |
