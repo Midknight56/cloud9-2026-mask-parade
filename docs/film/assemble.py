@@ -83,10 +83,10 @@ for name, seconds in viewer:
     run("-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", seconds, OUT / f"{name}.wav")
     sounds.append(OUT / f"{name}.wav")
     cum[name] = (pos, pos + seconds); pos += seconds
-parts.append(clip("game", T0 + v1 - 1.0, 5.5, "close"))
-run("-i", OUT / "game.webm", "-ss", f"{v1 - 1.0:.3f}", "-t", "5.5", "-af", "apad=whole_dur=5.500", "-ar", "48000", "-ac", "2", OUT / "close.wav")
+parts.append(clip("game", T0 + v1 - 1.0, 8.0, "close"))
+run("-i", OUT / "game.webm", "-ss", f"{v1 - 1.0:.3f}", "-t", "8", "-af", "apad=whole_dur=8.000", "-ar", "48000", "-ac", "2", OUT / "close.wav")
 sounds.append(OUT / "close.wav")
-cum["close"] = (pos, pos + 5.5); pos += 5.5
+cum["close"] = (pos, pos + 8.0); pos += 8.0
 total = pos
 
 (OUT / "concat.txt").write_text("\n".join(f"file '{p.as_posix()}'" for p in parts))
@@ -131,7 +131,7 @@ captions = [
     span("v-log", 0.0, 5.0, f"Every Junie run is logged: {tasks} tasks and {reviews} reviews."),
     span("v-guidelines", 0.0, 4.0, "Junie's guidelines keep commits clean and tests first."),
     span("v-webstorm", 0.0, 5.5, "WebStorm checked the source: 24 reports, triaged."),
-    span("close", 0.0, 5.5, "Mask Parade. Open source and ready for the booth."),
+    span("close", 0.0, 8.0, "Mask Parade. Open source and ready for the booth."),
 ]
 
 
