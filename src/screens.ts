@@ -108,6 +108,7 @@ export class Screens {
   }
 
   start(show: Show) {
+    this.clearResults();
     byId('game').dataset.screen = 'show';
     for (const name of ['title-panel', 'spectator-panel', 'results-panel', 'help', 'settings', 'credits', 'house-board', 'preview-footer']) byId(name).hidden = true;
     byId('live-panel').hidden = false;
@@ -115,6 +116,26 @@ export class Screens {
     byId('timeline').replaceChildren(...this.ticks);
     byId('feedback').textContent = '';
     this.onPhase(show);
+  }
+
+  private clearResults() {
+    byId('result-points').replaceChildren();
+    byId('result-speed').textContent = '';
+    byId('result-hits').textContent = '';
+    byId('result-perfect').textContent = '';
+    byId('result-day').textContent = 'Daily place';
+    byId('result-rank').textContent = '—';
+    byId('result-note').textContent = '';
+    byId('result-tip').textContent = '';
+    byId('tallies').replaceChildren();
+    const qr = byId<HTMLCanvasElement>('playbill-qr');
+    qr.width = 0;
+    qr.height = 0;
+    qr.style.removeProperty('width');
+    qr.style.removeProperty('height');
+    delete qr.dataset.link;
+    delete qr.dataset.matrix;
+    byId('playbill-qr-wrap').hidden = true;
   }
 
   onPhase(show: Show) {

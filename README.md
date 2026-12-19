@@ -85,7 +85,7 @@ The illustrated stage combines paper textures with drawn shapes. The fallback dr
 
 ## Stage artwork and offline packaging
 
-The 0.4.1 build includes [seven illustrated pieces](src/plates) for the ivory visor, programme seal, performer states, wings and stage. They follow the [art direction brief](docs/ART-DIRECTION.md). Reduce decoration switches the stage to its simpler drawings. A slow or damaged set leaves those drawings in place for the entire turn. The game can change sets in the lobby only.
+The 0.4.2 build includes [seven illustrated pieces](src/plates) for the ivory visor, programme seal, performer states, wings and stage. They follow the [art direction brief](docs/ART-DIRECTION.md). Reduce decoration switches the stage to its simpler drawings. A slow or damaged set leaves those drawings in place for the entire turn. The game can change sets in the lobby only.
 
 The build checks the names and sizes in [the plate manifest](src/dance/plates.ts). For a drawing-only build, start in a clean checkout without `src/plates` or any earlier build output.
 

@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>File viewer</title>
+<style>
+  html, body { margin: 0; background: #1c0a14; color: #f7ead2; overflow: hidden; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; padding: 18px 40px; background: #3a1424; font: 700 30px system-ui, sans-serif; color: #e6b866; border-bottom: 3px solid #f5c072; z-index: 2; }
+  #page { position: absolute; top: 90px; left: 0; right: 0; padding: 30px 60px 800px; font: 400 30px/1.45 Consolas, 'Cascadia Mono', monospace; white-space: pre-wrap; word-break: break-word; }
+</style>
+<div id="bar"></div>
+<div id="page"></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const file = q.get('file');
+  document.getElementById('bar').textContent = file;
+  fetch('/' + file).then((r) => r.text()).then((t) => {
+    let lines = t.replace(/\r/g, '').split('\n');
+    const from = +q.get('from') || 0, to = +q.get('to') || 0;
+    if (to) lines = lines.slice(from, to);
+    document.getElementById('page').textContent = lines.join('\n');
+    window.__ready = true;
+  });
+  window.__scroll = () => new Promise((done) => {
+    const ms = +q.get('ms') || 5000;
+    const page = document.getElementById('page');
+    const max = Math.max(0, page.scrollHeight - 800 - innerHeight);
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / ms);
+      page.style.transform = 'translateY(' + (-max * k * 0.6) + 'px)';
+      if (k < 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+</script>
