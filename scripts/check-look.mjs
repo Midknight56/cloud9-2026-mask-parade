@@ -246,27 +246,47 @@ try {
   await expect(page.locator('#phase-title')).toHaveText('Places, please');
   await answerPhase(page);
   await setViewport(page, [1920, 1080]);
-  const sharpness = await page.locator('#art').evaluate(canvas => {
-    const { width, height } = canvas;
-    const pixels = canvas.getContext('2d', { willReadFrequently: true }).getImageData(width - 600 >> 1, height - 300, 600, 300).data;
-    const gray = (x, y) => {
-      const offset = (y * 600 + x) * 4;
-      return .2126 * pixels[offset] + .7152 * pixels[offset + 1] + .0722 * pixels[offset + 2];
+  await page.clock.runFor(32);
+  const { sharpness, reference, stageSize, referenceSize } = await page.locator('#art').evaluate(async canvas => {
+    const plate = new Image();
+    plate.src = '/MP-04.png';
+    await plate.decode();
+    const bounds = canvas.getBoundingClientRect();
+    const density = Math.min(1.65, window.devicePixelRatio || 1);
+    const referenceCanvas = document.createElement('canvas');
+    referenceCanvas.width = Math.max(1, Math.round(bounds.width * density));
+    referenceCanvas.height = Math.max(1, Math.round(bounds.height * density));
+    referenceCanvas.getContext('2d').drawImage(plate, 0, 0, referenceCanvas.width, referenceCanvas.height);
+    const measure = surface => {
+      const { width, height } = surface;
+      const pixels = surface.getContext('2d', { willReadFrequently: true }).getImageData(width - 600 >> 1, height - 300, 600, 300).data;
+      const gray = (x, y) => {
+        const offset = (y * 600 + x) * 4;
+        return .2126 * pixels[offset] + .7152 * pixels[offset + 1] + .0722 * pixels[offset + 2];
+      };
+      let sum = 0;
+      let square = 0;
+      let count = 0;
+      for (let y = 1; y < 299; y++) for (let x = 1; x < 599; x++) {
+        const laplacian = 4 * gray(x, y) - gray(x - 1, y) - gray(x + 1, y) - gray(x, y - 1) - gray(x, y + 1);
+        sum += laplacian;
+        square += laplacian * laplacian;
+        count++;
+      }
+      return Math.sqrt(square / count - (sum / count) ** 2);
     };
-    let sum = 0;
-    let square = 0;
-    let count = 0;
-    for (let y = 1; y < 299; y++) for (let x = 1; x < 599; x++) {
-      const laplacian = 4 * gray(x, y) - gray(x - 1, y) - gray(x + 1, y) - gray(x, y - 1) - gray(x, y + 1);
-      sum += laplacian;
-      square += laplacian * laplacian;
-      count++;
-    }
-    return Math.sqrt(square / count - (sum / count) ** 2);
+    return {
+      sharpness: measure(canvas),
+      reference: measure(referenceCanvas),
+      stageSize: [canvas.width, canvas.height],
+      referenceSize: [referenceCanvas.width, referenceCanvas.height],
+    };
   });
-  // Measured 56.82 on the crisp render; pin 45 as the minimum floor-crop Laplacian standard deviation.
-  console.log(`1920x1080 stage floor Laplacian standard deviation: ${sharpness}`);
-  assert.ok(sharpness > 45, `1920x1080 stage floor is unexpectedly soft: Laplacian standard deviation ${sharpness}`);
+  assert.deepEqual(stageSize, referenceSize, 'Stage canvas was not rendered at its 1920x1080 CSS size');
+  const sharpnessRatio = sharpness / reference;
+  console.log(`1920x1080 stage floor Laplacian standard deviation: ${sharpness.toFixed(2)}; plate reference: ${reference.toFixed(2)}; ratio: ${sharpnessRatio.toFixed(3)}`);
+  assert.ok(sharpness >= .8 * reference,
+    `1920x1080 stage floor is unexpectedly soft: ${sharpness.toFixed(2)} is ${(sharpnessRatio * 100).toFixed(1)}% of plate reference ${reference.toFixed(2)}`);
   for (const viewport of viewports) {
     await setViewport(page, viewport);
     await assertMarkAndTimeline(page, viewport[0]);
