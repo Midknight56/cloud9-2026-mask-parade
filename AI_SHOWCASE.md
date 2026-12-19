@@ -22,7 +22,8 @@ After the booth layer went in, the headless browser flow failed about one run in
 
 ## Proof
 
-- `npm test`: 33 tests pass. `npx tsc --noEmit` is clean.
+- `npm test`: 34 tests pass. `npx tsc --noEmit` is clean.
 - `node scripts/browser.mjs`: 8 of 8 runs pass with every booth feature on, and a second program (OpenCV) decodes the page's QR code to the same link.
+- `npm run test:e2e`: 36 of 36 rows on the packaged 0.4.2 build at 1280 by 720 and 1920 by 1080, offline, with 100 guests in a row and heap growth under 1 percent. Writing it led to one game fix: the score screen now clears the last guest's data when the next show starts. [docs/E2E-0.4.x.md](docs/E2E-0.4.x.md)
 - Dancer height on a 1920 by 1080 screen is 1.52 times the 0.3.1 height. The goal was 1.6. The dance paths cannot be scaled without breaking the separation audit.
 - WebStorm inspection of `src`: 24 reports: 9 in the vendored QR encoder, 6 unused CSS selectors, 6 duplicated code blocks between `booth.ts` and `playbill.ts`, 2 readonly field hints and 1 unneeded local variable. Result files: [docs/WEBSTORM.md](docs/WEBSTORM.md).
