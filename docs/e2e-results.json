@@ -1,0 +1,538 @@
+[
+  {
+    "name": "1. Title and seat",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "seat": "owned",
+      "skill": "Track the carry through the fight.",
+      "pageErrors": 0,
+      "consoleErrors": 0
+    }
+  },
+  {
+    "name": "1. Title and seat",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "seat": "owned",
+      "skill": "Track the carry through the fight.",
+      "pageErrors": 0,
+      "consoleErrors": 0
+    }
+  },
+  {
+    "name": "2. Ranked perfect run score",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "points": 1294,
+      "hits": 10,
+      "speedBonus": 294,
+      "boardPoints": 1294
+    }
+  },
+  {
+    "name": "2. Ranked perfect run score",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "points": 1294,
+      "hits": 10,
+      "speedBonus": 294,
+      "boardPoints": 1294
+    }
+  },
+  {
+    "name": "3. Score screen fits viewport",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "scrollX": 0,
+      "scrollY": 0,
+      "documentWidth": 1280,
+      "documentHeight": 720,
+      "width": 1280,
+      "height": 720,
+      "elements": {
+        "#playbill-qr": {
+          "visible": true,
+          "inside": true,
+          "box": {
+            "left": 594.0625,
+            "top": 417.359375,
+            "right": 747.65625,
+            "bottom": 570.953125
+          }
+        },
+        "#initials": {
+          "visible": true,
+          "inside": true,
+          "box": {
+            "left": 767.046875,
+            "top": 497.71875,
+            "right": 959.046875,
+            "bottom": 599.546875
+          }
+        },
+        "#again": {
+          "visible": true,
+          "inside": true,
+          "box": {
+            "left": 1040.734375,
+            "top": 309.984375,
+            "right": 1207.734375,
+            "bottom": 356.984375
+          }
+        },
+        "#reset-seconds": {
+          "visible": true,
+          "inside": true,
+          "box": {
+            "left": 1153.3125,
+            "top": 365.171875,
+            "right": 1159.453125,
+            "bottom": 379.171875
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "3. Score screen fits viewport",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "scrollX": 0,
+      "scrollY": 0,
+      "documentWidth": 1920,
+      "documentHeight": 1080,
+      "width": 1920,
+      "height": 1080,
+      "elements": {
+        "#playbill-qr": {
+          "visible": true,
+          "inside": true,
+          "box": {
+            "left": 1059.4375,
+            "top": 682.90625,
+            "right": 1249.4375,
+            "bottom": 872.90625
+          }
+        },
+        "#initials": {
+          "visible": true,
+          "inside": true,
+          "box": {
+            "left": 1268.828125,
+            "top": 818.390625,
+            "right": 1498.828125,
+            "bottom": 901.5
+          }
+        },
+        "#again": {
+          "visible": true,
+          "inside": true,
+          "box": {
+            "left": 1611.171875,
+            "top": 309.984375,
+            "right": 1802,
+            "bottom": 356.984375
+          }
+        },
+        "#reset-seconds": {
+          "visible": true,
+          "inside": true,
+          "box": {
+            "left": 1735.671875,
+            "top": 365.171875,
+            "right": 1741.8125,
+            "bottom": 379.171875
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "4. Save initials and open playbill",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "initials": "AB",
+      "board": "AB",
+      "playbill": "AB",
+      "points": 1294,
+      "playbillPoints": 1294
+    }
+  },
+  {
+    "name": "4. Save initials and open playbill",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "initials": "AB",
+      "board": "AB",
+      "playbill": "AB",
+      "points": 1294,
+      "playbillPoints": 1294
+    }
+  },
+  {
+    "name": "5. Initials timeout",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "initialsVisibleAfterMs": 6001,
+      "alias": "Copper Wren 101"
+    }
+  },
+  {
+    "name": "5. Initials timeout",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "initialsVisibleAfterMs": 6001,
+      "alias": "Copper Wren 101"
+    }
+  },
+  {
+    "name": "6. QR decodes to playbill link",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "decoder": "OK",
+      "points": 1294,
+      "link": "http://127.0.0.1:51691/playbill.html#ver=1&day=2026-12-18&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+    }
+  },
+  {
+    "name": "6. QR decodes to playbill link",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "decoder": "OK",
+      "points": 1294,
+      "link": "http://127.0.0.1:51691/playbill.html#ver=1&day=2026-12-18&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+    }
+  },
+  {
+    "name": "7. Live marquee and tie-break",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "rows": 2,
+      "points": 1294,
+      "answerMs": [
+        12,
+        18
+      ],
+      "ranks": [
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "name": "7. Live marquee and tie-break",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "rows": 2,
+      "points": 1294,
+      "answerMs": [
+        12,
+        18
+      ],
+      "ranks": [
+        1,
+        2
+      ]
+    }
+  },
+  {
+    "name": "8. Back to back visitor isolation",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "startGapMs": 56100,
+      "firstAlias": "Copper Wren 101",
+      "secondAlias": "Copper Wren 102",
+      "qrLink": "",
+      "qrMatrix": "",
+      "qrWidth": 0,
+      "points": "",
+      "note": "",
+      "initialsHidden": true
+    }
+  },
+  {
+    "name": "8. Back to back visitor isolation",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "startGapMs": 56100,
+      "firstAlias": "Copper Wren 101",
+      "secondAlias": "Copper Wren 102",
+      "qrLink": "",
+      "qrMatrix": "",
+      "qrWidth": 0,
+      "points": "",
+      "note": "",
+      "initialsHidden": true
+    }
+  },
+  {
+    "name": "9. Eight second auto reset",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "resetAfterShowMs": 8000,
+      "screen": "title"
+    }
+  },
+  {
+    "name": "9. Eight second auto reset",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "resetAfterShowMs": 8000,
+      "screen": "title"
+    }
+  },
+  {
+    "name": "10. Slow practice is unranked",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "points": 1300,
+      "boardRows": 0,
+      "qrVisible": false,
+      "initialsVisible": false
+    }
+  },
+  {
+    "name": "10. Slow practice is unranked",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "points": 1300,
+      "boardRows": 0,
+      "qrVisible": false,
+      "initialsVisible": false
+    }
+  },
+  {
+    "name": "11. Settings persist after reload",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "options": [
+        "Sound",
+        "Music",
+        "Reduced decoration",
+        "High contrast"
+      ],
+      "changed": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "persisted": [
+        false,
+        false,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "11. Settings persist after reload",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "options": [
+        "Sound",
+        "Music",
+        "Reduced decoration",
+        "High contrast"
+      ],
+      "changed": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "persisted": [
+        false,
+        false,
+        true,
+        true
+      ]
+    }
+  },
+  {
+    "name": "12. Pause, resume, lobby and fresh ranked run",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "resumedPracticePoints": 1294,
+      "lobbyReturned": true,
+      "freshRankedPoints": 1294,
+      "boardRows": 1
+    }
+  },
+  {
+    "name": "12. Pause, resume, lobby and fresh ranked run",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "resumedPracticePoints": 1294,
+      "lobbyReturned": true,
+      "freshRankedPoints": 1294,
+      "boardRows": 1
+    }
+  },
+  {
+    "name": "13. Focus loss pauses without saving",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "paused": true,
+      "hidden": true,
+      "boardRows": 0
+    }
+  },
+  {
+    "name": "13. Focus loss pauses without saving",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "paused": true,
+      "hidden": true,
+      "boardRows": 0
+    }
+  },
+  {
+    "name": "14. Staff PIN lock and clear",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "wrongPins": 3,
+      "lockMs": 45000,
+      "correctPin": "accepted after lock",
+      "rowsAfterClear": 0,
+      "guestClearControls": 0,
+      "guestPinInputs": 0
+    }
+  },
+  {
+    "name": "14. Staff PIN lock and clear",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "wrongPins": 3,
+      "lockMs": 45000,
+      "correctPin": "accepted after lock",
+      "rowsAfterClear": 0,
+      "guestClearControls": 0,
+      "guestPinInputs": 0
+    }
+  },
+  {
+    "name": "15. Midnight board rollover",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "oldDay": "2026-12-18",
+      "newDay": "2026-12-19",
+      "newDayRows": 1,
+      "retainedOldDayRows": 1
+    }
+  },
+  {
+    "name": "15. Midnight board rollover",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "oldDay": "2026-12-18",
+      "newDay": "2026-12-19",
+      "newDayRows": 1,
+      "retainedOldDayRows": 1
+    }
+  },
+  {
+    "name": "16. Offline external requests",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "outsideBoothRequests": 0
+    }
+  },
+  {
+    "name": "16. Offline external requests",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "outsideBoothRequests": 0
+    }
+  },
+  {
+    "name": "17. 100 visitor endurance and heap",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "warmupVisitors": 100,
+      "visitors": 100,
+      "topRows": 10,
+      "heapAt10": 3388844,
+      "heapAt100": 3422892,
+      "heapDeltaPercent": 1.0047083902357263,
+      "domNodesAt10": 214,
+      "domNodesAt100": 214
+    }
+  },
+  {
+    "name": "17. 100 visitor endurance and heap",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "warmupVisitors": 100,
+      "visitors": 100,
+      "topRows": 10,
+      "heapAt10": 3389092,
+      "heapAt100": 3424732,
+      "heapDeltaPercent": 1.0516091035593014,
+      "domNodesAt10": 214,
+      "domNodesAt100": 214
+    }
+  },
+  {
+    "name": "18. QR still is monochrome and over 100 px",
+    "viewport": "1280x720",
+    "status": "PASS",
+    "measurement": {
+      "stillCaptured": true,
+      "widthCssPx": 153.59375,
+      "heightCssPx": 153.59375,
+      "colors": [
+        "255,255,255",
+        "0,0,0"
+      ]
+    }
+  },
+  {
+    "name": "18. QR still is monochrome and over 100 px",
+    "viewport": "1920x1080",
+    "status": "PASS",
+    "measurement": {
+      "stillCaptured": true,
+      "widthCssPx": 190,
+      "heightCssPx": 190,
+      "colors": [
+        "255,255,255",
+        "0,0,0"
+      ]
+    }
+  }
+]
