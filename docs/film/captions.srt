@@ -80,7 +80,7 @@ JetBrains Junie wrote each change from a task file like this one.
 
 21
 00:02:09,900 --> 00:02:14,850
-Every Junie run is logged: 7 tasks and 5 reviews.
+Every Junie run is logged: 8 tasks and 6 reviews.
 
 22
 00:02:14,900 --> 00:02:18,850
