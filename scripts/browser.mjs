@@ -1031,6 +1031,22 @@ async function probeBoothWiring(browser) {
   await expect(bill.locator('#playbill-alias')).toHaveText('ABC');
   await expect(bill.locator('#playbill-booth')).toHaveText('Configured playbill booth');
   await expect(bill.locator('#playbill-best')).toHaveText('Score to beat 725');
+  // Guests open this page on a phone from the QR code. The header must never sit over the heading of the sheet.
+  const billSize = bill.viewportSize();
+  for (const [width, height] of [[360, 640], [390, 844], [844, 390], [768, 1024], [1280, 720], [1920, 1080]]) {
+    await bill.setViewportSize({ width, height });
+    const covered = await bill.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const header = box('.mast');
+      return ['.playbill-sheet .eyebrow', '#playbill-title'].filter(selector => {
+        const text = box(selector);
+        return Math.min(header.bottom, text.bottom) - Math.max(header.top, text.top) > 1 &&
+          Math.min(header.right, text.right) - Math.max(header.left, text.left) > 1;
+      });
+    });
+    assert.deepEqual(covered, [], `The header covers the playbill heading at ${width}x${height}`);
+  }
+  await bill.setViewportSize(billSize);
   await bill.goto(url + 'playbill.html#ver=9');
   await bill.reload();
   await expect(bill.locator('#playbill-invalid')).toBeVisible();

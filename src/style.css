@@ -764,6 +764,8 @@ dialog h2 { font: 600 clamp(2rem, 5.4vw, 2.8rem)/1 Teko, sans-serif; }
 .check-row input { accent-color: var(--gold); }
 .operator-pin input { border: 1px solid var(--beam); background: var(--midnight); color: var(--ivory); font: 600 1.1rem/1 Rajdhani, sans-serif; }
 .playbill-page .mast {
+  /* The show draws its header over the stage. Here it stays in the page, above the sheet. */
+  position: static;
   min-height: 104px;
   padding: 1rem clamp(1rem, 3vw, 2rem);
   border: 2px solid var(--beam);
