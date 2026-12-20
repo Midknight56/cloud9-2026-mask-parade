@@ -33,3 +33,4 @@
 | 2026-12-19 18:07 | Junie task (Junie Lite) | mp-11-match-b-polish | task/match-b | exit -1 | 39.7 |
 | 2026-12-19 18:44 | Junie task (Junie Lite) | mp-11b-finish-polish | task/match-b | finished | 37.1 |
 | 2026-12-19 19:17 | Junie task (Junie Lite) | mp-11c-last-two | task/match-b | finished | 28.6 |
+| 2026-12-20 17:40 | WebStorm 2026.3.1 inspect (scripts/inspect.ps1) | src of the 0.5.0 build | task/follow-up | finished, 67 reports | 1 |

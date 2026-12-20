@@ -1,5 +1,21 @@
 # WebStorm inspection record
 
+## 0.5.0 (20 December 2026, 5:40 PM)
+
+[scripts/inspect.ps1](../scripts/inspect.ps1) ran WebStorm 2026.3.1 with the [Contest profile](../.idea/inspectionProfiles/Contest.xml) on `src` of the 0.5.0 build. It finished in 43 seconds with exit code 0 and wrote 10 result files. The 67 reports:
+
+| Inspection | Reports | Where |
+| --- | ---: | --- |
+| Unused CSS selector | 19 | `src/style.css`: classes and ids that the scripts add when they build the screens (`.leader-score`, `#tallies`, `.lit`, `.pick-avatar`, `.badge`, `.reveal-chip`). The inspection reads only the two HTML pages, so it does not see them. |
+| Unknown file in a style rule | 9 | `src/style.css`: pictures named by their built names (`arena-bg.jpg`, `arena-stage.jpg`, `arena-b.jpg`, `fx-gold-bokeh.jpg`, `fx-streaks.jpg`, `mask-b.png`). The build copies each one from `src/art` to the page root, so the names do not exist in `src`. |
+| Unresolved custom property | 8 | `src/style.css`: `--pool`, `--feet`, `--width`, `--height`, `--fill`, `--dx` and `--dy`, which `src/screens.ts` sets on the elements at run time. |
+| Fractional pixel length | 5 | `src/style.css`: 393.75 px and 44.125 px, exact fractions of the design grid. |
+| Duplicated code | 8 | `src/booth/booth.ts` (3), `src/playbill.ts` (3) and `src/dance/art.ts` (2). |
+| Grammar and style (Grazie) | 15 | the font licence texts (8), comments in the vendored QR encoder (6) and one comment in `src/dance/mark-layout.ts`. |
+| Unused global symbol | 3 | the vendored QR encoder, exports we do not use |
+
+Nothing was changed because of this run. The count is higher than the 24 of the 0.4.0 run below because `src/style.css` grew from 512 to 1,507 lines with the new look. The readonly field and unneeded local variable reports of the 0.4.0 run do not appear in this run.
+
 ## 0.4.0 booth edition (18 December 2026, 2:17 PM)
 
 [scripts/inspect.ps1](../scripts/inspect.ps1) ran WebStorm 2026.3.1 with the [Contest profile](../.idea/inspectionProfiles/Contest.xml) on `src`. It finished with exit code 0 and wrote 8 result files. The 24 reports:
