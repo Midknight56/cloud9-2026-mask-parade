@@ -13,13 +13,14 @@ const repo = path.resolve(import.meta.dirname, '..', '..');
 const require = createRequire(path.join(repo, 'package.json'));
 const { chromium } = require('playwright');
 const out = path.resolve(process.argv[2] || 'films/mask-parade');
-const version = process.argv[3] || '0.4.1';
+const version = process.argv[3] || '0.5.0';
 const ORIGIN = 'http://127.0.0.1:4296';
 const VIEWER = 'http://127.0.0.1:8791';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-fs.rmSync(out, { recursive: true, force: true });
+// empty the output folder (not the folder itself: Windows refuses to delete a folder that a shell stands in)
 fs.mkdirSync(out, { recursive: true });
+for (const entry of fs.readdirSync(out)) fs.rmSync(path.join(out, entry), { recursive: true, force: true });
 const pkg = path.join(out, 'pkg');
 execFileSync('powershell.exe', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${path.join(repo, 'private', `mask-parade-${version}.zip`)}' -DestinationPath '${pkg}'`], { windowsHide: true });
 
@@ -84,7 +85,7 @@ const INIT = () => {
   };
 };
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--hide-scrollbars'] });
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--hide-scrollbars', '--mute-audio'] });
 const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, serviceWorkers: 'block' });
 await context.addInitScript(INIT);
 const outside = [];
@@ -180,6 +181,10 @@ await stopRecorder('board1');
 const card = await context.newPage();
 await card.goto(link);
 mark['card-open'] = now() - t0;
+// record only once the page shows its text, so the take starts on the finished playbill
+await card.waitForSelector('#playbill-content:not([hidden])', { timeout: 8000 });
+await card.evaluate(() => document.fonts.ready);
+await sleep(600);
 await recorder('card', card);
 await at(mark['card-open'] + 5.2);
 await stopRecorder('card');
@@ -210,7 +215,7 @@ async function show(name, file, seconds, range = {}) {
   await sleep(Math.max(0, seconds * 1000 - (now() - start) * 1000));
   await stopRecorder(name);
 }
-await show('v-e2e', 'docs/E2E.md', 9);
+await show('v-e2e', 'docs/E2E.md', 10);
 await show('v-outside', 'docs/OUTSIDE-CHECK.md', 6);
 await show('v-task', 'docs/tasks/03-booth-wire.md', 5.5);
 await show('v-log', 'docs/JETBRAINS-LOG.md', 5);

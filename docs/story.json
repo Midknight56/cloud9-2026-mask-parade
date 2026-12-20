@@ -1,10 +1,13 @@
 {
-  "_status": "DRAFT 18 Dec 2026. Public source story. Film made 19 Dec 2026 from the 0.5.0 package.",
+  "_status": "Public source story. The film is made again from the final 0.5.0 package.",
   "who": "A guest at a Cloud9 booth at a live event: a fan who has about one minute and no account",
   "problem": "A booth needs a game that works offline, takes one minute, and hands the next guest a clean turn",
   "why": "An event game has to teach itself in seconds, score fairly and show a daily board so the queue keeps moving",
   "true_story": {
+    "kind": "public",
     "words": "Cloud9 describes its AWS Aim Trainer as an offline-capable booth activation where fans compare their scores on a dynamic leaderboard at live events.",
+    "impact": "Cloud9's AWS Aim Trainer booth game generated 83 leads for JetBrains, the result a booth game has to earn from a queue of strangers.",
+    "impact_source": "https://cloud9.gg/case-study/jetbrains-integrations/",
     "source": "public source: https://cloud9.gg/case-study/jetbrains-integrations/ (Cloud9 x JetBrains Technical Integrations, AWS Aim Trainer section, read 18 Dec 2026)"
   },
   "said": {

@@ -70,7 +70,7 @@ cuts = [
     ("a7", "board2", v2 + 59.0, v2 + 64.4, True),          # the marquee ranks both guests
     ("a8", "game", M["practice"], M["practice"] + 9.0, True),  # slow practice
 ]
-viewer = [("v-e2e", 9), ("v-outside", 6), ("v-task", 5.5), ("v-log", 5), ("v-guidelines", 4), ("v-webstorm", 5.5)]
+viewer = [("v-e2e", 10), ("v-outside", 6), ("v-task", 5.5), ("v-log", 5), ("v-guidelines", 4), ("v-webstorm", 5.5)]
 
 parts, sounds, cum, pos = [], [], {}, 0.0
 for label, source, a, b, _ in cuts:
@@ -100,6 +100,7 @@ reviews = len(re.findall(r"Junie review", log))
 e2e = json.loads((REPO / "docs" / "e2e-results.json").read_text(encoding="utf-8"))
 rows = e2e["rows"] if isinstance(e2e, dict) and "rows" in e2e else e2e
 ok = sum(1 for r in rows if (r.get("status") or r.get("result")) == "PASS")
+webstorm = re.search(r"The (\d+) reports", (REPO / "docs" / "WEBSTORM.md").read_text(encoding="utf-8")).group(1)  # the newest run is the first section
 
 
 def span(label, start, end, text):
@@ -110,8 +111,8 @@ def span(label, start, end, text):
 captions = [
     span("a1", 0.0, 4.6, "Mask Parade: follow the lantern, then pick the mask. Made for a Cloud9 booth."),
     span("a1", 4.6, 10.0, "Six dances, 56 seconds. Identical masks swap places while you watch."),
-    span("a1", 10.0, 16.0, "A booth game must teach itself in seconds, then hand over to the next guest."),
-    span("a1", 16.0, 22.5, "Cloud9 calls its booth game offline capable, with a leaderboard. Source: Cloud9 case study."),
+    span("a1", 10.0, 15.0, "A booth game must teach itself in seconds, then hand over to the next guest."),
+    span("a1", 15.0, 22.5, "Cloud9's own booth game, the AWS Aim Trainer, generated 83 leads. Source: Cloud9 case study."),
     span("a1", 22.5, 30.0, "Track the carry through the fight. The lantern shows who to follow."),
     span("a1", 30.0, 39.0, "Pick the masks. A fast right answer earns up to 50 bonus points a dance."),
     span("a2", 0.0, 7.0, "The playbill shows lanterns found, the speed bonus and the answer time."),
@@ -125,12 +126,12 @@ captions = [
     span("a6", 6.0, 12.0, "Second playbill, second QR code, and a place on the board."),
     span("a7", 0.0, 5.4, "The marquee ranks both guests by points, then answer time."),
     span("a8", 0.0, 9.0, "Slow practice gives longer windows and never touches the board."),
-    span("v-e2e", 0.0, 9.0, f"We tested the packaged build end to end: {ok} of {len(rows)} checks pass at 1280 by 720 and 1920 by 1080."),
+    span("v-e2e", 0.0, 10.0, f"We tested the packaged build end to end: {ok} of {len(rows)} checks pass at 1280 by 720 and 1920 by 1080."),
     span("v-outside", 0.0, 6.0, "The QR encoder matches a public capacity table, 10 of 10."),
-    span("v-task", 0.0, 5.5, "JetBrains Junie wrote each change from a task file like this one."),
+    span("v-task", 0.0, 5.5, "JetBrains Junie took its work from task files like this one."),
     span("v-log", 0.0, 5.0, f"Every Junie run is logged: {tasks} tasks and {reviews} reviews."),
     span("v-guidelines", 0.0, 4.0, "Junie's guidelines keep commits clean and tests first."),
-    span("v-webstorm", 0.0, 5.5, "WebStorm checked the source: 24 reports, triaged."),
+    span("v-webstorm", 0.0, 5.5, f"WebStorm checked the source: {webstorm} reports, triaged."),
     span("close", 0.0, 8.0, "Mask Parade. Open source and ready for the booth."),
 ]
 
@@ -150,7 +151,7 @@ def ass_time(t):
 (OUT / "film.srt").write_text("\n\n".join(f"{i}\n{stamp(a)} --> {stamp(b - 0.05)}\n{text}" for i, (a, b, text) in enumerate(captions, 1)) + "\n", encoding="utf-8")
 head = ("[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\n\n[V4+ Styles]\n"
         "Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\n"
-        "Style: Cap,Segoe UI,40,&H00FFFFFF,&H00FFFFFF,&HE01C0A14,&HE01C0A14,-1,0,0,0,100,100,0,0,3,14,0,2,260,260,60,1\n\n"
+        "Style: Cap,Segoe UI,40,&H00FFFFFF,&H00FFFFFF,&H4A1C0A14,&H4A1C0A14,-1,0,0,0,100,100,0,0,3,14,0,2,260,260,60,1\n\n"
         "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n")
 (OUT / "film.ass").write_text(head + "".join(f"Dialogue: 0,{ass_time(a)},{ass_time(b - 0.05)},Cap,,0,0,0,,{t}\n" for a, b, t in captions), encoding="utf-8")
 film = OUT / "mask-parade-silent-voice.mp4"

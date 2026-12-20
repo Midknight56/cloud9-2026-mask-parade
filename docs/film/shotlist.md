@@ -1,4 +1,4 @@
-# Film shot list (Mask Parade 0.5.0, 2:32)
+# Film shot list (Mask Parade 0.5.0, 2:33)
 
 Made by `docs/film/capture.mjs` (real headless Chrome on the packaged build, two visitors really play) and `docs/film/assemble.py` (cuts, captions, sound). The only help for the player: the random source is fixed for one call at each start, so the script knows the right masks, like a guest who tracks well. The second visitor picks one wrong mask on purpose. Middle dances of each show are cut for time. The voice is the free Kokoro voice (`af_heart`) added with `voice.py`. Captions are in [captions.srt](captions.srt), the same text as the burned in captions and the spoken lines.
 
@@ -8,10 +8,10 @@ Made by `docs/film/capture.mjs` (real headless Chrome on the packaged build, two
 | 0:39 to 0:53 | game page | The last dance, the playbill, the QR code, initials |
 | 0:53 to 0:57 | second screen marquee | The board updates by itself |
 | 0:57 to 1:02 | playbill page | Opened from the game's QR link |
-| 1:02 to 1:24 | game page | Visitor 2 back to back, one wrong pick |
-| 1:24 to 1:36 | game page | The last dance and the second playbill |
-| 1:36 to 1:41 | second screen marquee | Both guests ranked |
-| 1:41 to 1:50 | game page | Slow practice |
-| 1:50 to 2:05 | repo files | End to end results and the outside check |
+| 1:02 to 1:23 | game page | Visitor 2 back to back, one wrong pick |
+| 1:23 to 1:35 | game page | The last dance and the second playbill |
+| 1:35 to 1:40 | second screen marquee | Both guests ranked |
+| 1:40 to 1:49 | game page | Slow practice |
+| 1:49 to 2:05 | repo files | End to end results and the outside check |
 | 2:05 to 2:25 | repo files | Junie task file, JETBRAINS-LOG.md, .junie/guidelines.md, WebStorm report |
-| 2:25 to 2:32 | game page | Close |
+| 2:25 to 2:33 | game page | Close |
