@@ -1,3 +1,4 @@
+import { liveTarget } from '../src/booth/config.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -201,4 +202,16 @@ test('aliases outside plain letters, digits and spaces are refused so the QR cod
     assert.throws(() => playbillFragment({ ...card, alias }), RangeError);
   }
   assert.equal(parseBoothConfig({ name: '   ' }).name, 'Cloud9 x JetBrains booth');
+});
+
+test('daily target respects the booth, absent storage, empty days and zero scores', () => {
+  const config = parseBoothConfig({});
+  assert.equal(liveTarget(config), '');
+  assert.equal(liveTarget(config, null), 'Open');
+  assert.equal(liveTarget(config, 0), '0');
+  assert.equal(liveTarget(config, 812), '812');
+  assert.equal(liveTarget(config, null), 'Open');
+  assert.equal(liveTarget({...config, best:0}, 812), '');
+  assert.equal(liveTarget({...config, best:900}, 812), '900');
+  assert.equal(liveTarget({...config, best:900}), '900');
 });

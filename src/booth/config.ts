@@ -2,11 +2,16 @@ import { parseBoothConfig, type BoothConfig } from './booth.ts';
 
 export const FALLBACK_BOOTH_CONFIG = parseBoothConfig({});
 
+let loaded = FALLBACK_BOOTH_CONFIG;
+
 export async function loadBoothConfig(): Promise<BoothConfig> {
+  // A disconnected booth keeps the settings it read while opening.
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return loaded;
   try {
     const response = await fetch('./booth.json', { cache: 'no-store' });
     if (!response.ok) return parseBoothConfig({});
-    return parseBoothConfig(await response.json());
+    loaded = parseBoothConfig(await response.json());
+    return loaded;
   } catch {
     return parseBoothConfig({});
   }
@@ -43,7 +48,14 @@ export function applyBooth(config: BoothConfig) {
   setBoothBest(config);
 }
 
-export function setBoothBest(config: BoothConfig, dailyBest?: number) {
+// null is a successful empty read, undefined means the board is unavailable.
+export function liveTarget(config: BoothConfig, dailyBest?: number | null) {
+  if (config.best === 0) return '';
+  const target = config.best ?? dailyBest;
+  return target === null ? 'Open' : target?.toLocaleString('en') ?? '';
+}
+
+export function setBoothBest(config: BoothConfig, dailyBest?: number | null) {
   const score = config.best ?? dailyBest ?? null;
   const label = score === null || score <= 0 ? '' : `Score to beat ${score.toLocaleString('en')}`;
   for (const id of ['booth-best', 'playbill-best']) {
@@ -53,7 +65,8 @@ export function setBoothBest(config: BoothConfig, dailyBest?: number) {
   const liveBest = document.getElementById('play-best');
   const livePoints = document.getElementById('play-best-points');
   if (liveBest && livePoints) {
-    liveBest.hidden = !label;
-    livePoints.textContent = label ? score!.toLocaleString('en') : '';
+    const target = liveTarget(config, dailyBest);
+    liveBest.hidden = !target;
+    livePoints.textContent = target;
   }
 }

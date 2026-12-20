@@ -79,7 +79,7 @@ class Theatre {
   private idleKey = 0;
   private boothConfig = FALLBACK_BOOTH_CONFIG;
   private boothSequence = 0;
-  private bestScore: number | null = null;
+  private bestScore?: number | null;
   private currentPlaybillAlias = '';
   private initialsTimer?: number;
   private initialsUntil = 0;
@@ -211,7 +211,7 @@ class Theatre {
     const current = ++this.sequence;
     const status = byId('board-status');
     if (!this.store) {
-      this.bestScore = null;
+      this.bestScore = undefined;
       setBoothBest(this.boothConfig);
       showLeaders(byId('home-leaders'), [], 3);
       status.textContent = 'The daily board is unavailable.';
@@ -221,12 +221,12 @@ class Theatre {
       const places = await this.store.standings();
       if (current !== this.sequence) return;
       this.bestScore = places[0]?.points ?? null;
-      setBoothBest(this.boothConfig, this.bestScore ?? undefined);
+      setBoothBest(this.boothConfig, this.bestScore);
       showLeaders(byId('home-leaders'), places, 3);
       status.textContent = places.length ? `${places.length} sealed ${places.length === 1 ? 'performance' : 'performances'} today` : 'Waiting for the first playbill.';
     } catch {
       if (current !== this.sequence) return;
-      this.bestScore = null;
+      this.bestScore = undefined;
       setBoothBest(this.boothConfig);
       showLeaders(byId('home-leaders'), [], 3);
       status.textContent = 'The daily board is unavailable.';
@@ -276,7 +276,7 @@ class Theatre {
     if (request !== this.boothSequence || (expectedShow && this.show !== expectedShow)) return;
     this.boothConfig = config;
     applyBooth(config);
-    setBoothBest(config, this.bestScore ?? undefined);
+    setBoothBest(config, this.bestScore);
     if (this.show?.scene.phase === 'results' && this.currentPlaybillAlias) {
       this.screens.updatePlaybill(this.show, config, this.currentPlaybillAlias);
     }
@@ -431,11 +431,11 @@ class Theatre {
     }
     this.channel.send({ type: 'sealed' });
     // A failed rank lookup cannot undo a committed score.
-    const places = await store.standings(show.day).catch(() => []);
+    const places = await store.standings(show.day).catch(() => undefined);
     if (this.show === show) {
-      this.bestScore = places[0]?.points ?? null;
-      setBoothBest(this.boothConfig, this.bestScore ?? undefined);
-      const place = places.find(candidate => candidate.key === key);
+      this.bestScore = places ? places[0]?.points ?? null : undefined;
+      setBoothBest(this.boothConfig, this.bestScore);
+      const place = places?.find(candidate => candidate.key === key);
       this.screens.ranking(place);
       if (place) {
         this.currentPlaybillAlias = place.alias;
