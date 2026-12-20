@@ -293,20 +293,10 @@ export class StageArt {
   private frozen = false;
   private nextSet?: Plates;
   private parts?: Plates;
-  private cssWidth: number;
-  private cssHeight: number;
-
   constructor(private readonly surface: HTMLCanvasElement) {
     const context = surface.getContext('2d', { alpha: true });
     if (!context) throw new Error('Canvas 2D unavailable');
     this.context = context;
-    const initial = surface.getBoundingClientRect();
-    this.cssWidth = initial.width;
-    this.cssHeight = initial.height;
-    new ResizeObserver(([entry]) => {
-      this.cssWidth = entry.contentRect.width;
-      this.cssHeight = entry.contentRect.height;
-    }).observe(surface);
     this.paint();
     decorateTitles();
     void loadPlates().then(parts => {
@@ -386,9 +376,12 @@ export class StageArt {
 
   draw(frame: StageFrame, seconds: number, preview?: Dance) {
     const ctx = this.context;
+    // The first frame after a resize can arrive before resize observers.
+    // Read the same field as the numbers before scaling the standing cast.
+    const {width:cssWidth,height:cssHeight} = this.surface.getBoundingClientRect();
     const density = Math.min(1.65, window.devicePixelRatio || 1);
-    const w = Math.max(1, Math.round(this.cssWidth * density));
-    const h = Math.max(1, Math.round(this.cssHeight * density));
+    const w = Math.max(1, Math.round(cssWidth * density));
+    const h = Math.max(1, Math.round(cssHeight * density));
     if (this.surface.width !== w) this.surface.width = w;
     if (this.surface.height !== h) this.surface.height = h;
     ctx.resetTransform();
@@ -398,12 +391,12 @@ export class StageArt {
     if (frame.phase === 'curtain' && (document.documentElement.dataset.layout !== 'bleed' || this.quiet)) this.curtain(ctx, frame.time);
     const standing = !preview && (frame.phase==='answer' || frame.phase==='reveal');
     const count = frame.dancers.length;
-    const sizeOf = (actor: Performer) => standingSize(stops(count)[actor.number-1],this.cssWidth,count);
+    const sizeOf = (actor: Performer) => standingSize(stops(count)[actor.number-1],cssWidth,count);
     if (frame.ribbons.length) {
       const bearers = frame.dancers.filter(p=>p.lantern).sort((a,b)=>a.lantern-b.lantern);
       this.ribbons(ctx, frame.ribbons, frame.time, standing ? bearers.map(p=>sizeOf(p).feet) : []);
       if (standing && !this.quiet && this.parts) {
-        const lamps = lampPositions(count,bearers.map(p=>p.number),this.cssWidth);
+        const lamps = lampPositions(count,bearers.map(p=>p.number),cssWidth);
         lamps.forEach((lamp,i)=>paperLamp(ctx,this.lamps[i],i+1,lamp));
       }
     }

@@ -369,6 +369,19 @@ try {
   for (const [width, height] of [[500,320],[540,360],[390,844]]) {
     await probe.setViewportSize({width,height});
     await advance(40);
+    const ink = await probe.evaluate(() => {
+      const art=document.querySelector('#art'), field=art.getBoundingClientRect();
+      const ctx=art.getContext('2d');
+      const bodies=[...document.querySelectorAll('.mark')].map(mark=>{
+        const x=parseFloat(mark.style.left)*art.width/100, y=parseFloat(mark.style.top)*art.height/100;
+        const data=ctx.getImageData(x-2,y-4,4,8).data;
+        return data.filter((value,i)=>i%4===3 && value>128).length;
+      });
+      return {width:art.width,height:art.height,expected:Math.round(field.width*Math.min(1.65,devicePixelRatio)),bodies};
+    });
+    console.log('Standing figures',width,ink);
+    assert.equal(ink.width,ink.expected);
+    assert.ok(ink.bodies.length===6 && ink.bodies.every(n=>n>12),'Missing standing costume at '+width);
     await expect(probe.locator('#art')).toHaveAttribute('data-art', source);
     const visible = await probe.evaluate(() => {
       const controls = [...document.querySelectorAll('[data-choose], #timer, #confirm')].map(node=>{
@@ -379,7 +392,7 @@ try {
       return controls;
     });
     assert.equal(visible.filter(control=>control.visible).length,8,JSON.stringify(visible));
-    report.sizes.push({width,height,visible});
+    report.sizes.push({width,height,visible,ink});
     await probe.screenshot({path:evidence+'/stage-'+width+'.png'});
   }
   assert.deepEqual(report.exceptions,[]);
