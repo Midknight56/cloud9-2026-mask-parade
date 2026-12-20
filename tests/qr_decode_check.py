@@ -26,7 +26,12 @@ def main() -> int:
             if dark:
                 image[(y + 4) * 10:(y + 5) * 10, (x + 4) * 10:(x + 5) * 10] = 0
 
-    decoded, _, _ = cv2.QRCodeDetector().detectAndDecode(image)
+    detector = cv2.QRCodeDetector()
+    decoded, corners, _ = detector.detectAndDecode(image)
+    if corners is None:
+        # A missed locator at 10 px per module can be visible at 2 px.
+        # Keep the full matrix and quiet zone. Never retry a wrong payload.
+        decoded, _, _ = detector.detectAndDecode(image[::5, ::5].copy())
     if decoded != sys.argv[2]:
         print(f'QR decode mismatch: {decoded!r}', file=sys.stderr)
         return 1

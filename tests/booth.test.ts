@@ -167,14 +167,18 @@ test('QR matrices are square, deterministic, borderless, and within version 10',
   assert.equal(QR_QUIET, 4);
 });
 
-test('QR matrices decode to five different playbill links when OpenCV is available', () => {
+test('QR matrices decode to six different playbill links when OpenCV is available', () => {
   const tempDir = mkdtempSync(join(tmpdir(), 'mask-parade-qr-'));
   const script = resolve('tests/qr_decode_check.py');
   const skipped = { count: 0 };
   try {
-    for (let index = 0; index < 5; index++) {
+    const links = Array.from({ length: 5 }, (_, index) => {
       const generated = card([1, 1, 2, 0, 0, 0], `Guest ${index}`, 45);
-      const text = playbillLink(parseBoothConfig({ site: 'https://booth.example' }), 'https://local.example', generated);
+      return playbillLink(parseBoothConfig({ site: 'https://booth.example' }), 'https://local.example', generated);
+    });
+    // A live booth matrix whose finder patterns were missed at ten pixels per module.
+    links.push('http://127.0.0.1:4189/playbill.html#ver=1&day=2026-12-19&who=Ivory%20Lark%20697&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2');
+    for (const [index, text] of links.entries()) {
       const matrix = qrMatrix(text);
       const matrixPath = join(tempDir, `matrix-${index}.txt`);
       writeFileSync(matrixPath, matrix.map(row => row.map(dark => dark ? '1' : '0').join('')).join('\n'));
@@ -185,7 +189,7 @@ test('QR matrices decode to five different playbill links when OpenCV is availab
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
-  console.log(`QR decode checks: ${5 - skipped.count} passed, ${skipped.count} skipped`);
+  console.log(`QR decode checks: ${6 - skipped.count} passed, ${skipped.count} skipped`);
 });
 
 test('initials are limited to three ASCII letters and eligibility is top ten only', () => {
