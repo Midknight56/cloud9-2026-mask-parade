@@ -18,6 +18,7 @@ const PALETTE = {
 export type StagePhase = 'curtain' | 'cue' | 'track' | 'answer' | 'reveal' | 'empty';
 export { PERFORMER_SCALE } from './figure.ts';
 export interface Performer {
+  number: number;
   center: Point;
   mask: 'open' | 'ivory' | 'gold';
   lantern: number;
@@ -39,7 +40,7 @@ export function stageFrame(dance: Dance, phase: StagePhase, progress: number, re
     const lantern = opens || sealed ? dance.targets.indexOf(slot) + 1 : 0;
     const chosen = sealed && result?.chosen.includes(dance.floorNumbers[dance.destinations[slot]]);
     const verdict = sealed ? lantern ? chosen ? 'correct' : 'missed' : chosen ? 'wrong' : '' : '';
-    return { center: dance.position(slot, position), mask: opens ? 'open' : sealed && lantern ? 'gold' : 'ivory', lantern, verdict };
+    return { number: dance.floorNumbers[dance.destinations[slot]], center: dance.position(slot, position), mask: opens ? 'open' : sealed && lantern ? 'gold' : 'ivory', lantern, verdict };
   }).sort((a, b) => a.center.y - b.center.y || a.center.x - b.center.x);
   const ribbons = sealed ? dance.targets.map(slot => Array.from({ length: 70 }, (_, sample) => dance.position(slot, sample / 69))) : [];
   return { phase, dancers, ribbons, time: progress };

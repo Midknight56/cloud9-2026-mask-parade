@@ -362,7 +362,9 @@ test('the reveal follows the two actual paths in lantern order', () => {
       samples.forEach((p, i) => assert.deepEqual(p, dance.position(slot, i / 69)));
       assert.deepEqual(frame.dancers.find(d => d.lantern === index + 1)?.center, samples.at(-1));
     });
-    const hidden = { ...dance, get targets(): never { throw Error('hidden lantern access'); } };
-    for (const phase of ['track', 'answer'] as const) assert.deepEqual(stageFrame(hidden, phase, .4).ribbons, []);
+    for (const phase of ['track', 'answer'] as const) {
+      const guarded = {...dance, get targets(): never { throw Error('hidden light'); }, get answer(): never { throw Error('hidden answer'); }};
+      for (const t of [.4,.7,.875,.9375,.99999,1]) assert.deepEqual(stageFrame(guarded, phase, t).ribbons, []);
+    }
   }
 });

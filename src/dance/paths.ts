@@ -1,3 +1,4 @@
+import { exchange, SPREAD, spread, stops } from './formation.ts';
 import { add, CENTER, distance, mod, rotate, scale, subtract, type Point } from './stage.ts';
 
 export const COURSE = 'parade-01';
@@ -58,7 +59,7 @@ function partner(pairs: readonly Pair[], index: number): number {
   return pair ? pair[0] === index ? pair[1] : pair[0] : index;
 }
 
-function swap(marks: readonly Point[], a: number, b: number, t: number, sign: number, narrow: number): Point {
+function swap(marks: readonly Point[], a: number, b: number, t: number, sign: number, narrow: number, eased = false): Point {
   if (a === b) {
     const direction = subtract(marks[a], CENTER);
     const lift = -12 * Math.sin(Math.PI * t) ** 2;
@@ -66,7 +67,7 @@ function swap(marks: readonly Point[], a: number, b: number, t: number, sign: nu
   }
   const midpoint = scale(add(marks[a], marks[b]), .5);
   const delta = subtract(marks[a], midpoint);
-  const progress = ease(t);
+  const progress = eased ? t : ease(t);
   const contraction = 1 - (1 - narrow / distance(marks[a], midpoint)) * Math.sin(Math.PI * progress) ** 2;
   return add(midpoint, scale(rotate(delta, sign * Math.PI * progress), contraction));
 }
@@ -79,6 +80,10 @@ export function cueSets(act: Act): number[][] {
 }
 
 export function makeDance(index: number, seed: DanceSeed): Dance {
+  return choreograph(index, seed, false);
+}
+
+function choreograph(index: number, seed: DanceSeed, rehearsal: boolean): Dance {
   const act = ACTS[index];
   const { count, radius, angle, firstCut, lastCut } = act;
   const mirror = seed.motif % 2 ? -1 : 1;
@@ -98,6 +103,10 @@ export function makeDance(index: number, seed: DanceSeed): Dance {
   const afterFirst = marks.map((_, slot) => partner(incoming, slot));
   const afterTurn = afterFirst.map(slot => mod(slot + seed.shift, count));
   const destinations = afterTurn.map(slot => partner(outgoing, slot));
+  const finish = destinations.map(index => {
+    const {x,y} = rehearsal ? marks[index] : stops(count)[floorNumbers[index]-1];
+    return {x,y};
+  });
   const targets = cueSets(act)[seed.cue];
   const answer = targets.map(target => floorNumbers[destinations[target]]).sort((a, b) => a - b);
   const step = seed.shift > count / 2 ? seed.shift - count : seed.shift === count / 2 ? reverse * seed.shift : seed.shift;
@@ -107,7 +116,7 @@ export function makeDance(index: number, seed: DanceSeed): Dance {
     act, seed, marks, floorNumbers, destinations, targets, answer,
     position(slot, progress) {
       if (progress <= 0) return marks[slot];
-      if (progress >= 1) return marks[destinations[slot]];
+      if (progress >= 1) return finish[slot];
       if (progress < firstCut) {
         return swap(marks, slot, afterFirst[slot], progress / firstCut, signs * mirror, act.close);
       }
@@ -119,7 +128,10 @@ export function makeDance(index: number, seed: DanceSeed): Dance {
         const vector = rotate(subtract(marks[afterFirst[slot]], CENTER), radians * p + flourish);
         return add(CENTER, scale(vector, 1 + .045 * pulse));
       }
-      return swap(marks, afterTurn[slot], destinations[slot], (progress - lastCut) / (1 - lastCut), -signs * mirror, act.close);
+      const from = afterTurn[slot], to = destinations[slot];
+      if (rehearsal) return swap(marks, from, to, (progress-lastCut)/(1-lastCut), -signs*mirror, act.close);
+      if (progress >= SPREAD) return spread(marks[to],finish[slot],progress);
+      return swap(marks, from, to, exchange(progress,lastCut,from===to,ease), -signs*mirror, act.close, true);
     },
   };
 }
@@ -158,4 +170,4 @@ export function replayPerformance(seed: string): Performance {
   return { seed, dances, motifs: dances.map(dance => dance.seed.motif).join('') };
 }
 
-export const PREVIEW = makeDance(0, { motif: 3, shift: 1, offset: 2, cue: 1 });
+export const PREVIEW = choreograph(0, { motif: 3, shift: 1, offset: 2, cue: 1 }, true);

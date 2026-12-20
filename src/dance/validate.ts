@@ -1,3 +1,4 @@
+import { exchangeRate, stops } from './formation.ts';
 import { ACTS, cueSets, makeDance, MOTIF_COUNT, type Dance } from './paths.ts';
 import { CAST_LIMITS, CENTER, distance, MIN_SEPARATION, SILHOUETTE_RADIUS } from './stage.ts';
 
@@ -8,7 +9,11 @@ export function speedBound(dance: Dance): number {
   const swap = Math.PI * (2 * arc - close) * 1.875 / Math.min(firstCut, 1 - lastCut);
   const angularRange = Math.PI + .14 * Math.PI;
   const rotation = radius * (1.045 * angularRange + .045 * Math.PI) * 1.875 / (lastCut - firstCut);
-  return Math.max(swap, rotation);
+  const last = Math.PI*Math.hypot(arc,arc-close)*exchangeRate(lastCut,false);
+  const dip = 12*Math.PI*exchangeRate(lastCut,true);
+  const spread = Math.max(...dance.marks.map((mark,i) =>
+    9.6*distance(mark,stops(count)[dance.floorNumbers[i]-1])));
+  return Math.max(swap, rotation, last, dip, spread);
 }
 
 export function validateGeometry(steps = 1560) {
@@ -30,7 +35,7 @@ export function validateGeometry(steps = 1560) {
           if (new Set(dance.destinations).size !== act.count) throw new Error('Nonunique stage marks');
           for (const [slot, mark] of dance.marks.entries()) {
             if (distance(dance.position(slot, 0), mark) > 1e-8 ||
-                distance(dance.position(slot, 1), dance.marks[dance.destinations[slot]]) > 1e-8) {
+                distance(dance.position(slot, 1), stops(act.count)[dance.floorNumbers[dance.destinations[slot]]-1]) > 1e-8) {
               throw new Error('Stage endpoint mismatch');
             }
             for (const other of dance.marks.slice(slot + 1)) {
