@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, expect } from 'playwright/test';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const output = join(root, 'docs', 'evidence', 'match-b');
+const output = process.env.MASK_CAPTURE_DIR ?? join(root, 'docs', 'evidence', 'match-b');
 const serverRoot = resolve(root, 'dist');
 if (freemem() < 8 * 1024 ** 3) throw new Error('At least 8 GiB of free memory is required before starting the browser.');
 const probe = createServer();
@@ -139,13 +139,13 @@ try {
     elapsed += 4000;
   }
 
-  await waitForLength(page, 'Lantern cue');
-  await expect(page.locator('#act-name')).toHaveText('The Paper Garden');
+  await waitForLength(page, 'cue');
+  await expect(page.locator('#act-name')).toHaveText('Dance 03 / 06 · The Paper Garden');
   await advance(page, 300);
   await capture(page, 'cue');
 
   await advance(page, 1200);
-  await waitForLength(page, 'Tracking');
+  await waitForLength(page, 'track');
   await advance(page, 500);
   await capture(page, 'tracking');
 
@@ -153,7 +153,7 @@ try {
   await waitForPhase(page, 'Pick their masks');
   assert.equal(answers[2].length, 2);
   await page.keyboard.press(String(answers[2][0]));
-  await expect(page.locator('#selection-count')).toHaveText('1 of 2 chosen');
+  await expect(page.locator('#selection-count')).toHaveText('Choose 2 · 1 chosen');
   await capture(page, 'answer');
   const wrong = [1, 2, 3, 4, 5].find(number => !answers[2].includes(number));
   assert.ok(wrong);
@@ -161,7 +161,7 @@ try {
   await page.keyboard.press('Enter');
   await expect(page.locator('#selection-count')).toHaveText('Answer sealed');
   await advance(page, 3000);
-  await waitForLength(page, 'Reveal');
+  await waitForLength(page, 'reveal');
   await capture(page, 'reveal');
   await advance(page, 1000);
   elapsed = 29001;

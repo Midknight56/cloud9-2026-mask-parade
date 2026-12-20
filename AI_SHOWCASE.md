@@ -4,6 +4,8 @@ Every claim here has a row in [docs/JETBRAINS-LOG.md](docs/JETBRAINS-LOG.md). Th
 
 ## Tools
 
+
+
 JetBrains Junie (the Junie Lite plan, run by script with the model fixed) wrote the 0.4.0 changes task by task. WebStorm 2026.3.1 ran the Contest inspection profile on the final source with [scripts/inspect.ps1](scripts/inspect.ps1). A lead engineer wrote each task file, read every diff, ran the tests and fixed what Junie got wrong.
 
 ## One real problem

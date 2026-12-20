@@ -79,7 +79,7 @@ async function tallyStored(page) {
 
 try {
   await packagedServer();
-  browser = await chromium.launch({ channel: process.env.MASK_PARADE_CHROME ?? 'chrome', headless: true });
+  browser = await chromium.launch({ channel: process.env.MASK_PARADE_CHROME ?? 'chrome', headless: true, args: ['--mute-audio'] });
   report.browser = browser.version();
   if (record) await mkdir(takes, { recursive: true });
   const context = await browser.newContext({
@@ -219,7 +219,7 @@ try {
       await expect(stage.locator('#phase-title')).toHaveText('Pick their masks', { timeout: 11500 });
       await expect(stage.locator('#act-marker')).toHaveText(`0${act + 1} / 06`);
       await stage.keyboard.press('1');
-      await expect(stage.locator('#selection-count')).toHaveText(act < 2 ? '1 of 1 chosen' : '1 of 2 chosen');
+      await expect(stage.locator('#selection-count')).toHaveText(act < 2 ? 'Choose 1 · 1 chosen' : 'Choose 2 · 1 chosen');
       if (!accelerated && act < 5) await expect(stage.locator('#phase-title')).not.toHaveText('Pick their masks', { timeout: 3800 });
     }
     if (accelerated) await advance(stage, 56100 - elapsed);

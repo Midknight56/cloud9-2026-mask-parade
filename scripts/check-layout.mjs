@@ -1,3 +1,4 @@
+import { auditShow, sizes, sweep } from './show-bounds.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { freemem } from 'node:os';
@@ -93,7 +94,25 @@ try {
   await expect(page.locator('#phase-title')).toHaveText('Pick their masks');
   await expect(page.locator('#act-marker')).toBeHidden();
   await expect(page.locator('#act-name')).toHaveText('Dance 01 / 06 · The Opening Bow');
-  await expect(page.locator('#timer')).toHaveText('3');
+  const faults = await page.evaluate(() => {
+    const rect = s => document.querySelector(s)?.getBoundingClientRect();
+    const gaps = [...document.querySelectorAll('.pick')].map(p => p.getBoundingClientRect());
+    const field = rect('#marks');
+    return Object.entries({
+      brand: rect('.mast-logo').width > 390,
+      stage: getComputedStyle(document.querySelector('#game')).backgroundImage.includes('arena-b.jpg'),
+      field: Math.abs(field.top - 94) < 1,
+      strip: rect('#timeline').height === 58 && document.querySelector('#timeline em')?.textContent === '1.5',
+      timer: document.querySelector('#timer').textContent === '2.8',
+      prompt: document.querySelector('#selection-count').textContent === 'Choose 1 · 0 chosen',
+      gap: gaps.every((r,i)=> !i || r.left >= gaps[i-1].right + 12),
+      card: gaps[0].height === 78 && rect('.pick-avatar').width === 54,
+      mark: rect('.mark').width === 76,
+      feedback: !rect('#feedback').height,
+      action: rect('#confirm').width === 300 && !!rect('#next-dance'),
+    }).filter(([,ok])=>!ok).map(([key])=>key);
+  });
+  assert.deepEqual(faults, []);
   const answers = await page.evaluate(async () => {
     const { makeDance } = await import('/dance/paths.js');
     return Array.from({ length: 6 }, (_, index) => makeDance(index, { motif: 0, shift: 0, offset: 0, cue: 0 }).answer);
@@ -107,7 +126,7 @@ try {
       value: document.getElementById('play-best-points').textContent, label: document.getElementById('booth-best').textContent };
   });
   assert.deepEqual(liveBest, { best: 900, hidden: false, value: '900', label: 'Score to beat 900' });
-  await expect(page.locator('#selection-count')).toHaveText(/\d of \d chosen/u);
+  await expect(page.locator('#selection-count')).toHaveText(/Choose \d · \d chosen/u);
   assert.equal(await page.locator('#pick-bar .pick').count(), 4, 'Dance 1 has four numbered pick buttons.');
   assert.equal(await page.locator('#pick-bar .pick[data-choose]').count(), 0, 'Pick buttons must not enter the [data-choose] test selector.');
   await expect(page.locator('#confirm')).toBeDisabled();
@@ -161,12 +180,12 @@ try {
     assert.deepEqual([layout.game.left, layout.game.top, layout.game.width, layout.game.height], [0, 0, width, height]);
     assert.ok(Math.abs(layout.art.width / layout.art.height - 5 / 3) < .01, 'The stage field must be 5:3.');
     assert.ok(Math.abs(layout.art.height / height - .85) < .01, 'The stage field must use 85% of the game height.');
-    assert.ok(Math.abs(layout.art.top / height - .15) < .01, 'The stage field must start at 15% of the game height.');
+    assert.ok(Math.abs(layout.art.top / height - 94/1080) < .01, 'The stage field must start at 94/1080 of the game height.');
     assert.ok(Math.abs(layout.art.left + layout.art.width / 2 - width / 2) < 1, 'The stage field must be centered.');
     assert.deepEqual(layout.marks, layout.art);
     assert.equal(layout.prosceniumBorders, 0);
     assert.equal(layout.programmeVisible, false);
-    assert.match(layout.background, /arena-stage\.jpg/u);
+    assert.match(layout.background, /arena-b\.jpg/u);
     assert.equal(layout.pixelAlpha, 0, 'The live stage canvas corner must be transparent.');
     assert.ok(Number(layout.ring) >= 0 && Number(layout.ring) <= 1, `Timer ring value: ${layout.ring}`);
     const control = Object.fromEntries(layout.controls.map(item => [item.selector, item]));
@@ -174,28 +193,20 @@ try {
     assert.ok(control['#timeline'].left >= width * .2 && control['#timeline'].right <= width * .8 && control['#timeline'].top <= height * .15,
       'Ability bar must be centered in the top 15%.');
     assert.ok(control['#timer'].left <= width * .25 && control['#timer'].top >= height * .7, 'Timer ring must be at the lower left.');
-    assert.ok(control['#length-state'].top >= control['#timer'].bottom, 'Timer phase label must be under the ring.');
-    assert.ok(control['#length-state'].bottom <= height, 'Timer phase label must remain on screen.');
-    assert.ok(control['#confirm'].left >= width * .7 && control['#confirm'].top >= height * .7, 'Confirm must be at the lower right.');
-    assert.ok(control['#phase-title'].top >= height * .88 && control['#phase-title'].bottom <= height,
-      'Phase title must stay in the bottom 12% band.');
-    assert.ok(control['#phase-title'].left < control['#art'].left,
-      'Phase title must start left of the stage field.');
-    assert.ok(control['#phase-description'].top >= height * .88 && control['#phase-description'].bottom <= height,
-      'Phase description must stay in the bottom 12% band.');
-    assert.ok(control['#selection-count'].top >= height * .88 && control['#selection-count'].bottom <= height,
-      'Selection count must stay in the bottom 12% band.');
-    assert.ok(control['#selection-count'].bottom <= control['#pick-bar'].top,
-      'Selection count must sit above the pick bar.');
-    const hud = layout.controls.filter(item => ['.mast-logo', '#play-mode', '#pause', '#act-marker', '#act-name', '#timeline',
+    assert.ok(control['#length-state'].top >= control['#timer'].top && control['#length-state'].bottom <= control['#timer'].bottom);
+    assert.ok(Math.abs(control['#confirm'].left / width - 1290/1920) < .01 && control['#confirm'].bottom <= height - 16);
+    assert.ok(control['#selection-count'].top >= height * .83 && control['#selection-count'].bottom <= control['#pick-bar'].top);
+    assert.equal(control['#phase-title'].width, 1);
+    assert.equal(control['#phase-description'].width, 1);
+    const hud = layout.controls.filter(item => item.selector !== '#length-state' && ['.mast-logo', '#play-mode', '#pause', '#act-marker', '#act-name', '#timeline',
       '.play-score', '#play-best', '#timer', '#length-state', '#phase-title', '#phase-description',
       '#selection-count', '#pick-bar', '#confirm', '#dance-ticker']
       .includes(item.selector));
     for (let i = 0; i < hud.length; i++) for (const other of hud.slice(i + 1)) {
       assert.equal(overlap(hud[i], other), false, `HUD overlap: ${JSON.stringify([hud[i], other])}`);
     }
-    const footing = firstDance.map(point => .15 + .85 * ((point.y + 32) / 600));
-    assert.ok(footing.every(value => value >= .4), `Back row foot line: ${footing.join(', ')}`);
+    const footing = firstDance.map(point => 94/1080 + .85 * ((point.y + 46) / 600));
+    assert.ok(footing.every(value => value >= .43), `Back row foot line: ${footing.join(', ')}`);
     const renderedDancerHeight = 95 * 1.06 * layout.art.height / 600;
     if (width === 1920) assert.ok(renderedDancerHeight >= 150, `Dancer height ${renderedDancerHeight}px is below 150px.`);
   }
@@ -268,10 +279,18 @@ try {
   await expect(page.locator('#selection-count')).toHaveText('Answer sealed');
   await page.evaluate(() => window.advanceLayout(3000));
   await expect(page.locator('#marks .reveal-chip')).toHaveCount(3);
+  await expect(page.locator('#next-dance')).toBeVisible();
+  await expect(page.locator('#confirm')).toBeHidden();
+  const before = await page.locator('#points').textContent();
+  await page.keyboard.press('Enter');
+  await page.locator('#next-dance').click({force:true});
+  await expect(page.locator('#points')).toHaveText(before);
+  await expect(page.locator('#act-marker')).toHaveText('03 / 06');
+  await expect(page.locator('#next-dance kbd')).toHaveText((await page.locator('#timer').textContent())+' s');
   await expect(page.locator('#marks .reveal-chip.found')).toContainText('Found');
   await expect(page.locator('#marks .reveal-chip.missed')).toHaveText('Missed bearer');
   await expect(page.locator('#marks .reveal-chip.wrong')).toContainText('Wrong pick');
-  await expect(page.locator('#marks .reveal-chip.wrong .badge')).toHaveText('×');
+  await expect(page.locator('#marks .mark.wrong .badge')).toHaveText('×');
   assert.equal(await page.locator('#pick-bar .pick.found').count(), 1);
   assert.equal(await page.locator('#pick-bar .pick.missed').count(), 1);
   assert.equal(await page.locator('#pick-bar .pick.wrong .pick-status').textContent(), '×');
@@ -288,6 +307,73 @@ try {
   await expect(page.locator('#act-name')).toBeHidden();
   await expect(page.locator('#dance-ticker')).toBeHidden();
   await expect(page.locator('#pick-bar')).toBeHidden();
+  await expect(page.locator('#play-footer')).toBeHidden();
+  await expect(page.locator('#timeline span')).toHaveCount(0);
+  const paths = Array.from({length:6},(_,act)=>sweep(act));
+  const failures = [];
+  await page.evaluate(async () => {
+    const { Screens } = await import('/screens.js');
+    const { Show } = await import('/play/phases.js');
+    const { makePerformance } = await import('/dance/paths.js');
+    const { setBoothBest } = await import('/booth/config.js');
+    const { parseBoothConfig } = await import('/booth/booth.js');
+    setBoothBest(parseBoothConfig({}),null);
+    const screens = new Screens();
+    let i = 0;
+    const run = makePerformance('', limit => {
+      let word;
+      do { word = (Math.imul(++i,2654435761) ^ 12345) >>> 0; }
+      while (word >= Math.floor(2**32 / limit)*limit);
+      return word % limit;
+    });
+    window.renderAct = (act,state,mode='ranked') => {
+      const show = new Show(run,mode,0,'fixtures','2026-12-19');
+      const time = mode === 'practice' ? 10000 : 7000 + act*9000;
+      show.advance(time);
+      const right = run.dances[act].answer;
+      if (act===2 && right.join(',')!=='2,4') throw Error('Dance three seed changed');
+      const play = number => show.toggle(number,show.scene.key,time);
+      if (!['normal','timeout'].includes(state)) play(right[0]);
+      if (['sealed','over','reveal','wrong5'].includes(state)) {
+        if (right.length===2) play(act===2 ? state==='wrong5'?5:1 : right[1]);
+        if (state!=='over') show.confirm(show.scene.key,time);
+      }
+      if (['reveal','wrong5','timeout'].includes(state)) show.advance(time+3000);
+      screens.start(show);
+      screens.tick(show.scene);
+      if (state==='over') screens.alertAnswer('All lanterns assigned. Remove a mask to change your pick.');
+      return show.summary().total;
+    };
+    await document.fonts.ready;
+  });
+  await expect(page.locator('#play-best-points')).toHaveText('Open');
+  for (const [width,height] of sizes) {
+    await page.setViewportSize({width,height});
+    await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });
+    for (let act=0;act<6;act++) {
+      let score;
+      for (const state of ['normal','selected','over','sealed','reveal','timeout',...(act===2?['wrong5']:[])]) {
+        const total = await page.evaluate(([a,s])=>window.renderAct(a,s),[act,state]);
+        if (state==='normal') score=total;
+        if (act===2 && state==='reveal') {
+          assert.equal(total-score,100);
+          await expect(page.locator('#outcome')).toHaveText('Reveal · 1 of 2 found');
+          await expect(page.locator('.pick.wrong')).toHaveAttribute('data-pick','1');
+        }
+        if (state==='wrong5') await expect(page.locator('.pick.wrong')).toHaveAttribute('data-pick','5');
+        const problems = await page.evaluate(auditShow,paths[act]);
+        if (problems.length) failures.push({width,height,act:act+1,state,problems});
+      }
+    }
+  }
+  for (const failure of failures) console.log(JSON.stringify(failure));
+  assert.equal(failures.length,0,'Live show bounds');
+  await page.evaluate(()=>window.renderAct(0,'normal','practice'));
+  await expect(page.locator('#play-mode')).toHaveText('Unranked practice');
+  assert.deepEqual(await page.locator('#timeline em').allTextContents(),['2.4','5.6','5.2','']);
+  await page.evaluate(()=>window.renderAct(0,'normal','temporary'));
+  await expect(page.locator('#play-mode')).toHaveText('Temporary results');
+  console.log('555 live layouts passed including all six acts, 15 sizes, both wrong picks and timeout.');
   assert.deepEqual(errors, []);
   console.log('Bleed layout geometry, synchronized pick controls, reveal states, dance ticker, arena decoration, and stacked phone layout passed.');
 } finally {

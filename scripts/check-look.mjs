@@ -120,15 +120,16 @@ async function checkContrast(page, selector, label, minRatio) {
 async function assertMarkAndTimeline(page, width) {
   const result = await page.evaluate(() => {
     const stage = document.querySelector('#stage').getBoundingClientRect();
+    const field = document.querySelector('#marks').getBoundingClientRect();
     const marks = [...document.querySelectorAll('.mark')].map(mark => {
       const rect = mark.getBoundingClientRect();
-      const centerX = stage.left + Number.parseFloat(mark.style.left) / 100 * stage.width;
-      const centerY = stage.top + Number.parseFloat(mark.style.top) / 100 * stage.height;
+      const centerX = field.left + Number.parseFloat(mark.style.left) / 100 * field.width;
+      const centerY = field.top + Number.parseFloat(mark.style.top) / 100 * field.height;
       const face = {
-        left: centerX - 22 * stage.width / 1000,
-        right: centerX + 22 * stage.width / 1000,
-        top: centerY - 47 * stage.height / 600,
-        bottom: centerY - 13 * stage.height / 600,
+        left: centerX - 22 * field.width / 1000,
+        right: centerX + 22 * field.width / 1000,
+        top: centerY - 47 * field.height / 600,
+        bottom: centerY - 13 * field.height / 600,
       };
       return {
         width: rect.width,
@@ -149,8 +150,9 @@ async function assertMarkAndTimeline(page, width) {
       marks,
       timer: { top: timer.top, bottom: timer.bottom, height: timer.height, viewport: innerHeight },
       backgrounds: ticks.map(tick => getComputedStyle(tick).backgroundColor),
-      labels: ticks.map(tick => getComputedStyle(tick, '::after').content.replaceAll('"', '')),
-      labelTransforms: ticks.map(tick => getComputedStyle(tick, '::after').textTransform),
+      labels: ticks.map(tick => tick.querySelector('b').textContent),
+      labelTransforms: ticks.map(tick => getComputedStyle(tick.querySelector('b')).textTransform),
+      durations: ticks.map(tick => tick.querySelector('em').textContent),
       grows: ticks.map(tick => getComputedStyle(tick).flexGrow),
     };
   });
@@ -159,16 +161,17 @@ async function assertMarkAndTimeline(page, width) {
     `${width}px timer is outside the viewport: ${JSON.stringify(result.timer)}`);
   for (const mark of result.marks) {
     assert.ok(mark.width >= 44 && mark.height >= 44, `${width}px mark is under 44 by 44: ${JSON.stringify(mark)}`);
-    if (width === 1920) assert.ok(mark.width <= 64 && mark.height <= 64, `1920px mark exceeds 64 by 64: ${JSON.stringify(mark)}`);
+    if (width === 1920) assert.ok(mark.width === 76 && mark.height === 84, `1920px mark must measure 76 by 84: ${JSON.stringify(mark)}`);
     assert.ok(mark.insideScene, `${width}px mark is outside the clipped stage area: ${JSON.stringify(mark)}`);
     assert.ok(mark.insideViewport, `${width}px mark is outside viewport: ${JSON.stringify(mark)}`);
     assert.notEqual(mark.clipPath, 'none', `${width}px mark has no clip path`);
   }
   for (const mark of result.marks) assert.equal(mark.touchesFace, false, `${width}px mark touches the dancer face: ${JSON.stringify(mark)}`);
-  const expectedLabels = width <= 844 ? ['cue', 'track', 'answer', 'reveal'] : ['Cue 1.5', 'Track 3.5', 'Answer 3', 'Reveal 1'];
+  const expectedLabels = ['cue','track','answer','rev'];
+  assert.deepEqual(result.durations, ['1.5','3.5','3.0','']);
   assert.deepEqual(result.labels, expectedLabels, `${width}px timeline labels`);
   assert.deepEqual(result.labelTransforms, ['uppercase', 'uppercase', 'uppercase', 'uppercase'], `${width}px timeline label case`);
-  assert.deepEqual(result.grows, ['1.5', '3.5', '3', '1'], `${width}px timeline proportions`);
+  assert.deepEqual(result.grows, width <= 844 ? ['195', '350', '300', '195'] : ['150', '350', '300', '80'], `${width}px timeline proportions`);
   assert.equal(new Set(result.backgrounds).size, 3, `${width}px phase backgrounds do not distinguish past, current and future`);
 }
 
@@ -263,7 +266,7 @@ try {
       stageImage.src = `data:image/png;base64,${screenshotData}`;
       await stageImage.decode();
       const referenceImage = new Image();
-      referenceImage.src = '/arena-stage.jpg';
+      referenceImage.src = '/arena-b.jpg';
       await referenceImage.decode();
       const stageCanvas = document.createElement('canvas');
       stageCanvas.width = stageImage.naturalWidth;
@@ -275,7 +278,7 @@ try {
       referenceCanvas.getContext('2d').drawImage(referenceImage, 0, 0, referenceCanvas.width, referenceCanvas.height);
       const measure = surface => {
         const { width, height } = surface;
-        const pixels = surface.getContext('2d', { willReadFrequently: true }).getImageData(width - 600 >> 1, height - 300, 600, 300).data;
+        const pixels = surface.getContext('2d', { willReadFrequently: true }).getImageData(width - 600 >> 1, 912, 600, 68).data;
       const gray = (x, y) => {
         const offset = (y * 600 + x) * 4;
         return .2126 * pixels[offset] + .7152 * pixels[offset + 1] + .0722 * pixels[offset + 2];
@@ -283,7 +286,7 @@ try {
       let sum = 0;
       let square = 0;
       let count = 0;
-      for (let y = 1; y < 299; y++) for (let x = 1; x < 599; x++) {
+      for (let y = 1; y < 67; y++) for (let x = 1; x < 599; x++) {
         const laplacian = 4 * gray(x, y) - gray(x - 1, y) - gray(x + 1, y) - gray(x, y - 1) - gray(x, y + 1);
         sum += laplacian;
         square += laplacian * laplacian;
@@ -300,31 +303,31 @@ try {
     }, screenshot.toString('base64'));
   };
   const baseline = await measureStageFloor();
-  assert.deepEqual(baseline.stageSize, baseline.referenceSize, 'Stage screenshot and arena-stage reference were not scaled to the same size');
+  assert.deepEqual(baseline.stageSize, baseline.referenceSize, 'Stage screenshot and arena-b reference were not scaled to the same size');
   const sharpnessRatio = baseline.sharpness / baseline.reference;
-  console.log(`1920x1080 stage-box floor Laplacian standard deviation: ${baseline.sharpness.toFixed(2)}; arena-stage reference: ${baseline.reference.toFixed(2)}; ratio: ${sharpnessRatio.toFixed(3)}`);
+  console.log(`1920x1080 stage-box floor Laplacian standard deviation: ${baseline.sharpness.toFixed(2)}; arena-b reference: ${baseline.reference.toFixed(2)}; ratio: ${sharpnessRatio.toFixed(3)}`);
   assert.ok(baseline.sharpness >= .8 * baseline.reference,
-    `1920x1080 stage-box floor is unexpectedly soft: ${baseline.sharpness.toFixed(2)} is ${(sharpnessRatio * 100).toFixed(1)}% of arena-stage reference ${baseline.reference.toFixed(2)}`);
+    `1920x1080 stage-box floor is unexpectedly soft: ${baseline.sharpness.toFixed(2)} is ${(sharpnessRatio * 100).toFixed(1)}% of arena-b reference ${baseline.reference.toFixed(2)}`);
   await page.locator('#game').evaluate(element => { element.style.filter = 'blur(2px)'; });
   const blurred = await measureStageFloor();
   await page.locator('#game').evaluate(element => { element.style.removeProperty('filter'); });
   const blurredRatio = blurred.sharpness / blurred.reference;
-  console.log(`2px blur negative control: ${blurred.sharpness.toFixed(2)}; arena-stage reference: ${blurred.reference.toFixed(2)}; ratio: ${blurredRatio.toFixed(3)}`);
+  console.log(`2px blur negative control: ${blurred.sharpness.toFixed(2)}; arena-b reference: ${blurred.reference.toFixed(2)}; ratio: ${blurredRatio.toFixed(3)}`);
   assert.ok(blurred.sharpness < .8 * blurred.reference,
-    `2px blur negative control was not rejected: ${blurred.sharpness.toFixed(2)} is ${(blurredRatio * 100).toFixed(1)}% of arena-stage reference ${blurred.reference.toFixed(2)}`);
+    `2px blur negative control was not rejected: ${blurred.sharpness.toFixed(2)} is ${(blurredRatio * 100).toFixed(1)}% of arena-b reference ${blurred.reference.toFixed(2)}`);
   for (const viewport of viewports) {
     await setViewport(page, viewport);
     await assertMarkAndTimeline(page, viewport[0]);
     await checkFontsAndFit(page, '#main-title', 'answer');
   }
   await setViewport(page, viewports[1]);
-  await checkContrast(page, '#phase-title', 'phase title', 4.5);
+  await checkContrast(page, '#selection-count', 'instruction', 4.5);
   await page.keyboard.press('1');
   await expect(page.locator('#confirm')).toBeEnabled();
   await checkContrast(page, '#confirm', 'confirm button', 4.5);
   await checkContrast(page, '#marks .mark[aria-pressed="true"] span', 'mask mark', 4.5);
   assert.equal(await page.locator('#marks .mark').first().getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.locator('#marks .mark span').first().evaluate(element => getComputedStyle(element, '::before').content), '"✓"');
+  await expect(page.locator('.pick[aria-pressed=true] .pick-status')).toHaveText('✓');
   await page.keyboard.press('Enter');
   await expect(page.locator('#selection-count')).toHaveText('Answer sealed');
   await completeRun(page);

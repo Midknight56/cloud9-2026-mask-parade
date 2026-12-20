@@ -235,9 +235,9 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
       const x = firstMask.x + firstMask.width / 2;
       const y = firstMask.y + firstMask.height / 2;
       await page.touchscreen.tap(x, y);
-      await expect(page.locator('#selection-count')).toHaveText('1 of 1 chosen');
+      await expect(page.locator('#selection-count')).toHaveText('Choose 1 · 1 chosen');
       await page.touchscreen.tap(x, y);
-      await expect(page.locator('#selection-count')).toHaveText('0 of 1 chosen');
+      await expect(page.locator('#selection-count')).toHaveText('Choose 1 · 0 chosen');
       assert.deepEqual(await page.evaluate(() => window.touchClicks), [1, 2]);
     }
     if (act === 0) {
@@ -258,7 +258,7 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
         await choose(2);
         await expect(page.locator('#feedback')).toContainText('All lanterns assigned');
         await choose(1);
-        await expect(page.locator('#selection-count')).toHaveText('0 of 1 chosen');
+        await expect(page.locator('#selection-count')).toHaveText('Choose 1 · 0 chosen');
       }
     }
     if (screenshots && act >= 4) {
@@ -312,7 +312,7 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
     for (let choice = 1; choice <= choices; choice++) {
       await choose(choice);
       if (trace) console.log(`[show] ${input} act ${act + 1} mask ${choice}: ${await page.locator('#selection-count').textContent()}`);
-      await expect(page.locator('#selection-count')).toHaveText(`${choice} of ${choices} chosen`);
+      await expect(page.locator('#selection-count')).toHaveText(`Choose ${choices} · ${choice} chosen`);
     }
     if (act !== 3) {
       if (input === 'keyboard' && screenshots && act === 5) await page.keyboard.down('Enter');
@@ -517,7 +517,7 @@ async function probeInputDeadline(page) {
   await page.keyboard.press('1');
   const samples = await page.evaluate(() => { window.restoreClock(); return window.deadlineReads; });
   await go(page, 140);
-  await expect(page.locator('#length-state')).toHaveText('Reveal');
+  await expect(page.locator('#length-state')).toHaveText('reveal');
   await expect(page.locator('#phase-title')).toHaveText('Bravo!');
   await expect(page.locator('[data-choose]')).toHaveCount(0);
   await expect(page.locator('#points')).toHaveText('100');
@@ -1251,7 +1251,7 @@ try {
   await expect(board.locator('#marquee-cue')).toContainText('Curtain');
   await page.keyboard.down('1');
   await go(page, 7100);
-  await expect(page.locator('#selection-count')).toHaveText('0 of 1 chosen');
+  await expect(page.locator('#selection-count')).toHaveText('Choose 1 · 0 chosen');
   await page.keyboard.up('1');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toContainText('unranked');
@@ -1296,7 +1296,7 @@ try {
   await page.keyboard.up('Enter');
   await page.keyboard.press('Enter');
   await expect(page.locator('#phase-title')).toHaveText('Places, please');
-  assert.equal(await page.locator('#length-state').textContent(), 'Opening cue');
+  assert.equal(await page.locator('#length-state').textContent(), 'Opening');
   await page.evaluate(async () => {
     const { BoothStore } = await import('/booth/store.js');
     const save = BoothStore.prototype.seal;
@@ -1315,9 +1315,9 @@ try {
   await go(page, 7110);
   const firstMask = page.getByRole('button', { name: 'Mask 1', exact: true });
   await firstMask.dblclick({ force: true, delay: 25 });
-  await expect(page.locator('#selection-count')).toHaveText('1 of 1 chosen');
+  await expect(page.locator('#selection-count')).toHaveText('Choose 1 · 1 chosen');
   await firstMask.click({ force: true });
-  await expect(page.locator('#selection-count')).toHaveText('0 of 1 chosen');
+  await expect(page.locator('#selection-count')).toHaveText('Choose 1 · 0 chosen');
   const second = await controlledShow(page, 'pointer', [1000, 0], false, 7110, 7111);
   if (trace) console.log('[flow] second ranked show complete');
   await expect(page.locator('#result-note')).toContainText('Score saved locally');

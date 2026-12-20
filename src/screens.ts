@@ -1,3 +1,6 @@
+import { figureBounds } from './dance/figure.ts';
+import { placeTags, placeVerdict } from './dance/mark-layout.ts';
+import { paintSparks } from './dance/show-art.ts';
 import { INITIALS_MS, initialsOf, playbillLink, qrMatrix, QR_QUIET, type BoothConfig } from './booth/booth.ts';
 import { isValidInitials, localDay, type Place } from './booth/store.ts';
 import { type Dance } from './dance/paths.ts';
@@ -36,6 +39,12 @@ export function maskLabels(dance: Dance): string[] {
   return Array.from({ length: dance.act.count }, (_, i) => `Mask ${i + 1}`);
 }
 
+function part(tag: string, text: string) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+
 const modeLabel = { ranked: 'Daily ranked show', practice: 'Unranked practice', temporary: 'Temporary results' };
 
 export class Screens {
@@ -47,9 +56,10 @@ export class Screens {
   readonly confirm = byId<HTMLButtonElement>('confirm');
   readonly buttons = new Map<number, HTMLButtonElement>();
   private readonly pickButtons = new Map<number, HTMLButtonElement>();
-  private readonly ticks = ['cue', 'track', 'answer', 'reveal'].map(phase => {
+  private readonly ticks = (['cue', 'track', 'answer', 'reveal'] as const).map(phase => {
     const node = document.createElement('span');
     node.dataset.phase = phase;
+    node.append(part('b', phase), part('em', ''));
     return node;
   });
   private mode: Show['mode'] | null = null;
@@ -58,10 +68,11 @@ export class Screens {
   constructor() {
     const input = byId<HTMLInputElement>('initials-input');
     const save = byId<HTMLButtonElement>('initials-save');
-    new ResizeObserver(() => this.fitMarkPositions()).observe(byId('stage'));
-    window.addEventListener('resize', () => {
-      window.requestAnimationFrame(() => window.requestAnimationFrame(() => this.fitMarkPositions()));
-    }, { passive: true });
+    paintSparks(byId<HTMLCanvasElement>('sparks'));
+    const observer = new ResizeObserver(() => this.fitMarkPositions());
+    for (const target of [this.marks, byId('stage'), byId('scores')]) observer.observe(target);
+    window.addEventListener('resize', () => this.fitMarkPositions(), { passive: true });
+    document.fonts.addEventListener('loadingdone', () => this.fitMarkPositions());
     input.addEventListener('beforeinput', event => {
       const inputEvent = event as InputEvent;
       if (!inputEvent.inputType.startsWith('insert')) return;
@@ -151,6 +162,13 @@ export class Screens {
   onPhase(show: Show) {
     const { scene } = show;
     const dance = show.performance.dances[scene.act];
+    byId('game').dataset.phase = scene.phase;
+    byId('outcome').hidden = byId('next-dance').hidden = scene.phase !== 'reveal';
+    for (const tick of this.ticks) {
+      const key = tick.dataset.phase as keyof Show['timing'];
+      tick.querySelector('b')!.textContent = key === 'reveal' && scene.phase !== 'reveal' ? 'rev' : key;
+      tick.querySelector('em')!.textContent = key === 'reveal' ? '' : (show.timing[key] / 1000).toFixed(1);
+    }
     const plural = dance.act.lightCount === 1 ? '' : 's';
     const call = byId('stage-call');
     call.hidden = scene.phase !== 'curtain';
@@ -160,7 +178,7 @@ export class Screens {
     this.updateTicker(show);
     byId('selection-row').hidden = scene.phase !== 'answer';
     byId('stage-kicker').textContent = 'On stage';
-    byId('act-name').textContent = `Dance ${String(scene.act + 1).padStart(2, '0')} / 06 · ${dance.act.name}`;
+    byId('act-name').replaceChildren('Dance 0' + (scene.act + 1) + ' / 06 · ', part('b', dance.act.name));
     byId('act-marker').textContent = `0${scene.act + 1} / 06`;
     if (this.mode !== show.mode) byId('play-mode').textContent = modeLabel[show.mode];
     this.mode = show.mode;
@@ -201,6 +219,8 @@ export class Screens {
         break;
       case 'reveal': {
         const result = show.results[scene.act];
+        byId('outcome').replaceChildren('Reveal · ', part('b', String(result.hits)), ' of ', part('b', String(result.correct.length)), ' found');
+        byId('next-dance').querySelector('span')!.textContent = scene.act === 5 ? 'Playbill' : 'Next dance';
         this.makeMarks(dance, show, true);
         this.makePicks(dance, show, true);
         phase.textContent = result.perfect ? 'Bravo!' : result.hits ? 'One found' : 'The lantern path';
@@ -212,6 +232,7 @@ export class Screens {
       default: break;
     }
     byId('points').textContent = show.summary().total.toLocaleString('en');
+    this.fitMarkPositions();
   }
 
   updateMode(show: Show) {
@@ -220,13 +241,18 @@ export class Screens {
   }
 
   tick(scene: Scene) {
-    const name = ({ curtain: 'Opening cue', cue: 'Lantern cue', track: 'Tracking', answer: 'Answer window', reveal: 'Reveal', results: 'Playbill', expired: '' })[scene.phase];
-    byId('length-state').textContent = name;
-    const countdown = Math.max(0, Math.ceil((scene.duration - scene.elapsed) / 1000));
+    const name = scene.phase === 'curtain' ? 'Opening' : scene.phase;
+    const phase = byId('length-state');
+    if (phase.textContent !== name) phase.textContent = name;
+    const value = (Math.max(0, Math.ceil((scene.duration - scene.elapsed) / 100)) / 10).toFixed(1);
     const timer = byId('timer');
-    const value = String(countdown);
-    if (timer.textContent !== value) timer.textContent = value;
-    timer.style.setProperty('--ring', String(Math.max(0, Math.min(1, scene.elapsed / scene.duration))));
+    if (timer.textContent !== value) {
+      timer.textContent = value;
+      if (scene.phase === 'reveal') byId('next-dance').querySelector('kbd')!.textContent = value + ' s';
+    }
+    const remaining = Math.max(0, Math.min(1, 1 - scene.elapsed / scene.duration));
+    timer.style.setProperty('--ring', String(remaining));
+    byId('arc').style.strokeDashoffset = String(1 - remaining);
     let waiting = true;
     for (const piece of this.ticks) {
       if (piece.dataset.phase === scene.phase) {
@@ -247,6 +273,8 @@ export class Screens {
 
   playbill(show: Show, config: BoothConfig, aliasName: string) {
     byId('game').dataset.screen = 'results';
+    byId('play-footer').hidden = true;
+    byId('timeline').replaceChildren();
     const result = show.summary();
     byId('live-panel').hidden = true;
     byId('results-panel').hidden = false;
@@ -353,6 +381,7 @@ export class Screens {
     for (const [number, button] of this.buttons) {
       button.setAttribute('aria-pressed', String(show.chosen.has(number)));
       button.disabled = show.locked;
+      byId('spotlights').children[number - 1].toggleAttribute('hidden', !show.chosen.has(number));
     }
     for (const [number, button] of this.pickButtons) {
       const selected = show.chosen.has(number);
@@ -362,7 +391,9 @@ export class Screens {
       if (status) status.textContent = selected ? '✓' : '';
     }
     this.confirm.disabled = show.chosen.size !== dance.act.lightCount || show.locked;
-    byId('selection-count').textContent = show.locked ? 'Answer sealed' : `${show.chosen.size} of ${dance.act.lightCount} chosen`;
+    const count = byId('selection-count');
+    if (show.locked) count.textContent = 'Answer sealed';
+    else count.replaceChildren('Choose ', part('b', String(dance.act.lightCount)), ' · ', part('b', String(show.chosen.size)), ' chosen');
   }
 
   focusChoice(direction: number): boolean {
@@ -379,7 +410,7 @@ export class Screens {
   }
 
   alertAnswer(message: string) {
-    byId('feedback').textContent = message;
+    byId('feedback').textContent = message.startsWith('Choose ') || message.startsWith('Answer sealed') ? '' : message;
     this.announce(message);
   }
 
@@ -397,6 +428,7 @@ export class Screens {
     this.buttons.clear();
     this.marks.hidden = true;
     this.marks.replaceChildren();
+    byId('spotlights').replaceChildren();
   }
 
   private clearPicks() {
@@ -413,7 +445,8 @@ export class Screens {
   private updateTicker(show: Show) {
     const rows = show.results.map((result, index) => {
       const row = document.createElement('li');
-      row.textContent = `Dance ${String(index + 1).padStart(2, '0')}  ${result.hits} / ${result.correct.length} found  +${result.hits * 100}  +${result.bonus} speed`;
+      row.append(part('small', 'Dance 0' + (index + 1)), ' ', part('b', result.hits + ' / ' + result.correct.length + ' found'),
+        ' +' + result.hits * 100 + ' ', part('span', '+' + result.bonus + ' speed'));
       return row;
     }).slice(-2).reverse();
     this.danceTicker.replaceChildren(...rows);
@@ -441,6 +474,11 @@ export class Screens {
       button.append(label);
       this.buttons.set(number, button);
       this.marks.append(button);
+      const beam = document.createElement('i');
+      beam.style.left = button.style.left;
+      beam.style.top = button.style.top;
+      beam.hidden = !show.chosen.has(number);
+      byId('spotlights').append(beam);
       if (reveal) {
         const result = show.results[show.scene.act];
         const chosen = result.chosen.includes(number);
@@ -450,158 +488,86 @@ export class Screens {
           const chip = document.createElement('span');
           chip.className = `reveal-chip ${state}`;
           chip.dataset.number = String(number);
-          chip.style.left = button.style.left;
-          chip.style.top = button.style.top;
           chip.setAttribute('aria-hidden', 'true');
-          if (state === 'found') chip.textContent = 'Found +100';
-          else if (state === 'missed') chip.textContent = 'Missed bearer';
-          else {
-            chip.append('Wrong pick');
-            const badge = document.createElement('span');
+          chip.textContent = state === 'found' ? 'Found +100' : state === 'missed' ? 'Missed bearer' : 'Wrong pick';
+          beam.hidden = state !== 'found';
+          button.classList.add(state);
+          if (state !== 'missed') {
+            const badge = part('i', state === 'found' ? '✓' : '×');
             badge.className = 'badge';
-            badge.textContent = '×';
-            chip.append(badge);
+            button.append(badge);
           }
           this.marks.append(chip);
         }
       }
     }
     this.marks.hidden = false;
-    this.fitMarkPositions();
   }
 
   private fitMarkPositions() {
+    if (!this.buttons.size) return;
+    const field = this.marks.getBoundingClientRect();
     const stage = byId('stage').getBoundingClientRect();
-    if (!stage.width || !stage.height) return;
-    const topFloor = Math.max(stage.top + 2, 2);
-    const bottomCeiling = Math.min(stage.bottom - 2, window.innerHeight - 2);
+    if (!field.width || !field.height) return;
+    const controls = [...document.querySelectorAll<HTMLElement>(
+      '.mast-logo, #play-mode, #pause, #timeline, #act-name, #scores, #dance-ticker, #play-footer, #pick-bar, #confirm, #next-dance, #selection-count, #outcome'
+    )].map(node => node.getBoundingClientRect()).filter(r => r.width && r.height);
     const buttons = [...this.buttons.values()];
-    for (const button of buttons) {
-      button.style.setProperty('--tag-lift-extra', '0px');
-      button.style.setProperty('--tag-x-extra', '0px');
-      button.style.setProperty('--tag-drop-extra', '0px');
+    const bodies = buttons.map(button => figureBounds({
+      x: parseFloat(button.style.left) * WIDTH / 100,
+      y: parseFloat(button.style.top) * HEIGHT / 100,
+    }, field));
+    const limits = {left: stage.left + 16, right: stage.right - 16, top: stage.top + 16, bottom: stage.bottom - 16};
+    const scale = Math.min(stage.width / 1920, stage.height / 1080);
+    const w = Math.max(44.125, 92 * scale), h = Math.max(44.125, 102 * scale);
+    const gap = Math.max(4, Math.round(9 * scale));
+    const tags = placeTags(bodies, controls, limits, w, h, gap);
+    const chips = [...this.marks.querySelectorAll<HTMLElement>('.reveal-chip')].map(chip => ({
+      chip, index: Number(chip.dataset.number) - 1, rect: chip.getBoundingClientRect(),
+    }));
+    const occupied = [...controls, ...bodies, ...tags];
+    for (const {index, chip} of chips) {
+      const tag = tags[index];
+      if (tag && buttons[index].querySelector('.badge')) {
+        occupied.push({left: tag.right - 23 * scale, right: tag.right + 26 * scale,
+          top: tag.top - 5 * scale, bottom: tag.top + 56 * scale});
+      }
+      if (!chip.classList.contains('wrong')) {
+        const body = bodies[index];
+        occupied.push({ ...body, left:body.left - field.width * .074, right:body.right + field.width * .074,
+          bottom:body.bottom + field.height * .012 });
+      }
     }
-    const faces = buttons.map(button => {
-      const centerX = stage.left + Number.parseFloat(button.style.left) / 100 * stage.width;
-      const centerY = stage.top + Number.parseFloat(button.style.top) / 100 * stage.height;
-      return {
-        left: centerX - 22 * stage.width / WIDTH,
-        right: centerX + 22 * stage.width / WIDTH,
-        top: centerY - 47 * stage.height / HEIGHT,
-        bottom: centerY - 13 * stage.height / HEIGHT,
-      };
+    buttons.forEach((button, i) => {
+      const tag = tags[i];
+      button.hidden = !tag;
+      if (!tag) return; // Numbered cards remain available below the field.
+      const body = bodies[i];
+      const dx = (tag.left + tag.right - body.left - body.right) / 2;
+      const dy = tag.bottom - (body.top + body.bottom) / 2;
+      button.style.setProperty('--dx', dx + 'px');
+      button.style.setProperty('--dy', dy + 'px');
+      const anchor = tag.bottom >= body.top ? (tag.top + tag.bottom) / 2 : tag.bottom;
+      // End a side leader at the near edge. A line to the crown from
+      // below would cross the face on short screens.
+      const endY = Math.max(body.top - 1, Math.min(anchor, body.bottom + 1));
+      const endX = Math.sign(dx) * Math.max(0, Math.abs(dx) - (body.right - body.left) / 2 - 1);
+      const distance = Math.hypot(endX, endY - anchor);
+      let leader = button.querySelector('u');
+      if (!leader) button.append(leader = document.createElement('u'));
+      leader.hidden = distance <= gap + 1;
+      leader.style.height = distance + 'px';
+      leader.style.top = 'calc(100% - ' + (tag.bottom - anchor) + 'px)';
+      leader.style.transform = 'translateX(-50%) rotate(' + Math.atan2(endX, endY - anchor) + 'rad)';
     });
-    const overlaps = (a: DOMRect | { left: number; right: number; top: number; bottom: number },
-      b: DOMRect | { left: number; right: number; top: number; bottom: number }) =>
-      a.left <= b.right && a.right >= b.left && a.top <= b.bottom && a.bottom >= b.top;
-    for (const [index, button] of buttons.entries()) {
-      let bounds = button.getBoundingClientRect();
-      if (bounds.top < topFloor) {
-        button.style.setProperty('--tag-drop-extra', `${topFloor - bounds.top}px`);
-        bounds = button.getBoundingClientRect();
-      }
-      if (bounds.bottom > bottomCeiling) {
-        const lift = bounds.bottom - bottomCeiling;
-        const availableLift = Math.max(0, bounds.top - topFloor);
-        if (lift <= availableLift) {
-          button.style.setProperty('--tag-lift-extra', `${lift}px`);
-          bounds = button.getBoundingClientRect();
-        }
-      }
-      const face = faces[index];
-      if (overlaps(bounds, face)) {
-        const neededLift = Math.max(0, bounds.bottom - face.top + 2);
-        const availableLift = Math.max(0, bounds.top - topFloor);
-        button.style.setProperty('--tag-lift-extra', `${Math.min(neededLift, availableLift)}px`);
-        const lifted = button.getBoundingClientRect();
-        if (overlaps(lifted, face)) {
-          const leftShift = lifted.right - face.left + 2;
-          const rightShift = face.right - lifted.left + 2;
-          const availableLeft = lifted.left - stage.left - 1;
-          const availableRight = stage.right - lifted.right - 1;
-          const originalX = Number.parseFloat(button.style.getPropertyValue('--tag-x-extra')) || 0;
-          const shifts = [
-            ...(availableLeft >= leftShift ? [-leftShift] : []),
-            ...(availableRight >= rightShift ? [rightShift] : []),
-          ];
-          const placed = buttons.filter((_, otherIndex) => otherIndex !== index).map(other => other.getBoundingClientRect());
-          const choice = shifts.map(shift => {
-            button.style.setProperty('--tag-x-extra', `${originalX + shift}px`);
-            const moved = button.getBoundingClientRect();
-            return { shift, collisions: placed.filter(other => overlaps(moved, other)).length };
-          }).sort((a, b) => a.collisions - b.collisions || Math.abs(a.shift) - Math.abs(b.shift))[0];
-          button.style.setProperty('--tag-x-extra', `${originalX + (choice?.shift ?? 0)}px`);
-        }
-      }
-    }
-    const placed: DOMRect[] = [];
-    for (const button of buttons) {
-      let bounds = button.getBoundingClientRect();
-      const collisions = placed.filter(other => overlaps(bounds, other));
-      if (collisions.length) {
-        const originalLift = Number.parseFloat(button.style.getPropertyValue('--tag-lift-extra')) || 0;
-        const lift = bounds.bottom - Math.min(...collisions.map(other => other.top)) + 2;
-        const availableLift = bounds.top - topFloor;
-        let placedWithoutOverlap = false;
-        if (lift <= availableLift) {
-          button.style.setProperty('--tag-lift-extra', `${originalLift + lift}px`);
-          const raised = button.getBoundingClientRect();
-          if (raised.top >= topFloor - 1 && raised.bottom <= bottomCeiling + 1 &&
-              !faces.some(face => overlaps(raised, face)) &&
-              !placed.some(other => overlaps(raised, other))) {
-            bounds = raised;
-            placedWithoutOverlap = true;
-          } else button.style.setProperty('--tag-lift-extra', `${originalLift}px`);
-        }
-        if (!placedWithoutOverlap) {
-          const originalDrop = Number.parseFloat(button.style.getPropertyValue('--tag-drop-extra')) || 0;
-          const drop = Math.max(...collisions.map(other => other.bottom - bounds.top + 2));
-          const availableDrop = bottomCeiling - bounds.bottom;
-          if (drop <= availableDrop) {
-            button.style.setProperty('--tag-drop-extra', `${originalDrop + drop}px`);
-            const lowered = button.getBoundingClientRect();
-            if (lowered.top >= topFloor - 1 && lowered.bottom <= bottomCeiling + 1 &&
-                !faces.some(face => overlaps(lowered, face)) &&
-                !placed.some(other => overlaps(lowered, other))) {
-              bounds = lowered;
-              placedWithoutOverlap = true;
-            } else button.style.setProperty('--tag-drop-extra', `${originalDrop}px`);
-          }
-        }
-        if (!placedWithoutOverlap) {
-          const leftShift = -Math.max(...collisions.map(other => bounds.right - other.left + 2));
-          const rightShift = Math.max(...collisions.map(other => other.right - bounds.left + 2));
-          const originalX = Number.parseFloat(button.style.getPropertyValue('--tag-x-extra')) || 0;
-          for (const shift of [leftShift, rightShift].sort((a, b) => Math.abs(a) - Math.abs(b))) {
-            button.style.setProperty('--tag-x-extra', `${originalX + shift}px`);
-            const moved = button.getBoundingClientRect();
-            if (moved.left >= stage.left + 1 && moved.right <= stage.right - 1 && moved.top >= stage.top + 1 &&
-                moved.bottom <= stage.bottom - 1 && !faces.some(face => overlaps(moved, face)) &&
-                !placed.some(other => overlaps(moved, other))) {
-              bounds = moved;
-              placedWithoutOverlap = true;
-              break;
-            }
-          }
-          if (!placedWithoutOverlap) button.style.setProperty('--tag-x-extra', `${originalX}px`);
-        }
-      }
-      placed.push(bounds);
-    }
-    for (const button of buttons) {
-      const bounds = button.getBoundingClientRect();
-      if (bounds.top < topFloor) {
-        const drop = Number.parseFloat(button.style.getPropertyValue('--tag-drop-extra')) || 0;
-        button.style.setProperty('--tag-drop-extra', `${drop + topFloor - bounds.top}px`);
-      }
-    }
-    for (const button of buttons) {
-      const chip = this.marks.querySelector<HTMLElement>(`.reveal-chip[data-number="${button.getAttribute('aria-keyshortcuts')}"]`);
-      if (chip) {
-        for (const property of ['--tag-lift', '--tag-lift-extra', '--tag-drop-extra', '--tag-x-extra']) {
-          chip.style.setProperty(property, getComputedStyle(button).getPropertyValue(property));
-        }
-      }
+    for (const {chip, index, rect} of chips) {
+      const tag = tags[index];
+      const box = tag && rect.width && placeVerdict(tag, limits, rect.width, rect.height, occupied);
+      chip.style.visibility = box ? 'visible' : 'hidden';
+      if (!box) continue;
+      occupied.push(box);
+      chip.style.left = (box.left + box.right) / 2 - field.left + 'px';
+      chip.style.top = box.top - field.top + 'px';
     }
   }
 
