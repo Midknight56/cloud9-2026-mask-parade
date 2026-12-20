@@ -202,7 +202,7 @@
     "measurement": {
       "decoder": "OK",
       "points": 1294,
-      "link": "http://127.0.0.1:49157/playbill.html#ver=1&day=2026-12-19&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+      "link": "http://127.0.0.1:50404/playbill.html#ver=1&day=2026-12-20&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
     }
   },
   {
@@ -212,7 +212,7 @@
     "measurement": {
       "decoder": "OK",
       "points": 1294,
-      "link": "http://127.0.0.1:49157/playbill.html#ver=1&day=2026-12-19&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+      "link": "http://127.0.0.1:50404/playbill.html#ver=1&day=2026-12-20&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
     }
   },
   {
@@ -485,11 +485,11 @@
       "warmupVisitors": 100,
       "visitors": 100,
       "topRows": 10,
-      "heapAt10": 3504640,
-      "heapAt100": 3534648,
-      "heapDeltaPercent": 0.8562363038714389,
-      "domNodesAt10": 219,
-      "domNodesAt100": 219
+      "heapAt10": 3689612,
+      "heapAt100": 3828944,
+      "heapDeltaPercent": 3.7763320370814055,
+      "domNodesAt10": 230,
+      "domNodesAt100": 230
     }
   },
   {
@@ -500,11 +500,11 @@
       "warmupVisitors": 100,
       "visitors": 100,
       "topRows": 10,
-      "heapAt10": 3538896,
-      "heapAt100": 3553728,
-      "heapDeltaPercent": 0.419113757510817,
-      "domNodesAt10": 219,
-      "domNodesAt100": 219
+      "heapAt10": 3686652,
+      "heapAt100": 3828776,
+      "heapDeltaPercent": 3.8550967110538235,
+      "domNodesAt10": 230,
+      "domNodesAt100": 230
     }
   },
   {
