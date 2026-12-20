@@ -23,19 +23,21 @@ async function withFetch(response: () => Promise<Response>, run: () => Promise<v
   finally { globalThis.fetch = original; }
 }
 
-test('booth loader parses JSON and returns safe defaults for every load failure', async () => {
-  await withFetch(async () => new Response(JSON.stringify({ name: 'West stage', pin: '4821' })), async () => {
-    assert.deepEqual(await loadBoothConfig(), { ...DEFAULT_CONFIG, name: 'West stage', pin: '4821' });
-  });
-  await withFetch(async () => new Response('', { status: 404 }), async () => {
-    assert.deepEqual(await loadBoothConfig(), DEFAULT_CONFIG);
-  });
-  await withFetch(async () => { throw new TypeError('offline'); }, async () => {
-    assert.deepEqual(await loadBoothConfig(), DEFAULT_CONFIG);
-  });
-  await withFetch(async () => new Response('{bad json'), async () => {
-    assert.deepEqual(await loadBoothConfig(), DEFAULT_CONFIG);
-  });
+test('failed local reads use defaults until the first valid booth, then retain it', async () => {
+  const failures = [
+    async () => new Response('', {status:404}),
+    async () => { throw new TypeError('offline'); },
+    async () => new Response('{bad json'),
+  ];
+  const saved = {...DEFAULT_CONFIG, name:'West stage', pin:'4821'};
+  for (const expected of [DEFAULT_CONFIG, saved]) {
+    for (const failure of failures) await withFetch(failure, async () => {
+      assert.deepEqual(await loadBoothConfig(), expected);
+    });
+    if (expected === DEFAULT_CONFIG) await withFetch(async () => Response.json(saved), async () => {
+      assert.deepEqual(await loadBoothConfig(), saved);
+    });
+  }
   await withFetch(async () => new Response(JSON.stringify({ name: 'N'.repeat(500) })), async () => {
     assert.equal((await loadBoothConfig()).name, 'N'.repeat(40));
   });
@@ -60,4 +62,22 @@ test('score to beat is hidden when none is set or the best is zero', async () =>
   assert.equal(nodes['booth-best'].textContent, 'Score to beat 348');
   setBoothBest({ ...config, best: 500 }, 348);
   assert.equal(nodes['playbill-best'].textContent, 'Score to beat 500');
+});
+
+test('an older startup response cannot overwrite a newer show refresh', async () => {
+  let finish!: (value:Response)=>void;
+  const late = new Promise<Response>(resolve=>{ finish=resolve; });
+  let first = true;
+  await withFetch(async () => {
+    if (first) { first=false; return late; }
+    return Response.json({name:'New stage'});
+  }, async () => {
+    const startup = loadBoothConfig();
+    assert.equal((await loadBoothConfig()).name,'New stage');
+    finish(Response.json({name:'Old stage'}));
+    await startup;
+  });
+  await withFetch(async () => new Response('',{status:503}), async () => {
+    assert.equal((await loadBoothConfig()).name,'New stage');
+  });
 });

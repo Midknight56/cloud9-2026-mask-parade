@@ -3,12 +3,19 @@ import { parseBoothConfig, type BoothConfig } from './booth.ts';
 export const FALLBACK_BOOTH_CONFIG = parseBoothConfig({});
 
 let loaded = FALLBACK_BOOTH_CONFIG;
+let requested = 0;
+let lastSuccess = 0;
 
 export async function loadBoothConfig(): Promise<BoothConfig> {
+  const request = ++requested;
   try {
     const response = await fetch('./booth.json', { cache: 'no-store' });
     if (!response.ok) return loaded;
-    loaded = parseBoothConfig(await response.json());
+    const config = parseBoothConfig(await response.json());
+    if (request > lastSuccess) {
+      loaded = config;
+      lastSuccess = request;
+    }
     return loaded;
   } catch {
     return loaded;
