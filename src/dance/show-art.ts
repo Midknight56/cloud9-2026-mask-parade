@@ -1,4 +1,3 @@
-import type { Plates } from './plates.ts';
 import type { Point } from './stage.ts';
 
 // Cache the same sixty sparks on each visit, independent of the dance seed.
@@ -21,12 +20,43 @@ export function paintSparks(canvas: HTMLCanvasElement) {
     ctx.fillStyle = light;
     ctx.fillRect(x - 6, y - 6, 12, 12);
   }
+  // A small fixed tile avoids filtering the entire backdrop on each pick.
+  const grain = document.createElement('canvas');
+  grain.width = grain.height = 260;
+  const paper = grain.getContext('2d')!;
+  const tile = paper.createImageData(260, 260);
+  for (let k = 0; k < tile.data.length; k += 4) {
+    tile.data[k] = tile.data[k+1] = tile.data[k+2] = 255;
+    tile.data[k+3] = sample() * 9;
+  }
+  paper.putImageData(tile, 0, 0);
+  ctx.fillStyle = ctx.createPattern(grain, 'repeat')!;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
 
-export function paperLamp(ctx: CanvasRenderingContext2D, parts: Plates, kind: number, center: Point) {
+// The paper art is photographed on black. Convert its brightness into
+// coverage once so black corners stay transparent on a transparent stage.
+export function lampCutout(source: HTMLImageElement) {
+  const lamp = document.createElement('canvas');
+  lamp.width = lamp.height = 256;
+  const ctx = lamp.getContext('2d', {willReadFrequently:true})!;
+  ctx.drawImage(source, 0, 0, 256, 256);
+  const pixels = ctx.getImageData(0, 0, 256, 256);
+  const data = pixels.data;
+  for (let i=0; i<data.length; i+=4) {
+    const value = Math.max(data[i],data[i+1],data[i+2]);
+    const alpha = Math.max(0, (value - 22) / 233);
+    data[i+3] = 255 * alpha;
+    if (alpha) for (let j=i; j<i+3; j++) data[j] *= 1.1 * 255 / value;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return lamp;
+}
+
+export function paperLamp(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, kind: number, center: Point) {
   const first = kind === 1;
   ctx.save();
-  ctx.translate(center.x + (first ? 48 : -48), center.y + 7);
+  ctx.translate(center.x + (first ? 51 : -51), center.y + 7);
   ctx.rotate((first ? -4 : 3) * Math.PI / 180);
   ctx.globalCompositeOperation = 'screen';
   const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, 69);
@@ -34,6 +64,6 @@ export function paperLamp(ctx: CanvasRenderingContext2D, parts: Plates, kind: nu
   halo.addColorStop(1, '#ffba4a00');
   ctx.fillStyle = halo;
   ctx.fillRect(-69, -69, 138, 138);
-  ctx.drawImage(first ? parts.diamond : parts.striped, -42, -42, 84, 84);
+  ctx.drawImage(image, -47, -47, 94, 94);
   ctx.restore();
 }

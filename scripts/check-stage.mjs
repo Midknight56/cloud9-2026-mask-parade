@@ -112,6 +112,26 @@ try {
       return { fits: fitsPerformer(ctx, PERFORMER_SCALE), width, height, maxRadius, area, face, coat, boots };
     });
     const source = document.querySelector('#art').dataset.art;
+    await document.fonts.ready;
+    drawing.setQuiet(false);
+    if (source === 'local') {
+      for (let i=0; i<200 && drawing.lamps.length!==2; i++) await new Promise(requestAnimationFrame);
+      if (drawing.lamps.length !== 2) throw Error('Missing reveal lamps');
+      const centers = drawing.lamps.map(lamp => {
+        const g = lamp.getContext('2d');
+        if (g.getImageData(0,0,1,1).data[3] > 10) throw Error('Dark lantern tile');
+        return g.getImageData(128,128,1,1).data[3];
+      });
+      if (centers.some(alpha => alpha < 150)) throw Error('Missing paper light');
+      for (const sprite of Object.values(drawing.sprites)) {
+        const {data} = sprite.getContext('2d').getImageData(0,0,sprite.width,sprite.height);
+        for (let p=0; p<data.length; p+=4) if (data[p+3]>=128) {
+          const x = (p/4 % sprite.width + .5 - sprite.width/2)*1.06;
+          const y = (Math.floor(p/4 / sprite.width) + .5 - sprite.height/2)*1.06;
+          if (Math.abs(x)>24 || Math.abs(y)>47) throw Error('Mask or boots outside tag exclusion');
+        }
+      }
+    }
     const complete = initial === 'local' ? 'local' : 'drawn';
     // A synthetic decoder controls arrival time. These rectangles are test doubles, never production assets.
     document.documentElement.dataset.plates = 'local';
@@ -261,14 +281,20 @@ try {
   const badge=probe.locator('[data-choose="1"] span');
   await expect(badge).toBeVisible();
   const devtools=await probe.context().newCDPSession(probe);
+  // Start with a visible answer frame. A paused clock can otherwise leave
+  // tracking frames queued for paint when the first physical key arrives.
+  await probe.evaluate(() => document.fonts.ready);
+  await probe.screenshot({path:evidence+'/answer-before-input.png'});
   const box=await badge.boundingBox();
-  const clip={x:Math.floor(box.x)-8,y:Math.floor(box.y)-8,width:Math.ceil(box.width)+16,height:Math.ceil(box.height)+16,scale:1};
+  // The bottom stays pinned. Include the larger selected hexagon in the crop.
+  const clip={x:Math.floor(box.x)-9,y:Math.floor(box.y)-16,
+    width:Math.ceil(box.width)+18,height:Math.ceil(box.height)+20,scale:1};
   const times=[];
   // End when a screenshot with the changed glyph has arrived. Includes capture and transport overhead.
   for (let i=0;i<20;i++){
     const start=performance.now();
     await probe.keyboard.press('1');
-    const snap=await devtools.send('Page.captureScreenshot',{clip,format:'png',fromSurface:true});
+    const snap=await devtools.send('Page.captureScreenshot',{clip,format:'png',fromSurface:true,optimizeForSpeed:true});
     const elapsed=performance.now()-start;
     const gold=await probe.evaluate(async image=>{
       const blob=Uint8Array.from(atob(image),c=>c.charCodeAt(0));

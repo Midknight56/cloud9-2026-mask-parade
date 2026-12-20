@@ -1,5 +1,5 @@
 import { PERFORMER_SCALE } from './figure.ts';
-import { paperLamp } from './show-art.ts';
+import { lampCutout, paperLamp } from './show-art.ts';
 import { loadPlates, type Plates } from './plates.ts';
 import { decorateTitles, visor } from './visor.ts';
 import type { Dance } from './paths.ts';
@@ -286,6 +286,7 @@ export class StageArt {
     gold: canvas(Math.ceil(76 * PERFORMER_SCALE), Math.ceil(86 * PERFORMER_SCALE)),
   };
   private readonly context: Context;
+  private lamps: HTMLCanvasElement[] = [];
   private quiet = false;
   private frozen = false;
   private nextSet?: Plates;
@@ -364,13 +365,14 @@ export class StageArt {
       reflected.drawImage(this.sprites[mask], 0, 0);
       reflected.restore();
       const fade = reflected.createLinearGradient(0, 0, 0, reflection.height);
-      fade.addColorStop(0, 'rgba(255,255,255,.31)');
-      fade.addColorStop(.64, 'rgba(255,255,255,0)');
+      fade.addColorStop(0, 'rgba(255,255,255,.55)');
+      fade.addColorStop(.87, 'rgba(255,255,255,0)');
       reflected.globalCompositeOperation = 'destination-in';
       reflected.fillStyle = fade;
       reflected.fillRect(0, 0, reflection.width, reflection.height);
       reflected.globalCompositeOperation = 'source-over';
     }
+    this.lamps = parts ? [lampCutout(parts.diamond), lampCutout(parts.striped)] : [];
     this.surface.dataset.art = parts ? 'local' : 'drawn';
   }
 
@@ -410,14 +412,14 @@ export class StageArt {
       ctx.beginPath();
       ctx.arc(x, y, SILHOUETTE_RADIUS, 0, Math.PI * 2);
       ctx.clip();
-      ellipse(ctx, x, y + 29 * PERFORMER_SCALE, 33 * PERFORMER_SCALE, 8 * PERFORMER_SCALE, '#070B1AA0');
+      ellipse(ctx, x, y + 41, 21, 4, '#070B1A90');
       ctx.restore();
       if (frame.phase === 'cue' && performer.lantern) {
         lantern(ctx, performer.lantern, x + 33 * PERFORMER_SCALE, y - 24 * PERFORMER_SCALE, this.quiet ? 0 : Math.sin(seconds * 8));
       }
       if (performer.verdict) {
         if (this.quiet || !this.parts || preview) this.verdict(ctx, performer);
-        else if (performer.lantern) paperLamp(ctx, this.parts, performer.lantern, performer.center);
+        else if (performer.lantern) paperLamp(ctx, this.lamps[performer.lantern - 1], performer.lantern, performer.center);
       }
       const width = sprite.width * 1.06;
       const height = sprite.height * 1.06;
@@ -476,11 +478,13 @@ export class StageArt {
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     for (const [index, ribbon] of ribbons.entries()) {
-      const visible = ribbon.slice(0, end).map(({x, y}) => ({x, y: y + 44}));
+      // Leave the origin ring just below the boots when another dancer
+      // finishes at the starting mark. Offset the entire route equally.
+      const visible = ribbon.slice(0, end).map(({x, y}) => ({x, y: y + 57}));
       const color = index ? '#EAF6FF' : PALETTE.brightGold;
       ctx.shadowColor = index ? PALETTE.steel : '#FFC24B';
       ctx.shadowBlur = this.quiet ? 0 : 10;
-      line(ctx, visible, '#070B1AB0', 12);
+      line(ctx, visible, '#070B1A38', 8);
       ctx.setLineDash(index === 0 ? [17, 10] : [.65, 11]);
       line(ctx, visible, color, 5);
       ctx.setLineDash([]);
