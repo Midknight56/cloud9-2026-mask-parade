@@ -21,12 +21,13 @@ const report = { manifest: sha256(file), version, external: [], exceptions: [] }
 let browser;
 try {
   await Promise.race([once(server.stdout, 'data'), once(server,'exit').then(() => { throw new Error('Check stage port'); })]);
-  browser = await chromium.launch({ headless: true, channel: process.env.MASK_PARADE_CHROME ?? 'chrome' });
+  browser = await chromium.launch({ headless: true, args: ['--mute-audio'], channel: process.env.MASK_PARADE_CHROME ?? 'chrome' });
   report.browser = browser.version();
   async function open(mode) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
     page.on('pageerror', issue => report.exceptions.push(issue.message));
     await page.route('**/*', route => {
+      if (mode === 'lamp' && route.request().url() === url + '/fx-lantern-diamond.jpg') return route.abort();
       if (mode === 'broken' && route.request().url() === url + '/MP-03.png') {
         report.brokenDrape = true;
         return route.abort();
@@ -69,13 +70,17 @@ try {
     await expect(broken.locator('#live-panel')).toBeVisible();
     await expect(broken.locator('#art')).toHaveAttribute('data-art', 'drawn');
     await broken.close();
+    const missing = await open('lamp');
+    await missing.locator('#start').click();
+    await expect(missing.locator('#art')).toHaveAttribute('data-art','drawn');
+    await missing.close();
   }
   const page = await open('normal');
   await expect(page.locator('#art')).toHaveAttribute('data-art', source);
   await expect(page.locator('#start')).toBeEnabled();
   report.art = await page.evaluate(async () => {
     const { PERFORMER_SCALE, StageArt, stageFrame } = await import('/dance/art.js');
-    const { fitsPerformer, plates } = await import('/dance/plates.js');
+    const { fitsPerformer, plates, scenery } = await import('/dance/plates.js');
     const { PREVIEW } = await import('/dance/paths.js');
     const surface = document.createElement('canvas');
     surface.style.cssText = 'position:absolute;width:1000px;height:600px;left:-1500px';
@@ -119,7 +124,7 @@ try {
         const sheet = document.createElement('canvas');
         sheet.decode = async () => {
           await gate;
-          const [name, w, h] = Object.values(plates).find(([file]) => sheet.src === './'+file);
+          const [name, w, h] = Object.values({...plates,...scenery}).find(([file]) => sheet.src === './'+file);
           if (broken && name === 'MP-03.png') throw new RangeError('fixture');
           sheet.width = sheet.naturalWidth = w;
           sheet.height = sheet.naturalHeight = h;

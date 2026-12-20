@@ -12,6 +12,12 @@ const { version } = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'
 const sourceVersion = await readFile(join(root, 'src', 'version.ts'), 'utf8');
 if (!sourceVersion.includes("'" + version + "'")) throw new Error('App and package versions differ');
 const staticFiles = {
+  'src/art/arena-b.jpg': 'arena-b.jpg',
+  'src/art/mask-b.png': 'mask-b.png',
+  'src/art/fx-streaks.jpg': 'fx-streaks.jpg',
+  'src/art/fx-gold-bokeh.jpg': 'fx-gold-bokeh.jpg',
+  'src/art/fx-lantern-diamond.jpg': 'fx-lantern-diamond.jpg',
+  'src/art/fx-lantern-hex.jpg': 'fx-lantern-hex.jpg',
   'index.html': 'index.html',
   'playbill.html': 'playbill.html',
   'booth.json': 'booth.json',

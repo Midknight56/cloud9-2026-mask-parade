@@ -350,3 +350,19 @@ test('every mirrored and normal dance numbers a shared column from top to bottom
     }
   }
 });
+
+test('the reveal follows the two actual paths in lantern order', () => {
+  for (const [act] of ACTS.entries()) {
+    const dance = makeDance(act, { motif: 3, shift: 1, offset: 1, cue: 0 });
+    const frame = stageFrame(dance, 'reveal', .75);
+    assert.equal(frame.ribbons.length, dance.targets.length);
+    dance.targets.forEach((slot, index) => {
+      const samples = frame.ribbons[index];
+      assert.equal(samples.length, 70);
+      samples.forEach((p, i) => assert.deepEqual(p, dance.position(slot, i / 69)));
+      assert.deepEqual(frame.dancers.find(d => d.lantern === index + 1)?.center, samples.at(-1));
+    });
+    const hidden = { ...dance, get targets(): never { throw Error('hidden lantern access'); } };
+    for (const phase of ['track', 'answer'] as const) assert.deepEqual(stageFrame(hidden, phase, .4).ribbons, []);
+  }
+});

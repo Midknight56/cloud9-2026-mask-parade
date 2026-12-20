@@ -11,7 +11,16 @@ export const plates = {
   stage: ['MP-04.png', 2000, 1200],
 } as const;
 
-export type Plates = Record<keyof typeof plates, HTMLImageElement>;
+export const scenery = {
+  arena: ['arena-b.jpg', 1920, 1080],
+  portrait: ['mask-b.png', 267, 758],
+  streaks: ['fx-streaks.jpg', 1920, 1088],
+  haze: ['fx-gold-bokeh.jpg', 1920, 1088],
+  diamond: ['fx-lantern-diamond.jpg', 1024, 1024],
+  striped: ['fx-lantern-hex.jpg', 1024, 1024],
+} as const;
+
+export type Plates = Record<keyof typeof plates | keyof typeof scenery, HTMLImageElement>;
 
 // Inspect the actual cached size, including the outer corner of each opaque pixel.
 export function fitsPerformer(ctx: CanvasRenderingContext2D, scale = 1): boolean {
@@ -41,7 +50,7 @@ export function fitsPerformer(ctx: CanvasRenderingContext2D, scale = 1): boolean
 export async function loadPlates(): Promise<Plates | undefined> {
   if (document.documentElement.dataset.plates !== 'local') return;
   try {
-    const decoded = await Promise.all(Object.entries(plates).map(async ([key, [name, width, height]]) => {
+    const decoded = await Promise.all(Object.entries({ ...plates, ...scenery }).map(async ([key, [name, width, height]]) => {
       const img = new Image();
       img.src = './' + name;
       await img.decode();

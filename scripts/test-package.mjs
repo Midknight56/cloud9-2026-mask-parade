@@ -36,6 +36,7 @@ try {
   const arenaFiles = [
     'arena-bg.jpg',
     'arena-stage.jpg',
+    'arena-b.jpg', 'mask-b.png', 'fx-streaks.jpg', 'fx-gold-bokeh.jpg', 'fx-lantern-diamond.jpg', 'fx-lantern-hex.jpg',
     'fonts/FONT-LICENSES.txt',
     'fonts/Teko-500.woff2', 'fonts/Teko-600.woff2', 'fonts/Teko-700.woff2',
     'fonts/Rajdhani-500.woff2', 'fonts/Rajdhani-600.woff2', 'fonts/Rajdhani-700.woff2',
@@ -62,6 +63,10 @@ try {
   const rebuilt = build();
   assert.equal(rebuilt.status, 0, rebuilt.stderr);
   assert.deepEqual(await readFile(manifestPath), baseline);
+  await unlink(join(copy, 'src/art/fx-lantern-hex.jpg'));
+  const incomplete = build();
+  assert.notEqual(incomplete.status, 0);
+  assert.match(incomplete.stderr, /fx-lantern-hex\.jpg/u);
   console.log('A reused build rejected the stray file and reproduced the clean manifest after removal.');
   console.log('Manifest SHA-256: ' + createHash('sha256').update(baseline).digest('hex'));
 } finally {
