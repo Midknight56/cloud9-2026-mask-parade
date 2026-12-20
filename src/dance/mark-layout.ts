@@ -23,27 +23,48 @@ function candidates(anchor: Rect, limits: Rect, width: number, height: number, g
 }
 
 // Reserve the larger footprint so no neighbours move when a number is pressed.
-export function placeTags(bodies: Rect[], controls: Rect[], limits: Rect, w: number, h: number, gap: number) {
-  const blocked = [...bodies.map(r => expand(r, 2)), ...controls.map(r => expand(r, 12.1))];
+export function placeTags(bodies: Rect[], controls: Rect[], limits: Rect, w: number, h: number, gap: number, budget = 120) {
+  const reserved = controls.map(r=>expand(r,12.1));
+  const blocked = bodies.map(r=>expand(r,2));
   const order = bodies.map((body, i) => ({body, i})).sort((a,b) => a.body.top - b.body.top);
   const result: Rect[] = [];
-  let budget = 120;
+
+  let remaining = budget;
   function place(index: number): boolean {
     if (index === order.length) return true;
-    if (--budget < 0) return false;
+    if (--remaining < 0) return false;
     const {body, i} = order[index];
     for (const {box} of candidates(body, limits, w, h, gap, blocked)) {
+      if (!reserved.every(rect=>apart(rect,box))) continue;
       result[i] = box;
       blocked.push(expand(box, 12.1));
       if (place(index + 1)) return true;
       blocked.pop();
-      if (budget < 0) break;
+      if (remaining < 0) break;
     }
     return false;
   }
-  return place(0) ? result : [];
+  for (const margin of [12.1,4,0]) {
+    // Relax candidate generation only. The reserved boxes still veto
+    // every position within twelve pixels of a control.
+    remaining = budget;
+    blocked.splice(bodies.length,controls.length,...controls.map(r=>expand(r,margin)));
+    if (place(0)) return result;
+  }
+  return null;
+}
+
+// A dedicated lane for short fields and exhausted searches. A partial
+// solution must never make a dancer anonymous.
+export function tagRow(count: number, limits: Rect, w: number, h: number) {
+  const step = w+12.1;
+  const first = (limits.left + limits.right - count*step + 12.1)/2;
+  return Array.from({length:count},(_,i)=>{
+    const left = first+i*step;
+    return {left,right:left+w,top:limits.top,bottom:limits.top+h};
+  });
 }
 
 export function placeVerdict(tag: Rect, limits: Rect, width: number, height: number, obstacles: Rect[]) {
-  return candidates(tag, limits, width, height, 9, obstacles.map(r => expand(r, 4)))[0]?.box;
+  return candidates(tag, limits, width, height, 12.1, obstacles.map(r => expand(r, 12.1)))[0]?.box;
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { placeTags } from '../src/dance/mark-layout.ts';
+import { placeTags, placeVerdict, tagRow } from '../src/dance/mark-layout.ts';
 import { makeDance } from '../src/dance/paths.ts';
 import { figureBounds } from '../src/dance/figure.ts';
 
@@ -12,6 +12,7 @@ test('reserve selected size above each head or beside it, including pinned colum
       const bodies = makeDance(act,{motif,shift:0,offset:0,cue:0}).marks.map(p=>figureBounds(p,field));
       const tags = placeTags(bodies, [], {left:16,right:width-16,top:16,bottom:height-16},
         Math.max(44.125,92*w/1920),Math.max(44.125,102*w/1920),4);
+      assert.ok(tags);
       assert.equal(tags.length,bodies.length);
       // Every legal subset uses this same arrangement. Normal numbers
       // shrink about the bottom middle, so their hit area must stay inside.
@@ -34,7 +35,19 @@ test('reserve selected size above each head or beside it, including pinned colum
   }
 });
 
-test('an impossible field defers to the numbered cards instead of stacking targets', () => {
+test('exhaustion requests a reserved row instead of hiding all numbers', () => {
   const blocked = {left:0,right:48,top:0,bottom:48};
-  assert.deepEqual(placeTags([blocked],[],blocked,44,44,4),[]);
+  assert.equal(placeTags([blocked],[],blocked,44,44,4),null);
+  const limits = {left:16,right:344,top:76.25,bottom:300};
+  assert.equal(placeTags([blocked],[],limits,44,44,4,0),null);
+  const row = tagRow(6,limits,44.125,44.125);
+  assert.ok(row[0].left>=16 && row[5].right<=344);
+  row.slice(1).forEach((r,i)=>assert.ok(r.left-row[i].right>=12));
+});
+
+test('verdict plates clear the tag and fixed panels by twelve pixels', () => {
+  const tag = {left:100,right:200,top:200,bottom:302};
+  const strip = {left:0,right:400,top:16,bottom:125};
+  const plate = placeVerdict(tag,{left:16,right:384,top:16,bottom:400},170,46,[strip,tag])!;
+  assert.ok(tag.top-plate.bottom>=12 && plate.top-strip.bottom>=12);
 });

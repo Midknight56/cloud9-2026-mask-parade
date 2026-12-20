@@ -121,15 +121,17 @@ async function assertMarkAndTimeline(page, width) {
   const result = await page.evaluate(() => {
     const stage = document.querySelector('#stage').getBoundingClientRect();
     const field = document.querySelector('#marks').getBoundingClientRect();
-    const marks = [...document.querySelectorAll('.mark')].map(mark => {
+    const nodes = [...document.querySelectorAll('.mark')];
+    const marks = nodes.map((mark,i) => {
+      const h = ({4:[352,410,352,410],5:[410,352,436,352,410],6:[352,396,352,422,352,410]})[nodes.length][i]*field.height/918;
       const rect = mark.getBoundingClientRect();
       const centerX = field.left + Number.parseFloat(mark.style.left) / 100 * field.width;
       const centerY = field.top + Number.parseFloat(mark.style.top) / 100 * field.height;
       const face = {
-        left: centerX - 22 * field.width / 1000,
-        right: centerX + 22 * field.width / 1000,
-        top: centerY - 47 * field.height / 600,
-        bottom: centerY - 13 * field.height / 600,
+        left: centerX - h * .17,
+        right: centerX + h * .17,
+        top: centerY - h / 2,
+        bottom: centerY - h * .25,
       };
       return {
         width: rect.width,
@@ -287,6 +289,9 @@ try {
       let square = 0;
       let count = 0;
       for (let y = 1; y < 67; y++) for (let x = 1; x < 599; x++) {
+        // Exclude the standing bodies and their reflections from the
+        // centre strip. The uncovered floor alone must reject the blur.
+        if (x<120 || x>480 || Math.abs(x-300)<90) continue;
         const laplacian = 4 * gray(x, y) - gray(x - 1, y) - gray(x + 1, y) - gray(x, y - 1) - gray(x, y + 1);
         sum += laplacian;
         square += laplacian * laplacian;

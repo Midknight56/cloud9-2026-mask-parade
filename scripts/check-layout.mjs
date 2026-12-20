@@ -85,6 +85,15 @@ try {
   }));
   assert.equal(reduced.reduced, true);
   assert.doesNotMatch(reduced.background, /arena-stage\.jpg/u);
+  await page.locator('#start').click({force:true});
+  for (const [delta,phase] of [[2050,'cue'],[4900,'track'],[50,'answer'],[3000,'reveal']]) {
+    await page.evaluate(ms=>window.advanceLayout(ms),delta);
+    await expect(page.locator('#game')).toHaveAttribute('data-phase',phase);
+    await expect(page.locator('#art')).toHaveAttribute('data-art','drawn');
+    for (const id of ['scenery','spotlights']) await expect(page.locator('#'+id)).toHaveCSS('display','none');
+    await expect(page.locator('#game')).toHaveCSS('background-image','none');
+  }
+  await page.evaluate(()=>window.advanceLayout(54000));
   await page.locator('#settings').click({ force: true });
   await page.locator('#decor-setting').uncheck({ force: true });
   await page.getByRole('button', { name: 'Done', exact: true }).click({ force: true });
@@ -99,12 +108,13 @@ try {
     const gaps = [...document.querySelectorAll('.pick')].map(p => p.getBoundingClientRect());
     const field = rect('#marks');
     return Object.entries({
+      layer: getComputedStyle(document.querySelector('#scenery')).willChange==='auto',
       brand: rect('.mast-logo').width > 390,
       stage: getComputedStyle(document.querySelector('#game')).backgroundImage.includes('arena-b.jpg'),
       field: Math.abs(field.top - 94) < 1,
       strip: rect('#timeline').height === 58 && document.querySelector('#timeline em')?.textContent === '1.5',
       timer: document.querySelector('#timer').textContent === '2.8',
-      prompt: document.querySelector('#selection-count').textContent === 'Choose 1 · 0 chosen',
+      instruction: document.querySelector('#selection-count').textContent === 'Choose 1 · 0 chosen',
       gap: gaps.every((r,i)=> !i || r.left >= gaps[i-1].right + 12),
       card: gaps[0].height === 78 && rect('.pick-avatar').width === 54,
       mark: rect('.mark').width === 76,
@@ -207,6 +217,9 @@ try {
     }
     const footing = firstDance.map(point => 94/1080 + .85 * ((point.y + 46) / 600));
     assert.ok(footing.every(value => value >= .43), `Back row foot line: ${footing.join(', ')}`);
+    const feet = await page.locator('.mark').evaluateAll(nodes=>nodes.map(n=>parseFloat(n.style.top)*6));
+    assert.deepEqual(feet.map(Math.round),[366,405,366,405]);
+    assert.ok(feet.every((y,i)=>(layout.art.top + y*layout.art.height/600 + [352,410,352,410][i]*layout.art.height/1836)/height>=.43));
     const renderedDancerHeight = 95 * 1.06 * layout.art.height / 600;
     if (width === 1920) assert.ok(renderedDancerHeight >= 150, `Dancer height ${renderedDancerHeight}px is below 150px.`);
   }
@@ -286,7 +299,10 @@ try {
   await page.locator('#next-dance').click({force:true});
   await expect(page.locator('#points')).toHaveText(before);
   await expect(page.locator('#act-marker')).toHaveText('03 / 06');
-  await expect(page.locator('#next-dance kbd')).toHaveText((await page.locator('#timer').textContent())+' s');
+  await expect(page.locator('#next-dance [role=timer]')).toHaveText((await page.locator('#timer').textContent())+' s');
+  await expect(page.locator('#next-dance kbd')).toHaveCount(0);
+  await expect(page.locator('.pick.missed .pick-status')).toHaveText('BEARER');
+  await expect(page.locator('.pick.missed')).toHaveAccessibleName(/Mask [1-5], missed bearer/);
   await expect(page.locator('#marks .reveal-chip.found')).toContainText('Found');
   await expect(page.locator('#marks .reveal-chip.missed')).toHaveText('Missed bearer');
   await expect(page.locator('#marks .reveal-chip.wrong')).toContainText('Wrong pick');
@@ -373,7 +389,7 @@ try {
   assert.deepEqual(await page.locator('#timeline em').allTextContents(),['2.4','5.6','5.2','']);
   await page.evaluate(()=>window.renderAct(0,'normal','temporary'));
   await expect(page.locator('#play-mode')).toHaveText('Temporary results');
-  console.log('555 live layouts passed including all six acts, 15 sizes, both wrong picks and timeout.');
+  console.log(`${37*sizes.length} live layouts passed including all six acts, ${sizes.length} sizes, both wrong picks and timeout.`);
   assert.deepEqual(errors, []);
   console.log('Bleed layout geometry, synchronized pick controls, reveal states, dance ticker, arena decoration, and stacked phone layout passed.');
 } finally {

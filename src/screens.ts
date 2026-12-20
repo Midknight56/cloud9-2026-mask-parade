@@ -1,6 +1,7 @@
-import { figureBounds } from './dance/figure.ts';
-import { placeTags, placeVerdict } from './dance/mark-layout.ts';
-import { paintSparks } from './dance/show-art.ts';
+import { stops } from './dance/formation.ts';
+import { standingBounds, standingSize } from './dance/figure.ts';
+import { placeTags, placeVerdict, tagRow } from './dance/mark-layout.ts';
+import { lampPositions, paintSparks } from './dance/show-art.ts';
 import { INITIALS_MS, initialsOf, playbillLink, qrMatrix, QR_QUIET, type BoothConfig } from './booth/booth.ts';
 import { isValidInitials, localDay, type Place } from './booth/store.ts';
 import { type Dance } from './dance/paths.ts';
@@ -209,7 +210,7 @@ export class Screens {
         this.makeMarks(dance, show);
         this.makePicks(dance, show);
         this.updateChoices(show);
-        if (show.locked) this.alertAnswer('Answer sealed. Wait for the bell.');
+        if (show.locked) this.alertAnswer('Answer sealed. Wait for the bell.', false);
         else if (show.chosen.size === dance.act.lightCount) this.alertAnswer('Ready to confirm.');
         else {
           const left = dance.act.lightCount - show.chosen.size;
@@ -248,7 +249,7 @@ export class Screens {
     const timer = byId('timer');
     if (timer.textContent !== value) {
       timer.textContent = value;
-      if (scene.phase === 'reveal') byId('next-dance').querySelector('kbd')!.textContent = value + ' s';
+      if (scene.phase === 'reveal') byId('next-dance').querySelector('[role=timer]')!.textContent = value + ' s';
     }
     const remaining = Math.max(0, Math.min(1, 1 - scene.elapsed / scene.duration));
     timer.style.setProperty('--ring', String(remaining));
@@ -381,7 +382,7 @@ export class Screens {
     for (const [number, button] of this.buttons) {
       button.setAttribute('aria-pressed', String(show.chosen.has(number)));
       button.disabled = show.locked;
-      byId('spotlights').children[number - 1].toggleAttribute('hidden', !show.chosen.has(number));
+      byId('spotlights').children[number - 1].classList.toggle('lit', show.chosen.has(number));
     }
     for (const [number, button] of this.pickButtons) {
       const selected = show.chosen.has(number);
@@ -409,8 +410,8 @@ export class Screens {
     return [...this.buttons].find(([, button]) => button === document.activeElement)?.[0];
   }
 
-  alertAnswer(message: string) {
-    byId('feedback').textContent = message.startsWith('Choose ') || message.startsWith('Answer sealed') ? '' : message;
+  alertAnswer(message: string, display = true) {
+    byId('feedback').textContent = display ? message : '';
     this.announce(message);
   }
 
@@ -424,7 +425,11 @@ export class Screens {
     return byId('dialog-body');
   }
 
+  private bearers: number[] = [];
+
   private clearMarks() {
+    this.bearers = [];
+    byId('bearers').textContent = '';
     this.buttons.clear();
     this.marks.hidden = true;
     this.marks.replaceChildren();
@@ -455,8 +460,9 @@ export class Screens {
 
   private makeMarks(dance: Dance, show: Show, reveal = false) {
     const labels = maskLabels(dance);
-    const positions = dance.marks.map((point, i) => ({ point, number: dance.floorNumbers[i] })).sort((a, b) => a.number - b.number);
-    for (const { point, number } of positions) {
+    if (reveal) this.bearers = dance.targets.map(slot=>dance.floorNumbers[dance.destinations[slot]]);
+    for (const [index,point] of stops(dance.act.count).entries()) {
+      const number = index+1;
       const button = document.createElement('button');
       button.className = 'mark';
       button.type = 'button';
@@ -477,7 +483,7 @@ export class Screens {
       const beam = document.createElement('i');
       beam.style.left = button.style.left;
       beam.style.top = button.style.top;
-      beam.hidden = !show.chosen.has(number);
+      beam.classList.toggle('lit', show.chosen.has(number));
       byId('spotlights').append(beam);
       if (reveal) {
         const result = show.results[show.scene.act];
@@ -490,7 +496,7 @@ export class Screens {
           chip.dataset.number = String(number);
           chip.setAttribute('aria-hidden', 'true');
           chip.textContent = state === 'found' ? 'Found +100' : state === 'missed' ? 'Missed bearer' : 'Wrong pick';
-          beam.hidden = state !== 'found';
+          beam.classList.toggle('lit', state === 'found');
           button.classList.add(state);
           if (state !== 'missed') {
             const badge = part('i', state === 'found' ? '✓' : '×');
@@ -510,38 +516,55 @@ export class Screens {
     const stage = byId('stage').getBoundingClientRect();
     if (!field.width || !field.height) return;
     const controls = [...document.querySelectorAll<HTMLElement>(
-      '.mast-logo, #play-mode, #pause, #timeline, #act-name, #scores, #dance-ticker, #play-footer, #pick-bar, #confirm, #next-dance, #selection-count, #outcome'
+      '.mast-logo, #play-mode, #pause, #timeline, #act-name, #scores, #dance-ticker, #play-footer, #pick-bar, #confirm, #next-dance, #selection-count, #outcome, #bearers'
     )].map(node => node.getBoundingClientRect()).filter(r => r.width && r.height);
     const buttons = [...this.buttons.values()];
-    const bodies = buttons.map(button => figureBounds({
-      x: parseFloat(button.style.left) * WIDTH / 100,
-      y: parseFloat(button.style.top) * HEIGHT / 100,
-    }, field));
+    const count = buttons.length;
+    const bodies = stops(count).map((point,i) => {
+      const size = standingSize(point,field.width,count);
+      const beam = byId('spotlights').children[i] as HTMLElement;
+      beam.style.setProperty('--height', size.height*field.height/600+'px');
+      beam.style.setProperty('--width', size.width*field.width/1000+'px');
+      beam.style.setProperty('--feet', size.feet*field.height/600+'px');
+      beam.style.setProperty('--pool', (count===6 ? 163 : 240)*field.width/1530+'px');
+      return standingBounds(point,field,count);
+    });
     const limits = {left: stage.left + 16, right: stage.right - 16, top: stage.top + 16, bottom: stage.bottom - 16};
     const scale = Math.min(stage.width / 1920, stage.height / 1080);
     const w = Math.max(44.125, 92 * scale), h = Math.max(44.125, 102 * scale);
     const gap = Math.max(4, Math.round(9 * scale));
-    const tags = placeTags(bodies, controls, limits, w, h, gap);
+    const header = byId('timeline').getBoundingClientRect().bottom;
+    const crown = Math.min(...bodies.map(body=>body.top));
+    const lane = {...limits,top:Math.max(header+12.25,crown-h-18)};
+    const row = tagRow(count,lane,w,h);
+    const compact = field.width < 530;
+    const tags = compact ? row : placeTags(bodies, controls, limits, w, h, gap) ?? row;
     const chips = [...this.marks.querySelectorAll<HTMLElement>('.reveal-chip')].map(chip => ({
       chip, index: Number(chip.dataset.number) - 1, rect: chip.getBoundingClientRect(),
     }));
-    const occupied = [...controls, ...bodies, ...tags];
-    for (const {index, chip} of chips) {
-      const tag = tags[index];
+    const footprints = tags.map((r,i) => {
+      const button = buttons[i];
+      const selected = button.getAttribute('aria-pressed')==='true' && !button.classList.contains('wrong');
+      const width = Math.max(44.125,(selected?92:76)*scale);
+      const height = Math.max(44.125,(selected?102:84)*scale);
+      const x = (r.left+r.right)/2;
+      return {left:x-width/2,right:x+width/2,top:r.bottom-height,bottom:r.bottom};
+    });
+    const occupied = [...controls, ...bodies, ...footprints];
+    for (const {x,y,size} of lampPositions(count,this.bearers,field.width)) {
+      const px = field.left + x*field.width/1000, py = field.top + y*field.height/600;
+      const radius = size*field.width/1000;
+      occupied.push({left:px-.34*radius,right:px+.34*radius,top:py-radius/2,bottom:py+radius/2});
+    }
+    for (const {index} of chips) {
+      const tag = footprints[index];
       if (tag && buttons[index].querySelector('.badge')) {
         occupied.push({left: tag.right - 23 * scale, right: tag.right + 26 * scale,
-          top: tag.top - 5 * scale, bottom: tag.top + 56 * scale});
-      }
-      if (!chip.classList.contains('wrong')) {
-        const body = bodies[index];
-        occupied.push({ ...body, left:body.left - field.width * .074, right:body.right + field.width * .074,
-          bottom:body.bottom + field.height * .012 });
+          top: tag.top - (buttons[index].classList.contains('wrong') ? 0 : 5 * scale), bottom: tag.top + 56 * scale});
       }
     }
     buttons.forEach((button, i) => {
       const tag = tags[i];
-      button.hidden = !tag;
-      if (!tag) return; // Numbered cards remain available below the field.
       const body = bodies[i];
       const dx = (tag.left + tag.right - body.left - body.right) / 2;
       const dy = tag.bottom - (body.top + body.bottom) / 2;
@@ -550,8 +573,8 @@ export class Screens {
       const anchor = tag.bottom >= body.top ? (tag.top + tag.bottom) / 2 : tag.bottom;
       // End a side leader at the near edge. A line to the crown from
       // below would cross the face on short screens.
-      const endY = Math.max(body.top - 1, Math.min(anchor, body.bottom + 1));
-      const endX = Math.sign(dx) * Math.max(0, Math.abs(dx) - (body.right - body.left) / 2 - 1);
+      const endY = anchor < body.top ? body.top - 1 : Math.min(anchor, body.bottom + 1);
+      const endX = anchor < body.top ? dx : Math.sign(dx) * Math.max(0, Math.abs(dx) - (body.right - body.left) / 2 - 1);
       const distance = Math.hypot(endX, endY - anchor);
       let leader = button.querySelector('u');
       if (!leader) button.append(leader = document.createElement('u'));
@@ -561,7 +584,7 @@ export class Screens {
       leader.style.transform = 'translateX(-50%) rotate(' + Math.atan2(endX, endY - anchor) + 'rad)';
     });
     for (const {chip, index, rect} of chips) {
-      const tag = tags[index];
+      const tag = footprints[index];
       const box = tag && rect.width && placeVerdict(tag, limits, rect.width, rect.height, occupied);
       chip.style.visibility = box ? 'visible' : 'hidden';
       if (!box) continue;
@@ -603,7 +626,9 @@ export class Screens {
           status.textContent = '✓';
         } else if (bearer) {
           button.classList.add('missed');
-          status.textContent = 'LIT';
+          status.textContent = 'BEARER';
+          button.setAttribute('aria-label', `Mask ${number}, missed bearer`);
+          byId('bearers').append(part('span', number + ' BEARER'));
         } else if (chosen) {
           button.classList.add('wrong');
           status.textContent = '×';

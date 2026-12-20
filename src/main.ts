@@ -522,7 +522,7 @@ class Theatre {
       if (locked === 'locked') {
         this.sound.lock();
         this.screens.updateChoices(show);
-        this.screens.alertAnswer('Answer sealed. Wait for the bell.');
+        this.screens.alertAnswer('Answer sealed. Wait for the bell.', false);
       }
       return true;
     }
@@ -536,7 +536,7 @@ class Theatre {
       this.sound.select(result === 'removed');
       this.screens.updateChoices(show);
       const count = show.performance.dances[show.scene.act].act.lightCount - show.chosen.size;
-      this.screens.alertAnswer(count ? `Choose ${count} more.` : 'Ready to confirm.');
+      this.screens.alertAnswer(count ? `Choose ${count} more.` : 'Ready to confirm.', !count);
     }
     return result !== 'ignored';
   }

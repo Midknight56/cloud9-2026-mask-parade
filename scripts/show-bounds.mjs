@@ -2,7 +2,9 @@ import { ACTS, makeDance, MOTIF_COUNT } from '../dist/dance/paths.js';
 import { speedBound } from '../dist/dance/validate.js';
 
 export const sizes = [[360,640],[360,800],[360,844],[390,844],[500,320],[540,360],[640,360],
-  [844,390],[1024,768],[1280,600],[1280,720],[1366,768],[1440,900],[1440,960],[1920,1080]];
+  [844,390],[1024,768],[1280,600],[1280,720],[1366,768],[1440,900],[1440,960],[1920,1080],
+  [768,1024],[820,1180],[2560,1080],[1920,900],[1920,1200],[499,360],[500,360],
+  [1065,720],[1066,720],[1280,599],[1280,675],[1280,676],[1441,811],[1000,800],[1001,800],[1244,720],[1245,720],[1280,699],[1280,700],[585,390],[586,390],[1280,980],[1280,979]];
 
 // Cache outer extents in unit columns. Pad every interval by the maximum
 // distance to its nearest sample, including the cue lamp and moving boots.
@@ -33,7 +35,7 @@ export function auditShow({top,bottom}) {
   const describe = (n,r) => [name(n), ...[r.x,r.y,r.width,r.height].map(x=>+x.toFixed(2))];
   const gap = (a,b) => Math.max(a.left-b.right,b.left-a.right,a.top-b.bottom,b.top-a.bottom);
   const visible = s => [...document.querySelectorAll(s)].filter(n => box(n).width && getComputedStyle(n).visibility !== 'hidden');
-  const fixed = visible('.mast-logo,#pause,#play-mode,#timeline,#act-name,#scores,#dance-ticker,#play-footer,#selection-count,#outcome,#next-dance,#feedback,#confirm,#pick-bar');
+  const fixed = visible('.mast-logo,#pause,#play-mode,#timeline,#act-name,#scores,#dance-ticker,#play-footer,#selection-count,#outcome,#next-dance,#bearers,#feedback,#confirm,#pick-bar');
   const marks = visible('.mark'), picks = visible('.pick'), buttons = visible('.mark,.pick,#pause,#confirm');
   if (!marks.length || marks.length !== picks.length) issues.push(['missing targets',marks.length,picks.length]);
   if (document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight) issues.push(['scroll']);
@@ -65,10 +67,16 @@ export function auditShow({top,bottom}) {
   for (const row of visible('#dance-ticker li')) {
     if (box(row.lastElementChild).right > box(row).right - box(row).height*.15) issues.push(['clipped feed',describe(row,box(row))]);
   }
-  const bodies = marks.map(n => {
+  for (const group of ['#scores > div','#dance-ticker li']) {
+    const rows = visible(group);
+    if (rows.length===2 && gap(...rows.map(box))<11.98) issues.push(['siblings',group]);
+  }
+  const sizes = {4:[352,410,352,410],5:[410,352,436,352,410],6:[352,396,352,422,352,410]};
+  const bodies = marks.map((n,i) => {
     const x = field.left + parseFloat(n.style.left)*field.width/100;
     const y = field.top + parseFloat(n.style.top)*field.height/100;
-    return {left:x-23*sx,right:x+23*sx,top:y-47*sy,bottom:y+47*sy};
+    const h = sizes[marks.length][i]*field.height/918*(marks.length===6?Math.min(1,field.width/370):1), w=h*267/758;
+    return {left:x-w/2,right:x+w/2,top:y-h/2,bottom:y+h/2};
   });
   for (const [i,n] of marks.entries()) {
     const card = picks[i];
@@ -76,7 +84,8 @@ export function auditShow({top,bottom}) {
   }
   for (const [i,n] of fixed.entries()) {
     const a = box(n);
-    for (const other of fixed.slice(i+1)) if (gap(a,box(other))<-.01) issues.push(['panels',describe(n,a),describe(other,box(other))]);
+    for (const body of bodies) if (gap(a,body)<0) issues.push(['standing',describe(n,a),body]);
+    for (const other of fixed.slice(i+1)) if (gap(a,box(other))<11.98) issues.push(['panels',describe(n,a),describe(other,box(other))]);
     for (let x=0; x<1000; x++) {
       if (bottom[x]<0 || field.left+(x+55)*sx<a.left || field.left+(x-50)*sx>a.right) continue;
       if (field.top+top[x]*sy<a.bottom && field.top+bottom[x]*sy>a.top) {
@@ -86,13 +95,35 @@ export function auditShow({top,bottom}) {
   }
   for (const leader of visible('.mark u')) {
     const r = box(leader);
-    for (const body of bodies) if (gap(r,body) < -.05) issues.push(['line over body',describe(leader,r),body]);
+    if (r.height>100 && field.width<530) issues.push(['distant number',describe(leader,r)]);
+    // Test the rotated strip, not the empty corners of its enclosing box.
+    const shape = new DOMMatrix(getComputedStyle(leader).transform);
+    const x = (r.left+r.right - shape.c*leader.offsetHeight)/2;
+    const y = (r.top+r.bottom - shape.d*leader.offsetHeight)/2;
+    for (let t=0; t<leader.offsetHeight; t+=.25) {
+      const px=x+t*shape.c, py=y+t*shape.d;
+      for (const body of bodies) if (px>body.left-1 && px<body.right+1 && py>body.top-1 && py<body.bottom+1)
+        issues.push(['line over body',describe(leader,r),body]);
+    }
   }
   const labels = visible('.mark,.reveal-chip,.mark .badge');
+  for (const n of [...labels,...fixed]) {
+    const r=box(n);
+    if (Math.min(r.left,r.top,innerWidth-r.right,innerHeight-r.bottom)<15.99) issues.push(['edge',describe(n,r)]);
+  }
+  const misses = visible('.pick.missed');
+  if (misses.length !== visible('.pick.missed .pick-status,#bearers > span').length) issues.push(['missing verdict']);
+  for (const n of misses) {
+    const digits = n.querySelector('.pick-number'), word = n.querySelector('.pick-status');
+    if (box(word).height && box(word).top < box(digits).top) issues.push(['status above number']);
+  }
+  for (const status of visible('.pick.missed .pick-status, #bearers')) {
+    if (parseFloat(getComputedStyle(status).fontSize)<12 || !/bearer/i.test(status.textContent)) issues.push(['missed',describe(status,box(status))]);
+  }
   for (const [i,n] of labels.entries()) {
     const a=box(n);
     for (const other of [...labels.slice(i+1),...fixed]) {
-      if (!n.contains(other) && gap(a,box(other))<0) issues.push(['label',describe(n,a),describe(other,box(other))]);
+      if (!n.contains(other) && gap(a,box(other))<11.98) issues.push(['label',describe(n,a),describe(other,box(other))]);
     }
     for (const [j,body] of bodies.entries()) if (gap(a,body)<=0) issues.push(['body',describe(n,a),j+1]);
   }

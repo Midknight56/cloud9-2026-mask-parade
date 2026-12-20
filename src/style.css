@@ -1194,6 +1194,10 @@ html.reduced-decoration .game { background-image: none; }
 #act-marker, #act-name, #scenery, #spotlights, #timeline:empty { display: none; }
 .game[data-screen="show"] {
   --u: min(100vw / 1920, 100vh / 1080);
+  --mast-top: max(16px,calc(16 * var(--u)));
+  --mode-top: calc(var(--mast-top) + 60 * var(--u) + 12px);
+  --pause-top: calc(var(--mode-top) + 38 * var(--u) + 12px);
+  --act-top: max(16px,calc(18 * var(--u)));
   --base: max(16px, calc(16 * var(--u)));
   --card: max(44px, calc(78 * var(--u)));
   --slope: calc(14 * var(--u));
@@ -1217,52 +1221,60 @@ html.reduced-decoration .game { background-image: none; }
   mask-image: radial-gradient(ellipse 60% 30% at 50% 22%, black, transparent);
   mix-blend-mode: screen; opacity: .4;
 }
-#scenery::before {
+.game:is([data-phase="cue"],[data-phase="track"]) #scenery::before {
   content: ''; background: url('./arena-b.jpg') center 86% / 175% 420% no-repeat; opacity: .7;
   inset: 32% 22% 39%;
   mask-image: radial-gradient(ellipse 50% 62%, black 30%, transparent 100%);
 }
 #sparks { mix-blend-mode: screen; }
-#scenery { will-change: transform; }
 .game[data-screen="show"] #stage::after {
   content: ''; background: linear-gradient(#030610f0, #030610c7 68%, transparent) top / 100% calc(150 * var(--u)) no-repeat,
     radial-gradient(ellipse at 50% 56%, transparent 54%, rgba(0,4,14,.62));
 }
 #spotlights i {
-  position: absolute; width: 15.69%; height: 5.66%; border-radius: 50%;
-  border: max(1px, calc(3 * var(--u))) solid #ffd678; transform: translate(-50%, 85%);
+  position: absolute; width: var(--pool); height: 5.66%; border-radius: 50%;
+  transform: translate(-50%,calc(var(--feet) - 50%));
+}
+#spotlights i::after {
+  content: ''; position: absolute; width: var(--width); height: var(--height);
+  left: 50%; top: 50%; transform: translateX(-50%) scaleY(-1);
+  background: url('./mask-b.png') center / contain no-repeat;
+  opacity: .3; mask-image: linear-gradient(0deg, #000 1%, transparent 62%);
+}
+#spotlights i.lit {
+  border: max(1px, calc(3 * var(--u))) solid #ffd678;
   box-shadow: 0 0 calc(28 * var(--u)) #ffcd5ae6, inset 0 0 calc(22 * var(--u)) #ffcd5a8c;
 }
-#spotlights i::before {
-  content: ''; position: absolute; bottom: 50%; left: 18%; width: 64%; height: 390%;
+#spotlights i.lit::before {
+  content: ''; position: absolute; bottom: 50%; left: 18%; width: 64%; height: calc(var(--height) + 40 * var(--u));
   background: linear-gradient(#ffd678a8, transparent);
   clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%);
 }
 .game[data-screen="show"] .live-panel, #selection-row { display: contents; }
-.house .game[data-screen="show"] .mast { display: flex; inset: calc(16 * var(--u)) auto auto calc(64 * var(--u)); pointer-events: none; }
-.game[data-screen="show"] .mast-logo { display: block; font: 700 calc(68 * var(--u))/1 Teko, sans-serif; letter-spacing: .06em; white-space: nowrap; }
+.house .game[data-screen="show"] .mast { display: flex; inset: var(--mast-top) auto auto calc(64 * var(--u)); pointer-events: none; }
+.game[data-screen="show"] .mast-logo { display: block; font: 700 calc(68 * var(--u))/calc(60 * var(--u)) Teko, sans-serif; letter-spacing: .06em; white-space: nowrap; }
 .game[data-screen="show"] .mast-logo :is(small,.seal), #act-name::before { display: none; }
 #play-mode, #pause, #scores, #timeline, #play-footer, #phase-title, #phase-description,
 #selection-count, #outcome, #feedback, #confirm, #next-dance, #pick-bar, #dance-ticker {
   position: absolute; z-index: 5; margin: 0; text-transform: uppercase;
 }
 #play-mode {
-  left: calc(52 * var(--u)); top: calc(88 * var(--u)); padding: 0 calc(16 * var(--u)); font: 700 calc(24 * var(--u))/calc(38 * var(--u)) Teko, sans-serif;
+  left: calc(52 * var(--u)); top: var(--mode-top); padding: 0 calc(16 * var(--u)); font: 700 calc(24 * var(--u))/calc(38 * var(--u)) Teko, sans-serif;
   letter-spacing: .12em; color: #1a1204; background: var(--gold);
 }
 #pause {
-  left: calc(56 * var(--u)); top: calc(126 * var(--u) + 12px); padding: 0; min-height: 0;
-  height: max(34px, calc(44 * var(--u))); width: max(88px, calc(106 * var(--u))); font: 600 max(14px, calc(18 * var(--u)))/1 Teko, sans-serif;
+  left: calc(56 * var(--u)); top: var(--pause-top); padding: 0; min-height: 0;
+  height: max(34px, calc(44 * var(--u))); width: max(92px, calc(106 * var(--u))); font: 600 max(14px, calc(18 * var(--u)))/1 Teko, sans-serif;
   letter-spacing: .06em; color: var(--beam);
 }
 #pause kbd { font: 700 .82em/1 Rajdhani, sans-serif; margin-left: .16em; padding: .1em .22em; }
 .game[data-screen="show"] #act-name {
-  display: block; left: 50%; top: calc(18 * var(--u)); margin: 0; transform: translateX(-50%);
+  display: block; left: 50%; top: var(--act-top); margin: 0; transform: translateX(-50%);
   font: 600 calc(42 * var(--u))/1 Teko, sans-serif; color: var(--ivory); letter-spacing: .10em; word-spacing: .10em;
 }
 #act-name b { color: var(--gold); }
 #timeline {
-  display: flex; top: calc(72 * var(--u)); left: 50%; transform: translateX(-50%); width: calc(880 * var(--u)); height: calc(58 * var(--u));
+  display: flex; top: calc(var(--act-top) + 42 * var(--u) + 12px); left: 50%; transform: translateX(-50%); width: calc(880 * var(--u)); height: calc(58 * var(--u));
   gap: calc(8 * var(--u)); pointer-events: none;
 }
 #timeline span {
@@ -1284,7 +1296,7 @@ html.reduced-decoration .game { background-image: none; }
   box-shadow: 0 0 calc(26 * var(--u)) #ffd678a6; text-shadow: 0 1px 4px #000d;
 }
 #timeline span::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--fill,0%); background: linear-gradient(90deg,#ffd566eb,#ffd56680); }
-#scores { top: calc(22 * var(--u)); right: calc(56 * var(--u)); display: flex; gap: calc(14 * var(--u)); }
+#scores { top: max(16px,calc(22 * var(--u))); right: calc(56 * var(--u)); display: flex; gap: max(12px,calc(14 * var(--u))); }
 #scores > div {
   display: grid; justify-items: start; justify-content: center; gap: 0; margin: 0; padding: calc(6 * var(--u)) 0 calc(8 * var(--u));
   width: calc(150 * var(--u)); height: calc(99 * var(--u)); background: #070c1ee6; border: max(1px,calc(2 * var(--u))) solid #bfe9ff73;
@@ -1296,7 +1308,7 @@ html.reduced-decoration .game { background-image: none; }
 #play-best span { color: #3a2608; }
 #play-best b { color: #1a1204; }
 #dance-ticker {
-  display: grid; gap: calc(10 * var(--u)); left: calc(56 * var(--u)); top: max(calc(196 * var(--u)), calc(126 * var(--u) + 58px));
+  display: grid; gap: 12px; left: calc(56 * var(--u)); top: max(calc(196 * var(--u)), calc(var(--pause-top) + max(34px,44 * var(--u)) + 12px));
   padding: 0; list-style: none; pointer-events: none;
 }
 #dance-ticker li {
@@ -1325,7 +1337,7 @@ html.reduced-decoration .game { background-image: none; }
 #selection-count b:first-child { margin-right: .42em; }
 #selection-count b:last-child, #outcome b:first-child { margin-left: .42em; }
 #selection-count, #outcome, #phase-title, #phase-description {
-  left: calc(251 * var(--u)); bottom: calc(var(--base) + var(--card) + 4 * var(--u));
+  left: calc(251 * var(--u)); bottom: calc(var(--base) + var(--card) + 12px);
   color: var(--beam); font: 600 calc(34 * var(--u))/1.32 Teko, sans-serif;
   letter-spacing: .236em; text-shadow: 0 2px 6px black, 0 1px 3px black; white-space: nowrap;
 }
@@ -1335,7 +1347,7 @@ html.reduced-decoration .game { background-image: none; }
   width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); left: 0; bottom: 0;
 }
 #feedback {
-  bottom: var(--base); right: calc(25 * var(--u)); width: calc(275 * var(--u)); padding: .25em; min-height: 0;
+  bottom: var(--base); right: max(16px,calc(25 * var(--u))); width: calc(267 * var(--u)); padding: .25em; min-height: 0;
   background: #070c1eed; color: var(--beam); font: 600 calc(19 * var(--u))/1.15 Rajdhani, sans-serif; text-transform: none;
 }
 #feedback:empty { display: none; }
@@ -1358,16 +1370,16 @@ html.reduced-decoration .game { background-image: none; }
   background: linear-gradient(#ffe59a,#e9a82e) #ffe08a; color: #1a1204; border-color: #fff3c4;
 }
 .pick[aria-pressed="true"]:not(.wrong) .pick-avatar { border-color: #6b4508; }
-.pick.missed { border: 2px dashed var(--gold-bright); }
-.pick.missed .pick-status { color: var(--gold-bright); font-size: .42em; }
+.pick.missed { position: relative; border: 2px dashed var(--gold-bright); }
+.pick.missed .pick-status { color: var(--gold-bright); font-size: max(12px,calc(16 * var(--u))); }
 .pick.wrong { border-color: #9fb4c8; }
 .pick.wrong .pick-status { color: #f08a7e; font-size: .72em; }
 #confirm, #next-dance {
   bottom: var(--base); left: calc(1290 * var(--u)); width: calc(300 * var(--u)); font-size: calc(38 * var(--u)); letter-spacing: .11em;
   color: #f6f1e480; background: #8e9bb82e; border-color: #8e9bb880; box-shadow: none;
 }
-#next-dance { left: calc(1282 * var(--u)); width: calc(316 * var(--u)); font-size: calc(36 * var(--u)); letter-spacing: .075em; pointer-events: none; }
-#confirm kbd, #next-dance kbd {
+#next-dance { left: calc(1282 * var(--u)); width: calc(316 * var(--u)); font-size: calc(36 * var(--u)); letter-spacing: .075em; cursor: default; }
+#confirm kbd, #next-dance [role="timer"] {
   padding: calc(1 * var(--u)) calc(8 * var(--u)); border: max(1px,calc(2 * var(--u))) solid currentColor; border-radius: calc(5 * var(--u));
   color: inherit; font: 700 calc(18 * var(--u))/1.3 Rajdhani,sans-serif; letter-spacing: .04em; text-transform: none;
 }
@@ -1393,7 +1405,7 @@ html.reduced-decoration .game { background-image: none; }
   position: absolute; top: calc(-4 * var(--u)); right: calc(-25 * var(--u)); width: calc(40 * var(--u)); height: calc(40 * var(--u)); display: grid; place-items: center;
   border: calc(3 * var(--u)) solid white; border-radius: 50%; background: #1e7a5e; font: 700 calc(23 * var(--u))/1 Rajdhani,sans-serif; color: white;
 }
-.mark.wrong .badge { background: #b03a30; }
+.mark.wrong .badge { top: 0; background: #b03a30; }
 .reveal-chip {
   position: absolute; transform: translateX(-50%) skewX(-12deg); pointer-events: none;
   padding: calc(4 * var(--u)) calc(18 * var(--u)) calc(5 * var(--u)); background: #070c1eeb; border: max(1px,calc(2 * var(--u))) solid #9fb4c8; color: #eaf6ff;
@@ -1404,34 +1416,35 @@ html.reduced-decoration .game { background-image: none; }
 .reveal-chip.missed { border-style: dashed; border-color: var(--gold-bright); color: var(--gold-bright); }
 
 @media (max-height: 810px), (max-width: 1440px) {
-  #dance-ticker { left: calc(24 * var(--u)); }
+  #dance-ticker { left: max(16px,calc(24 * var(--u))); }
+  #selection-count, #outcome { letter-spacing: .19em; }
   .pick { gap: calc(6 * var(--u)); padding-left: calc(20 * var(--u)); }
   #pick-bar:has(:nth-child(6)) .pick { padding-left: calc(14 * var(--u)); gap: calc(2 * var(--u)); font-size: calc(40 * var(--u)); }
   #next-dance, #confirm { letter-spacing: .06em; }
 }
-@media (min-height: 600px) and (max-height: 675px) and (min-width: 1066px) {
-  .game[data-screen="show"] :is(#art, #marks, #spotlights) { height: 83%; width: 77.8125%; }
+@media (min-height: 600px) and (max-height: 699px) and (min-width: 1066px), (min-width: 1066px) and (max-width: 1244px) and (min-height: 600px) and (min-aspect-ratio: 5/4) {
+  .game[data-screen="show"] :is(#art, #marks, #spotlights) { top: 9.7%; height: 81%; width: 75.9375%; }
 }
 #announcer { top: 0; left: 0; }
 @media (max-height: 599px), (max-width: 1065px), (max-aspect-ratio: 5/4) {
   .game[data-screen="show"] {
     width: 100vw; height: 100svh; min-height: 0; --card: 44px; --base: 16px; --slope: 3px;
-    --field: min(86vw, (100svh - 135px) * 5 / 3);
+    --field: min(86vw, (100svh - 170px) * 5 / 3);
     background-size: cover;
   }
   .game[data-screen="show"] #stage { position: absolute; inset: 0; height: 100%; width: 100%; aspect-ratio: auto; overflow: visible; }
   .game[data-screen="show"] :is(#art, #marks, #spotlights) {
-    top: calc((100% - 44px - var(--field) * .6) / 2); width: var(--field); height: calc(var(--field) * .6);
+    top: calc((100% - 32px - var(--field) * .6) / 2); width: var(--field); height: calc(var(--field) * .6);
   }
   .game[data-screen="show"] .mast, .game[data-screen="show"] #play-mode, #dance-ticker, .reveal-chip, .mark .badge { display: none !important; }
-  .game[data-screen="show"] #act-name { top: 3px; font-size: 14px; letter-spacing: .05em; }
-  #timeline { width: min(47vw,420px); height: 22px; top: 21px; gap: 3px; }
+  .game[data-screen="show"] #act-name { top: 16px; font-size: clamp(12px,2.5vw,14px); letter-spacing: .05em; }
+  #timeline { width: min(45vw,420px); height: 22px; top: 42px; gap: 3px; }
   #timeline span, #timeline span:last-child { font-size: 13px; letter-spacing: .04em; }
   #timeline span:first-child, #timeline span:last-child { flex-grow: 195; }
   #timeline b { left: 50%; transform: translate(-50%,-50%) skewX(18deg); }
   #timeline em { display: none; }
   #pause { left: 16px; top: 16px; width: 82px; height: 34px; font-size: 13px; }
-  #scores { right: 16px; top: 8px; gap: 4px; }
+  #scores { right: 16px; top: 16px; gap: 12px; }
   #scores > div, #scores #play-best { height: 36px; width: 48px; padding: 1px; }
   #scores span { font-size: 10px; letter-spacing: .06em; }
   #scores b { font-size: 20px; }
@@ -1444,24 +1457,50 @@ html.reduced-decoration .game { background-image: none; }
   }
   .pick-avatar { display: none; }
   .pick-status { font-size: 10px; }
-  .pick.missed .pick-status { font-size: 9px; }
-  .pick.missed { gap: 0; }
-  #confirm, #next-dance { left: auto; right: 16px; width: 132px; font-size: 17px; gap: 3px; }
+  .pick.missed .pick-status { font-size: 12px; }
+  .pick.missed, #pick-bar:has(:nth-child(6)) .pick.missed { gap: 0; flex-direction: column; font-size: 15px; line-height: .92; }
+  #confirm, #next-dance { left: auto; right: 16px; width: min(132px,100vw - 368px); font-size: 17px; gap: 3px; }
   #next-dance { font-size: 16px; }
-  #confirm kbd, #next-dance kbd { font-size: 11px; padding: 0 3px; }
-  #selection-count, #outcome, #phase-title, #phase-description { bottom: 65px; left: 84px; font-size: 17px; letter-spacing: .08em; }
+  #confirm kbd, #next-dance [role="timer"] { font-size: 11px; padding: 0 3px; }
+  #selection-count, #outcome, #phase-title, #phase-description { bottom: 72px; left: 84px; font-size: 17px; letter-spacing: .08em; }
   #phase-description { bottom: 28px; font-size: 15px; }
-  #feedback { right: 16px; width: 31%; bottom: 66px; font-size: 12px; }
+  #feedback { right: 16px; width: 31%; bottom: 72px; font-size: 12px; }
 }
-@media (max-width: 499px), (max-aspect-ratio: 5/4) {
-  .game[data-screen="show"] { --field: min(98vw, (100svh - 216px) * 5 / 3); }
-  .game[data-screen="show"] :is(#art, #marks, #spotlights) { top: calc((100% - 72px - var(--field) * .6) / 2); }
-  .game[data-screen="show"] #act-name { top: 61px; font-size: clamp(16px,5vw,24px); }
-  #timeline { top: 90px; width: 84vw; height: 26px; }
+@media (max-width: 499px) and (min-height: 500px), (max-aspect-ratio: 5/4) and (min-height: 500px) {
+  .game[data-screen="show"] { --field: min(98vw, (100svh - 344px) * 5 / 3); }
+  .game[data-screen="show"] :is(#art, #marks, #spotlights) { top: calc((100% + 30px - var(--field) * .6) / 2); }
+  .game[data-screen="show"] #act-name { top: 82px; font-size: clamp(16px,5vw,24px); }
+  #timeline { top: 118px; width: 84vw; height: 26px; }
   #pick-bar { left: 50%; transform: translateX(-50%); bottom: 76px; }
   .pick, #pick-bar:has(:nth-child(6)) .pick { width: clamp(44px, (100vw - 94px) / 6, 88px); }
-  #play-footer { left: 50%; top: 5px; transform: translateX(-50%); }
-  #selection-count, #outcome, #phase-title, #phase-description { bottom: 128px; left: 50%; transform: translateX(-50%); font-size: 21px; }
+  #play-footer { left: 50%; top: 16px; transform: translateX(-50%); }
+  #selection-count, #outcome, #phase-title, #phase-description { bottom: 132px; left: 50%; transform: translateX(-50%); font-size: 21px; }
   #phase-description { bottom: 80px; font-size: 16px; }
   #feedback { left: 16px; right: auto; width: calc(100% - 180px); bottom: 16px; font-size: 12px; }
+}
+
+#bearers { display: none; }
+@media (min-width: 1066px) and (min-height: 600px) and (min-aspect-ratio: 5/4) {
+  .pick.missed .pick-status { position: absolute; bottom: 7px; right: 14%; line-height: 1; }
+  .pick.missed .pick-number { transform: translateY(-.22em); font-size: .67em; }
+  #pick-bar:has(:nth-child(6)) .pick.missed { justify-content: center; gap: 0; padding: 0; }
+  #pick-bar:has(:nth-child(6)) .pick.missed .pick-avatar { display: none; }
+  #pick-bar:has(:nth-child(6)) .pick.missed .pick-status { right: auto; }
+  .game:has(.pick:nth-child(6)) :is(#selection-count,#outcome) { letter-spacing: .115em; }
+  .marks:has(.mark:nth-of-type(6)) .badge { top: 1px; right: 1px; }
+}
+@media (max-width: 585px) {
+  .pick.missed .pick-status { display: none; }
+  #bearers:not(:empty) {
+    display: grid; position: absolute; left: 16px; top: 76px; color: var(--gold-bright);
+    font: 700 14px/1.25 Teko,sans-serif; z-index: 5;
+  }
+}
+@media (max-width: 499px) and (min-height: 500px), (max-aspect-ratio: 5/4) and (min-height: 500px) {
+  #bearers:not(:empty) { top: auto; bottom: 172px; left: 50%; transform: translateX(-50%); }
+  #confirm, #next-dance { width: 132px; }
+}
+
+@media (min-width: 1441px) and (min-height: 811px) and (max-height: 979px) {
+  #outcome { letter-spacing: .19em; }
 }
