@@ -763,6 +763,9 @@ dialog h2 { font: 600 clamp(2rem, 5.4vw, 2.8rem)/1 Teko, sans-serif; }
 .check-row small { color: var(--dim); font: 500 .95rem/1.25 Rajdhani, sans-serif; }
 .check-row input { accent-color: var(--gold); }
 .operator-pin input { border: 1px solid var(--beam); background: var(--midnight); color: var(--ivory); font: 600 1.1rem/1 Rajdhani, sans-serif; }
+/* The page is one column of at most 860 px, and the header and the sheet fill it. The stage layout further down centres
+   every item at its own width, which left the header narrower than the sheet. */
+.house.playbill-page { width: min(100%, 860px); margin-inline: auto; justify-items: stretch; }
 .playbill-page .mast {
   /* The show draws its header over the stage. Here it stays in the page, above the sheet. */
   position: static;

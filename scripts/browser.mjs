@@ -1031,20 +1031,26 @@ async function probeBoothWiring(browser) {
   await expect(bill.locator('#playbill-alias')).toHaveText('ABC');
   await expect(bill.locator('#playbill-booth')).toHaveText('Configured playbill booth');
   await expect(bill.locator('#playbill-best')).toHaveText('Score to beat 725');
-  // Guests open this page on a phone from the QR code. The header must never sit over the heading of the sheet.
+  // Guests open this page on a phone from the QR code. The header must never sit over the heading of the sheet, and it
+  // spans the same width as the sheet (the same left and right edges within 1 px).
   const billSize = bill.viewportSize();
-  for (const [width, height] of [[360, 640], [390, 844], [844, 390], [768, 1024], [1280, 720], [1920, 1080]]) {
+  for (const [width, height] of [[360, 640], [390, 844], [844, 390], [768, 1024], [1000, 800], [1280, 720], [1920, 1080], [2560, 1080]]) {
     await bill.setViewportSize({ width, height });
-    const covered = await bill.evaluate(() => {
+    const { covered, left, right } = await bill.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
-      const header = box('.mast');
-      return ['.playbill-sheet .eyebrow', '#playbill-title'].filter(selector => {
-        const text = box(selector);
-        return Math.min(header.bottom, text.bottom) - Math.max(header.top, text.top) > 1 &&
-          Math.min(header.right, text.right) - Math.max(header.left, text.left) > 1;
-      });
+      const header = box('.mast'), sheet = box('.playbill-sheet');
+      return {
+        covered: ['.playbill-sheet .eyebrow', '#playbill-title'].filter(selector => {
+          const text = box(selector);
+          return Math.min(header.bottom, text.bottom) - Math.max(header.top, text.top) > 1 &&
+            Math.min(header.right, text.right) - Math.max(header.left, text.left) > 1;
+        }),
+        left: header.left - sheet.left, right: header.right - sheet.right,
+      };
     });
     assert.deepEqual(covered, [], `The header covers the playbill heading at ${width}x${height}`);
+    assert.ok(Math.abs(left) <= 1 && Math.abs(right) <= 1,
+      `The header is not as wide as the sheet at ${width}x${height}: its edges are ${left.toFixed(1)} and ${right.toFixed(1)} px off`);
   }
   await bill.setViewportSize(billSize);
   await bill.goto(url + 'playbill.html#ver=9');
