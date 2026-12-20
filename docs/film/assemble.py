@@ -118,7 +118,7 @@ captions = [
     span("a2", 0.0, 7.0, "The playbill shows lanterns found, the speed bonus and the answer time."),
     span("a2", 7.0, 14.0, "Top ten guests add initials. Then the random name stays."),
     span("a3", 0.0, 4.0, "The second screen marquee updates by itself."),
-    span("a4", 0.0, 5.0, "Scan the QR code and the same playbill opens on a phone."),
+    span("a4", 0.0, 5.0, "The QR code opens the same playbill page, drawn from the link alone."),
     span("a5", 0.0, 7.0, "Next guest. A second visitor starts at once, with nothing carried over."),
     span("a5", 7.0, 14.0, "This visitor picks one wrong mask, so the score drops."),
     span("a5", 14.0, 22.0, "Every dance has its own paths and cue. A run lasts 56 seconds."),
