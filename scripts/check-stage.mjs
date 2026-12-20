@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { resolve } from 'node:path';
+import { checkDrawnLamps, drawnLamps } from './lamp-probe.mjs';
 
 const root = resolve(process.argv[2] ?? 'dist');
 const file = await readFile(resolve(root, 'release.json'));
@@ -236,6 +237,11 @@ try {
   assert.equal(report.art.lobby,'local');
   assert.deepEqual(report.art.pixels,[30,108,161,255]);
   assert.deepEqual(report.art.bleed,{transparent:0,reducedOpaque:255});
+  if (source === 'local') {
+    report.lamps = await page.evaluate(drawnLamps);
+    checkDrawnLamps(report.lamps);
+    console.log('Lantern draw: dances 5 and 6 hang each lantern at its bearer\'s hip, over the dancers; dances 1 to 4 keep the aisle, behind them');
+  }
   report.sound = await page.evaluate(async () => {
     const { TheatreSound } = await import('/play/sound.js');
     const original = window.AudioContext;

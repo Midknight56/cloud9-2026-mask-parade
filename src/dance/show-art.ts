@@ -57,15 +57,30 @@ export function lampCutout(source: HTMLImageElement) {
 
 interface Lamp extends Point { size: number }
 
+// Two bearers that stand next to each other face away from each other. Two that do not face the middle of the row.
+const facing = (count: number, numbers: number[]) => {
+  const adjacent = Math.abs(numbers[0]-numbers[1])===1;
+  return numbers.map((n,i) => adjacent ? Math.sign(n-numbers[1-i]) : n<=count/2 ? 1 : -1);
+};
+
+// Six dancer dances hang each lantern in front of the hip of its bearer: 30% of a body width to the side, 8% of a
+// body height below the stop, 80 stage units wide. The paper reaches a few units past its own bearer, stops short of
+// every other dancer and stays below every head. It is painted after the standing figures, so it is the one overlap
+// the show allows.
+const HIP = { reach: .30, drop: .08, size: 80 };
+
 // The tilted paper occupies at most 33% of the image on either side.
 // Search both assignments together, preserving the original lantern order.
 export function lampPositions(count: number, numbers: number[], fieldWidth: number): Lamp[] {
   const row = stops(count);
+  const sides = facing(count,numbers);
+  if (count===6) return numbers.map((n,k) => {
+    const point = row[n-1], body = standingSize(point,fieldWidth,count);
+    return {x: point.x + sides[k]*HIP.reach*body.width, y: point.y + HIP.drop*body.height, size: HIP.size};
+  });
   // Five transparent columns on each edge of the 267 px portrait.
   const gap = Math.max(16.6/1.53,4000/Math.max(250,fieldWidth));
   const halves = row.map(p=>standingSize(p,fieldWidth,count).width*(.5-5/267));
-  const adjacent = Math.abs(numbers[0]-numbers[1])===1;
-  const sides = numbers.map((n,i) => adjacent ? Math.sign(n-numbers[1-i]) : n<=count/2 ? 1 : -1);
   for (let size=90; size>=1; size--) {
     const r = .33*size;
     const result: Lamp[] = [];

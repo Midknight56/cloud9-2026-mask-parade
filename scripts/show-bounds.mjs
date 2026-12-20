@@ -25,7 +25,10 @@ export function sweep(act) {
 }
 
 // Runs in the page. Do not share the production placement search.
-export function auditShow({top,bottom}) {
+// `lamp` is the six dancer lantern rule: a lantern hangs `reach` body widths to the side of its bearer, `drop` body
+// heights below the bearer's centre, and is `size` stage units wide. A test may pass a wrong rule to prove the audit
+// still catches a lantern over a face, a tag or another dancer.
+export function auditShow({top,bottom,lamp = {reach:.30,drop:.08,size:80}}) {
   const box = node => node.getBoundingClientRect();
   const rect = s => box(document.querySelector(s));
   const field = rect('#marks');
@@ -126,6 +129,46 @@ export function auditShow({top,bottom}) {
       if (!n.contains(other) && gap(a,box(other))<11.98) issues.push(['label',describe(n,a),describe(other,box(other))]);
     }
     for (const [j,body] of bodies.entries()) if (gap(a,body)<=0) issues.push(['body',describe(n,a),j+1]);
+  }
+  // The lanterns are painted on the stage, so measure them from the rule, never from the production search. Only
+  // the six dancer reveal has hip lanterns. The one allowed contact is a lantern over the body of its own bearer.
+  const allowed = [{what:'lantern',over:'the body of its own bearer'}];
+  const bearers = marks.flatMap((n,i)=>n.classList.contains('found') || n.classList.contains('missed') ? [i] : []);
+  if (marks.length===6 && bearers.length===2) {
+    const near = Math.abs(bearers[0]-bearers[1])===1;
+    const lanterns = bearers.map((i,k)=>{
+      const b = bodies[i], w = b.right-b.left, h = b.bottom-b.top;
+      const side = near ? Math.sign(i-bearers[1-k]) : i+1<=3 ? 1 : -1;
+      const x = (b.left+b.right)/2 + side*lamp.reach*w, y = (b.top+b.bottom)/2 + lamp.drop*h, s = lamp.size*sx;
+      return {number:i+1,left:x-.34*s,right:x+.34*s,top:y-s/2,bottom:y+s/2};
+    });
+    // A label that is on the page but has nowhere to stand is hidden, so nothing shows who was missed. Short and
+    // phone layouts remove the labels on purpose (display none) and the pick cards say BEARER instead.
+    for (const chip of document.querySelectorAll('.reveal-chip')) {
+      if (box(chip).width && getComputedStyle(chip).visibility==='hidden') issues.push(['verdict label hidden',name(chip)]);
+    }
+    const tags = visible('.mark'), badges = visible('.mark .badge'), chips = visible('.reveal-chip');
+    for (const lantern of lanterns) {
+      const text = 'lantern '+lantern.number;
+      if (lantern.left<field.left || lantern.right>field.right || lantern.top<field.top || lantern.bottom>field.bottom) issues.push([text+' outside the field']);
+      for (const [j,body] of bodies.entries()) {
+        const head = {left:body.left,right:body.right,top:body.top,bottom:body.top+.18*(body.bottom-body.top)};
+        if (gap(lantern,head)<0) issues.push([text+' over a face',j+1]);
+        const excused = j+1===lantern.number && allowed.some(contact=>contact.over==='the body of its own bearer');
+        if (gap(lantern,body)<0 && !excused) issues.push([text+' over another dancer',j+1]);
+      }
+      for (const [what,list] of [['tag',tags],['check badge',badges],['verdict label',chips],['control',fixed]]) {
+        for (const node of list) if (gap(lantern,box(node))<0) issues.push([text+' over a '+what,describe(node,box(node))]);
+      }
+      for (const leader of visible('.mark u')) {
+        const r = box(leader), shape = new DOMMatrix(getComputedStyle(leader).transform);
+        const x = (r.left+r.right - shape.c*leader.offsetHeight)/2, y = (r.top+r.bottom - shape.d*leader.offsetHeight)/2;
+        for (let t=0; t<leader.offsetHeight; t+=.25) {
+          const px = x+t*shape.c, py = y+t*shape.d;
+          if (px>lantern.left && px<lantern.right && py>lantern.top && py<lantern.bottom) { issues.push([text+' over a leader line',describe(leader,r)]); break; }
+        }
+      }
+    }
   }
   return issues;
 }

@@ -392,13 +392,16 @@ export class StageArt {
     const standing = !preview && (frame.phase==='answer' || frame.phase==='reveal');
     const count = frame.dancers.length;
     const sizeOf = (actor: Performer) => standingSize(stops(count)[actor.number-1],cssWidth,count);
+    const bearers = frame.dancers.filter(p=>p.lantern).sort((a,b)=>a.lantern-b.lantern);
+    const hangLamps = () => {
+      if (!frame.ribbons.length || !standing || this.quiet || !this.parts) return;
+      const lamps = lampPositions(count,bearers.map(p=>p.number),cssWidth);
+      lamps.forEach((lamp,i)=>paperLamp(ctx,this.lamps[i],i+1,lamp));
+    };
     if (frame.ribbons.length) {
-      const bearers = frame.dancers.filter(p=>p.lantern).sort((a,b)=>a.lantern-b.lantern);
       this.ribbons(ctx, frame.ribbons, frame.time, standing ? bearers.map(p=>sizeOf(p).feet) : []);
-      if (standing && !this.quiet && this.parts) {
-        const lamps = lampPositions(count,bearers.map(p=>p.number),cssWidth);
-        lamps.forEach((lamp,i)=>paperLamp(ctx,this.lamps[i],i+1,lamp));
-      }
+      // Four and five dancer dances keep their lanterns in the aisle, behind the dancers.
+      if (count !== 6) hangLamps();
     }
     if (standing) {
       for (const actor of frame.dancers) {
@@ -412,6 +415,8 @@ export class StageArt {
           ctx.drawImage(sprite, sprite.width*.22,0,sprite.width*.56,sprite.height,x-width/2,y-height/2,width,height);
         }
       }
+      // Six dancer dances hang each lantern in front of its bearer's hip, so it is painted last.
+      if (count === 6) hangLamps();
       return;
     }
     const fade = preview ? 1 : Math.min(1,6*(1-frame.time)/(1-SPREAD));

@@ -384,6 +384,24 @@ try {
   }
   for (const failure of failures) console.log(JSON.stringify(failure));
   assert.equal(failures.length,0,'Live show bounds');
+  // Controls for the audit itself: a six dancer reveal with the lanterns hung in the wrong place must fail it, and the
+  // right place must pass. Without these a lantern audit that never fires would look the same as one that works.
+  await page.setViewportSize({width:1920,height:1080});
+  await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });
+  // Nobody was picked at the timeout, so both bearers show a Missed bearer label. A full reveal shows check badges.
+  for (const [state,what,lamp] of [
+    ['timeout','over a face',{reach:.30,drop:-.42,size:80}],
+    ['timeout','over a tag',{reach:0,drop:-.70,size:80}],
+    ['timeout','over another dancer',{reach:1.1,drop:.08,size:80}],
+    ['timeout','over a verdict label',{reach:.30,drop:-.95,size:300}],
+    ['reveal','over a check badge',{reach:.55,drop:-.70,size:80}],
+  ]) {
+    await page.evaluate(([act,show])=>window.renderAct(act,show),[4,state]);
+    assert.deepEqual(await page.evaluate(auditShow,paths[4]),[],`The hip lanterns must pass the audit in the ${state} state`);
+    const problems = await page.evaluate(auditShow,{...paths[4],lamp});
+    assert.ok(problems.some(problem=>String(problem[0]).endsWith(what)),`The audit must catch a lantern ${what}: ${JSON.stringify(problems)}`);
+  }
+  console.log('Lantern audit controls: a lantern over a face, a tag, a check badge, a verdict label and another dancer each fail the audit.');
   await page.evaluate(()=>window.renderAct(0,'normal','practice'));
   await expect(page.locator('#play-mode')).toHaveText('Unranked practice');
   assert.deepEqual(await page.locator('#timeline em').allTextContents(),['2.4','5.6','5.2','']);
