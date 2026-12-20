@@ -87,7 +87,17 @@ try {
     ...(accelerated ? { timezoneId: 'America/Bogota' } : {}),
     recordVideo: record ? { dir: takes + '/raw', size: { width: 1280, height: 720 } } : undefined,
   });
+  // A disconnected adapter still allows loopback. Serve a malformed local
+  // refresh once the browser also blocks its local server.
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', {value:false}));
+  let cold = true;
+  report.refreshes = 0;
   await context.route('**/*', route => {
+    if (route.request().url() === url + 'booth.json') {
+      if (cold) return route.fulfill({json:{name:'Balcony',best:812}});
+      report.refreshes++;
+      return route.fulfill({contentType:'application/json',body:'{'});
+    }
     if (route.request().url().startsWith(url)) return route.continue();
     report.blockedOutboundRequests++;
     return route.abort();
@@ -176,6 +186,9 @@ try {
     await stage.clock.pauseAt(new Date(+noon + 500));
     report.virtualStart = noon.toISOString();
   }
+  for (const [page, selector] of [[stage,'#booth-name'], [board,'#marquee-booth']])
+    await expect(page.locator(selector)).toHaveText('Balcony');
+  cold = false;
   await context.setOffline(true);
   if (!accelerated) {
     // The offline test measures turns on an open booth. Count time to settle
@@ -268,6 +281,8 @@ try {
       report.checkpoints.push({ turn, ...storage, ...snapshot, jsHeapUsedBytes: heap.usedSize, jsHeapTotalBytes: heap.totalSize });
       console.log(`Mask Parade: ${turn}/${turns} sealed turns. ${accelerated ? 'Virtual clock.' : 'Real time.'}`);
     }
+    await expect(stage.locator('#booth-name')).toHaveText('Balcony');
+    assert.ok(report.refreshes >= turn);
     assert.deepEqual(report.errors, []);
     await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
   }

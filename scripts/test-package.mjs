@@ -42,6 +42,10 @@ try {
     'fonts/Rajdhani-500.woff2', 'fonts/Rajdhani-600.woff2', 'fonts/Rajdhani-700.woff2',
   ];
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  for (const [name, hash] of Object.entries(manifest.files)) {
+    const bytes = await readFile(join(copy, 'dist', name));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), hash, name);
+  }
   for (const name of arenaFiles) {
     assert.ok(Object.hasOwn(manifest.files, name), `Missing arena asset in manifest: ${name}`);
     assert.ok((await readFile(join(copy, 'dist', name))).length > 0, `Empty arena asset: ${name}`);

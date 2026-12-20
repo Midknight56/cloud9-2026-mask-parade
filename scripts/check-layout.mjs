@@ -346,7 +346,7 @@ try {
     };
     await document.fonts.ready;
   });
-  await expect(page.locator('#play-best-points')).toHaveText('Open');
+  await expect(page.locator('#play-best-points')).toHaveText('None');
   for (const [width,height] of sizes) {
     await page.setViewportSize({width,height});
     await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });

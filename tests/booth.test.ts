@@ -1,4 +1,4 @@
-import { liveTarget } from '../src/booth/config.ts';
+import { liveTarget, loadBoothConfig } from '../src/booth/config.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -204,13 +204,35 @@ test('aliases outside plain letters, digits and spaces are refused so the QR cod
   assert.equal(parseBoothConfig({ name: '   ' }).name, 'Cloud9 x JetBrains booth');
 });
 
+test('local settings load offline and survive a bad refresh', async t => {
+  const original = Object.getOwnPropertyDescriptor(navigator, 'onLine');
+  Object.defineProperty(navigator, 'onLine', {configurable: true, value: false});
+  t.after(() => {
+    if (original) Object.defineProperty(navigator, 'onLine', original);
+    else Reflect.deleteProperty(navigator, 'onLine');
+  });
+  const config = {name:'Balcony', pin:'1279', accent:'#cca011', best:812, site:'https://example.org', logo:'stage.png'};
+  const changed = {...config, best:900};
+  const reads = [null, Response.json(config), new Response('', {status:503}), new Response('{'), null, Response.json(changed)];
+  const fetch = t.mock.method(globalThis, 'fetch', async () => {
+    const response = reads.shift();
+    if (!response) throw new Error('Local file unavailable');
+    return response;
+  });
+  assert.deepEqual(await loadBoothConfig(), DEFAULT_CONFIG);
+  for (let i = 0; i < 4; i++) assert.deepEqual(await loadBoothConfig(), config);
+  assert.deepEqual(await loadBoothConfig(), changed);
+  assert.equal(fetch.mock.callCount(), 6);
+  for (const call of fetch.mock.calls) assert.deepEqual(call.arguments, ['./booth.json', { cache:'no-store' }]);
+});
+
 test('daily target respects the booth, absent storage, empty days and zero scores', () => {
   const config = parseBoothConfig({});
   assert.equal(liveTarget(config), '');
-  assert.equal(liveTarget(config, null), 'Open');
-  assert.equal(liveTarget(config, 0), '0');
+  assert.equal(liveTarget(config, null), 'None');
+  assert.equal(liveTarget(config, 0), 'None');
   assert.equal(liveTarget(config, 812), '812');
-  assert.equal(liveTarget(config, null), 'Open');
+  assert.equal(liveTarget({...config, best:0}, null), '');
   assert.equal(liveTarget({...config, best:0}, 812), '');
   assert.equal(liveTarget({...config, best:900}, 812), '900');
   assert.equal(liveTarget({...config, best:900}), '900');

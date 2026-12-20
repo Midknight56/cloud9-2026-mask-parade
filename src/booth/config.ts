@@ -5,15 +5,13 @@ export const FALLBACK_BOOTH_CONFIG = parseBoothConfig({});
 let loaded = FALLBACK_BOOTH_CONFIG;
 
 export async function loadBoothConfig(): Promise<BoothConfig> {
-  // A disconnected booth keeps the settings it read while opening.
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) return loaded;
   try {
     const response = await fetch('./booth.json', { cache: 'no-store' });
-    if (!response.ok) return parseBoothConfig({});
+    if (!response.ok) return loaded;
     loaded = parseBoothConfig(await response.json());
     return loaded;
   } catch {
-    return parseBoothConfig({});
+    return loaded;
   }
 }
 
@@ -52,7 +50,7 @@ export function applyBooth(config: BoothConfig) {
 export function liveTarget(config: BoothConfig, dailyBest?: number | null) {
   if (config.best === 0) return '';
   const target = config.best ?? dailyBest;
-  return target === null ? 'Open' : target?.toLocaleString('en') ?? '';
+  return target === null || target === 0 ? 'None' : target?.toLocaleString('en') ?? '';
 }
 
 export function setBoothBest(config: BoothConfig, dailyBest?: number | null) {
