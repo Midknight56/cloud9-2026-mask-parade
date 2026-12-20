@@ -10,7 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium, expect } from 'playwright/test';
 import { waitOutMidnight } from './midnight-guard.mjs';
 
-await waitOutMidnight();
+// The whole run takes about 12 minutes and every row starts its clock at the real time: keep 30 minutes clear of midnight.
+await waitOutMidnight(30);
 const root = fileURLToPath(new URL('../', import.meta.url));
 const packageVersion = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
 const archive = join(root, 'private', `mask-parade-${packageVersion}.zip`);
