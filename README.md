@@ -52,7 +52,7 @@ For a source build, copy the entire `dist` folder to the booth PC and use the ZI
 - **Initials.** A top ten score can add up to three letters for six seconds. Then the random name stays.
 - **QR playbill.** The playbill shows a QR code. It opens `playbill.html` on the site named in `booth.json`, which draws the same playbill from the link alone. The QR code is made in the page with no network call.
 - **Staff PIN.** The operator page asks for the PIN before it clears the board. It keeps a guest from tapping the staff page by mistake. It is not security: `booth.json` is a readable file on the booth PC.
-- **Bigger dancers.** The dancers are drawn larger and the stage is wider. On a 1920 by 1080 screen a dancer is 1.52 times taller than in 0.3.1. The dance paths are unchanged.
+- **Bigger dancers.** The dancers are drawn larger and the stage is wider. On a 1920 by 1080 screen a dancer is 1.59 times taller than in 0.3.1. The dance paths are unchanged.
 
 ## Technological Implementation
 
