@@ -1,5 +1,6 @@
-import { PERFORMER_SCALE } from './figure.ts';
-import { lampCutout, paperLamp } from './show-art.ts';
+import { SPREAD, stops } from './formation.ts';
+import { FIGURE, PERFORMER_SCALE, standingSize } from './figure.ts';
+import { lampCutout, lampPositions, paperLamp } from './show-art.ts';
 import { loadPlates, type Plates } from './plates.ts';
 import { decorateTitles, visor } from './visor.ts';
 import type { Dance } from './paths.ts';
@@ -395,14 +396,39 @@ export class StageArt {
     ctx.setTransform(w / WIDTH, 0, 0, h / HEIGHT, 0, 0);
     ctx.drawImage(this.scenery, 0, 0, WIDTH, HEIGHT);
     if (frame.phase === 'curtain' && (document.documentElement.dataset.layout !== 'bleed' || this.quiet)) this.curtain(ctx, frame.time);
-    if (frame.ribbons.length) this.ribbons(ctx, frame.ribbons, frame.time);
-    const bob = frame.phase === 'track' && !this.quiet ? Math.sin(seconds * 26) * 1.25 : 0;
+    const standing = !preview && (frame.phase==='answer' || frame.phase==='reveal');
+    const count = frame.dancers.length;
+    const sizeOf = (actor: Performer) => standingSize(stops(count)[actor.number-1],this.cssWidth,count);
+    if (frame.ribbons.length) {
+      const bearers = frame.dancers.filter(p=>p.lantern).sort((a,b)=>a.lantern-b.lantern);
+      this.ribbons(ctx, frame.ribbons, frame.time, standing ? bearers.map(p=>sizeOf(p).feet) : []);
+      if (standing && !this.quiet && this.parts) {
+        const lamps = lampPositions(count,bearers.map(p=>p.number),this.cssWidth);
+        lamps.forEach((lamp,i)=>paperLamp(ctx,this.lamps[i],i+1,lamp));
+      }
+    }
+    if (standing) {
+      for (const actor of frame.dancers) {
+        const {x,y} = actor.center;
+        const {width,height,feet} = sizeOf(actor);
+        ellipse(ctx,x,y+feet,width*.5,height*.024,'#070B1A90');
+        if (this.parts && !this.quiet) {
+          ctx.drawImage(this.parts.portrait,x-width/2,y-height/2,width,height);
+        } else {
+          const sprite = this.sprites.ivory;
+          ctx.drawImage(sprite, sprite.width*.22,0,sprite.width*.56,sprite.height,x-width/2,y-height/2,width,height);
+        }
+      }
+      return;
+    }
+    const fade = preview ? 1 : Math.min(1,6*(1-frame.time)/(1-SPREAD));
+    const bob = frame.phase === 'track' && !this.quiet ? Math.sin(seconds * 26) * FIGURE.bob * fade*fade*(3-2*fade) : 0;
     if (preview || document.documentElement.dataset.layout !== 'bleed') lightBeams(ctx, seconds, this.quiet);
     for (const performer of frame.dancers) {
       const { x, y } = performer.center;
-      floorLight(ctx, x, y + 46 + bob);
+      floorLight(ctx, x, y + FIGURE.feet + bob);
       if (!this.quiet) {
-        ctx.drawImage(this.reflections[performer.mask], x - 44.52, y + 42 + bob, 89.04, 100.7);
+        ctx.drawImage(this.reflections[performer.mask], x - FIGURE.width/2, y + FIGURE.reflection + bob, FIGURE.width, FIGURE.height);
       }
     }
     for (const performer of frame.dancers) {
@@ -413,17 +439,13 @@ export class StageArt {
       ctx.beginPath();
       ctx.arc(x, y, SILHOUETTE_RADIUS, 0, Math.PI * 2);
       ctx.clip();
-      ellipse(ctx, x, y + 41, 21, 4, '#070B1A90');
+      ellipse(ctx, x, y + FIGURE.shadow.y, FIGURE.shadow.xRadius, FIGURE.shadow.yRadius, '#070B1A90');
       ctx.restore();
       if (frame.phase === 'cue' && performer.lantern) {
-        lantern(ctx, performer.lantern, x + 33 * PERFORMER_SCALE, y - 24 * PERFORMER_SCALE, this.quiet ? 0 : Math.sin(seconds * 8));
+        lantern(ctx, performer.lantern, x + FIGURE.lamp.x, y + FIGURE.lamp.y, this.quiet ? 0 : Math.sin(seconds * 8));
       }
-      if (performer.verdict) {
-        if (this.quiet || !this.parts || preview) this.verdict(ctx, performer);
-        else if (performer.lantern) paperLamp(ctx, this.lamps[performer.lantern - 1], performer.lantern, performer.center);
-      }
-      const width = sprite.width * 1.06;
-      const height = sprite.height * 1.06;
+      if (preview && performer.verdict) this.verdict(ctx, performer);
+      const {width,height} = FIGURE;
       ctx.drawImage(sprite, x - width / 2, spriteY - (height - sprite.height) / 2, width, height);
     }
     if (preview && frame.phase === 'answer') this.rehearsalMarks(ctx, preview);
@@ -473,15 +495,17 @@ export class StageArt {
     visor(ctx, travel, this.quiet ? undefined : this.parts?.visor);
   }
 
-  private ribbons(ctx: Context, ribbons: Point[][], t: number) {
+  private ribbons(ctx: Context, ribbons: Point[][], t: number, feet: number[]) {
     const end = this.quiet ? 70 : Math.min(70, 4 + Math.round(t * 120));
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     for (const [index, ribbon] of ribbons.entries()) {
-      // Leave the origin ring just below the boots when another dancer
-      // finishes at the starting mark. Offset the entire route equally.
-      const visible = ribbon.slice(0, end).map(({x, y}) => ({x, y: y + 57}));
+      const visible = ribbon.slice(0, end).map(({x,y}) => ({x,y:y+FIGURE.feet}));
+      if (end===70 && feet[index]) {
+        const last = ribbon[end-1];
+        visible.push({x:last.x,y:last.y+feet[index]});
+      }
       const color = index ? '#EAF6FF' : PALETTE.brightGold;
       ctx.shadowColor = index ? PALETTE.steel : '#FFC24B';
       ctx.shadowBlur = this.quiet ? 0 : 10;

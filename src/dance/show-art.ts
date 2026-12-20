@@ -1,3 +1,5 @@
+import { standingSize } from './figure.ts';
+import { stops } from './formation.ts';
 import type { Point } from './stage.ts';
 
 // Cache the same sixty sparks on each visit, independent of the dance seed.
@@ -53,17 +55,50 @@ export function lampCutout(source: HTMLImageElement) {
   return lamp;
 }
 
-export function paperLamp(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, kind: number, center: Point) {
-  const first = kind === 1;
+interface Lamp extends Point { size: number }
+
+// The tilted paper occupies at most 33% of the image on either side.
+// Search both assignments together, preserving the original lantern order.
+export function lampPositions(count: number, numbers: number[], fieldWidth: number): Lamp[] {
+  const row = stops(count);
+  // Five transparent columns on each edge of the 267 px portrait.
+  const gap = Math.max(16.6/1.53,4000/Math.max(250,fieldWidth));
+  const halves = row.map(p=>standingSize(p,fieldWidth,count).width*(.5-5/267));
+  const adjacent = Math.abs(numbers[0]-numbers[1])===1;
+  const sides = numbers.map((n,i) => adjacent ? Math.sign(n-numbers[1-i]) : n<=count/2 ? 1 : -1);
+  for (let size=90; size>=1; size--) {
+    const r = .33*size;
+    const result: Lamp[] = [];
+    for (const [k,n] of numbers.entries()) {
+      const point = row[n-1];
+      const y = point.y + .08*standingSize(point,fieldWidth,count).height;
+      const options = [sides[k],-sides[k]].map(sign=>point.x+sign*(halves[n-1]+gap+r));
+      const x = options.find(x=>x>r && x<1000-r && row.every((p,i)=>
+        Math.abs(x-p.x)>=halves[i]+gap+r-1e-6 && (i===n-1 || Math.abs(x-p.x)>Math.abs(x-point.x))) &&
+        result.every(lamp=>Math.abs(lamp.x-x)>2*r+gap));
+      if (x!==undefined) result.push({x,y,size});
+    }
+    if (result.length===numbers.length) return result;
+  }
+  throw Error('No clear lantern aisle');
+}
+
+export function paperLamp(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, kind: number, lamp: Lamp) {
+  const {x,y,size} = lamp;
   ctx.save();
-  ctx.translate(center.x + (first ? 51 : -51), center.y + 7);
-  ctx.rotate((first ? -4 : 3) * Math.PI / 180);
-  ctx.globalCompositeOperation = 'screen';
-  const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, 69);
-  halo.addColorStop(0, '#ffba4aaa');
-  halo.addColorStop(1, '#ffba4a00');
+  ctx.translate(x,y);
+  const radius = size*.88;
+  const halo = ctx.createRadialGradient(0,0,0,0,0,radius);
+  halo.addColorStop(0,'#ffba4aaa');
+  halo.addColorStop(1,'#ffba4a00');
   ctx.fillStyle = halo;
-  ctx.fillRect(-69, -69, 138, 138);
-  ctx.drawImage(image, -47, -47, 94, 94);
+  // Fade at the paper's side edges, keeping the clear aisle dark.
+  ctx.scale(.375,1);
+  ctx.fillRect(-radius,-radius,2*radius,2*radius);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate((kind===1 ? -4 : 3)*Math.PI/180);
+  ctx.drawImage(image,-size/2,-size/2,size,size);
   ctx.restore();
 }

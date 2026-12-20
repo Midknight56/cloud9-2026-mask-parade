@@ -45,6 +45,10 @@ try {
         }
       }
     }, mode);
+    if (mode === 'first' || mode === 'lamp') {
+      await page.clock.install({ time: new Date(2026, 11, 19, 12) });
+      await page.clock.pauseAt(new Date(2026, 11, 19, 12, 0, 1));
+    }
     await page.goto(url);
     return page;
   }
@@ -73,6 +77,14 @@ try {
     const missing = await open('lamp');
     await missing.locator('#start').click();
     await expect(missing.locator('#art')).toHaveAttribute('data-art','drawn');
+    for (const [target,phase] of [[6984,'track'],[7000,'answer'],[10000,'reveal']]) {
+      const previous = phase==='track'?0:phase==='answer'?6984:7000;
+      for (let left=target-previous; left>0; left-=160) await missing.clock.fastForward(Math.min(left,160));
+      assert.equal(await missing.locator('#game').getAttribute('data-phase'),phase);
+      await expect(missing.locator('#art')).toHaveAttribute('data-art','drawn');
+      await expect(missing.locator('.mark')).toHaveCount(phase==='track'?0:4);
+    }
+    await expect(missing.locator('.pick.missed')).toHaveCount(1);
     await missing.close();
   }
   const page = await open('normal');
@@ -260,6 +272,50 @@ try {
     assert.equal(tail,0);
   }
   await page.close();
+  async function goldCount(page, snap) {
+    return page.evaluate(async image=>{
+      const blob=Uint8Array.from(atob(image),c=>c.charCodeAt(0));
+      const bitmap=await createImageBitmap(new Blob([blob],{type:'image/png'}));
+      const ctx=new OffscreenCanvas(bitmap.width,bitmap.height).getContext('2d');
+      ctx.drawImage(bitmap,0,0);
+      const data=ctx.getImageData(0,0,bitmap.width,bitmap.height).data;
+      bitmap.close();
+      let n=0;
+      for (let i=0;i<data.length;i+=4) if(data[i]===255&&data[i+1]===224&&data[i+2]===138)n++;
+      return n;
+    },snap.data);
+  }
+  report.firstPress = [];
+  for (const count of [4,5,6]) {
+    const fresh = await open('first');
+    await expect(fresh.locator('#art')).toHaveAttribute('data-art', source);
+    await expect(fresh.locator('#start')).toBeEnabled();
+    await fresh.locator('#start').click({force:true});
+    let remaining = 6984 + (count-4)*18000;
+    while (remaining > 0) {
+      const step = Math.min(160, remaining);
+      await fresh.clock.fastForward(step);
+      remaining -= step;
+    }
+    const session = await fresh.context().newCDPSession(fresh);
+    assert.equal(await fresh.locator('#game').getAttribute('data-phase'), 'track');
+    await fresh.clock.fastForward(16);
+    const start = performance.now();
+    await fresh.keyboard.press('1');
+    const clip = await fresh.evaluate(() => {
+      const box = document.querySelector('[data-choose="1"] span').getBoundingClientRect();
+      return {x:Math.floor(box.x), y:Math.floor(box.y), width:Math.ceil(box.width), height:Math.ceil(box.height), scale:1};
+    });
+    const snap = await session.send('Page.captureScreenshot',{clip,format:'png',fromSurface:true});
+    const ms = performance.now()-start;
+    const gold = await goldCount(fresh, snap);
+    report.firstPress.push({count,ms,gold});
+    assert.equal(await fresh.locator('[data-choose]').count(), count);
+    assert.ok(gold>100, 'First key did not light the tag');
+    await fresh.close();
+  }
+  console.log('First key to visible change', report.firstPress);
+  assert.ok(report.firstPress.every(sample => sample.ms <= 100), 'First key took over 100 ms');
   const probe = await open('timing');
   await expect(probe.locator('#start')).toBeEnabled();
   await expect(probe.locator('#art')).toHaveAttribute('data-art', source);
@@ -296,17 +352,7 @@ try {
     await probe.keyboard.press('1');
     const snap=await devtools.send('Page.captureScreenshot',{clip,format:'png',fromSurface:true,optimizeForSpeed:true});
     const elapsed=performance.now()-start;
-    const gold=await probe.evaluate(async image=>{
-      const blob=Uint8Array.from(atob(image),c=>c.charCodeAt(0));
-      const bitmap=await createImageBitmap(new Blob([blob],{type:'image/png'}));
-      const ctx=new OffscreenCanvas(bitmap.width,bitmap.height).getContext('2d');
-      ctx.drawImage(bitmap,0,0);
-      const data=ctx.getImageData(0,0,bitmap.width,bitmap.height).data;
-      bitmap.close();
-      let n=0;
-      for (let i=0;i<data.length;i+=4) if(data[i]===255&&data[i+1]===224&&data[i+2]===138)n++;
-      return n;
-    },snap.data);
+    const gold = await goldCount(probe, snap);
     assert.equal(gold>100,i%2===0,'Visible choice '+i+' gold '+gold);
     times.push(elapsed);
   }

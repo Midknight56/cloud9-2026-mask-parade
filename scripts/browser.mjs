@@ -375,8 +375,8 @@ async function inspectPixels(page) {
       }
       if (canvas.dataset.art !== expected) throw new Error('Check the decoded stage set');
     }
-    function render(dance, phase) {
-      art.draw(stageFrame(dance, phase, .51), 2.7);
+    function render(dance, phase, time=.51) {
+      art.draw(stageFrame(dance, phase, time), 2.7);
       return context.getImageData(0, 0, canvas.width, canvas.height).data;
     }
     function difference(a, b) {
@@ -391,6 +391,12 @@ async function inspectPixels(page) {
         const options = { motif: 1, shift: 1, offset: 0 };
         const a = makeDance(i, { ...options, cue: 0 });
         const b = makeDance(i, { ...options, cue: 1 });
+        const cut = a.act.lastCut, w = .4*(1-cut)-.0625;
+        for (const time of [...Array.from({length:17},(_,n)=>n/16),cut,cut+w,.875-w,.99999]) {
+          const frame = render(a,'track',time);
+          if (difference(frame,render(b,'track',time)) || difference(frame,render(a,'track',time)))
+            throw Error('Tracking changed with cue or replay at '+i+' / '+time);
+        }
         comparisons.push({
           quiet, art: canvas.dataset.art,
           cue: difference(render(a, 'cue'), render(b, 'cue')),
