@@ -188,6 +188,11 @@ try {
   }
   for (const [page, selector] of [[stage,'#booth-name'], [board,'#marquee-booth']])
     await expect(page.locator(selector)).toHaveText('Balcony');
+  report.missingFonts = await Promise.all([stage, board].map(page => page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter(face => face.status !== 'loaded').map(face => face.family + ' ' + face.weight);
+  })));
+  assert.deepEqual(report.missingFonts, [[], []], 'Stage and marquee need local fonts before disconnect');
   cold = false;
   await context.setOffline(true);
   if (!accelerated) {

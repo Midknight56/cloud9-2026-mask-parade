@@ -699,6 +699,9 @@ function placeResultExtras() {
   wide.addEventListener('change', move);
   move();
 }
+// Results can introduce a new weight after the booth loses its connection.
+// Request every bundled face on both screens while the local server is available.
+void Promise.allSettled(Array.from(document.fonts, face => face.load()));
 placeResultExtras();
 versionTags();
 if (new URLSearchParams(location.search).has('marquee')) {
