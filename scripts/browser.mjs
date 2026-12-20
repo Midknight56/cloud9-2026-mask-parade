@@ -1031,15 +1031,34 @@ async function probeBoothWiring(browser) {
   await expect(bill.locator('#playbill-alias')).toHaveText('ABC');
   await expect(bill.locator('#playbill-booth')).toHaveText('Configured playbill booth');
   await expect(bill.locator('#playbill-best')).toHaveText('Score to beat 725');
-  // Guests open this page on a phone from the QR code. The header must never sit over the heading of the sheet, and it
-  // spans the same width as the sheet (the same left and right edges within 1 px).
+  // Guests open this page on a phone from the QR code. It keeps the layout it had before the stage layout was added: the
+  // boxes of the page, the header and the sheet (left, top, width, height) sit where they sit on main, commit 2138992,
+  // within 1 px, with the same fixed card and the same booth. The header never covers the heading of the sheet and is as
+  // wide as the sheet. The stage layout is for the pages that ask for it with data-layout="bleed", this page does not.
+  const mainBoxes = {
+    '360x640': {main: [0,0,360,1029.7], header: [16,0,328,104], sheet: [16,126.4,328,871.3]},
+    '390x844': {main: [0,0,390,1029.7], header: [16,0,358,104], sheet: [16,126.4,358,871.3]},
+    '844x390': {main: [0,0,844,933.5], header: [21.9,0,800.1,104], sheet: [21.9,137.8,800.1,763.8]},
+    '768x1024': {main: [0,0,768,914.1], header: [20,0,728.1,104], sheet: [20,134.7,728.1,747.4]},
+    '1000x800': {main: [70,0,860,973.5], header: [96,0,808,104], sheet: [96,144,808,797.5]},
+    '1280x720': {main: [210,0,860,1061.9], header: [243.3,0,793.5,104], sheet: [243.3,148.8,793.5,881.1]},
+    '1920x1080': {main: [530,0,860,1067.3], header: [573,0,774,104], sheet: [573,148.8,774,886.5]},
+    '2560x1080': {main: [850,0,860,1067.3], header: [893,0,774,104], sheet: [893,148.8,774,886.5]},
+  };
   const billSize = bill.viewportSize();
-  for (const [width, height] of [[360, 640], [390, 844], [844, 390], [768, 1024], [1000, 800], [1280, 720], [1920, 1080], [2560, 1080]]) {
+  for (const [size, expected] of Object.entries(mainBoxes)) {
+    const [width, height] = size.split('x').map(Number);
     await bill.setViewportSize({ width, height });
-    const { covered, left, right } = await bill.evaluate(() => {
+    await bill.goto(url + 'playbill.html#ver=1&day=2026-12-20&who=ABC&pts=1070&bon=170&hit=9&prf=5&ms=5400&fnd=1,1,2,2,1,2');
+    await expect(bill.locator('#playbill-content')).toBeVisible();
+    await bill.evaluate(() => document.fonts.ready);
+    await setTimeout(300);
+    const { boxes, covered, left, right } = await bill.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const rect = selector => { const b = box(selector); return [b.left, b.top + scrollY, b.width, b.height]; };
       const header = box('.mast'), sheet = box('.playbill-sheet');
       return {
+        boxes: { main: rect('main'), header: rect('.mast'), sheet: rect('.playbill-sheet') },
         covered: ['.playbill-sheet .eyebrow', '#playbill-title'].filter(selector => {
           const text = box(selector);
           return Math.min(header.bottom, text.bottom) - Math.max(header.top, text.top) > 1 &&
@@ -1048,9 +1067,13 @@ async function probeBoothWiring(browser) {
         left: header.left - sheet.left, right: header.right - sheet.right,
       };
     });
-    assert.deepEqual(covered, [], `The header covers the playbill heading at ${width}x${height}`);
+    for (const part of ['main', 'header', 'sheet']) {
+      boxes[part].forEach((value, index) => assert.ok(Math.abs(value - expected[part][index]) <= 1,
+        `The playbill ${part} at ${size} is not where it is on main: ${boxes[part].map(n => n.toFixed(1))} against ${expected[part]}`));
+    }
+    assert.deepEqual(covered, [], `The header covers the playbill heading at ${size}`);
     assert.ok(Math.abs(left) <= 1 && Math.abs(right) <= 1,
-      `The header is not as wide as the sheet at ${width}x${height}: its edges are ${left.toFixed(1)} and ${right.toFixed(1)} px off`);
+      `The header is not as wide as the sheet at ${size}: its edges are ${left.toFixed(1)} and ${right.toFixed(1)} px off`);
   }
   await bill.setViewportSize(billSize);
   await bill.goto(url + 'playbill.html#ver=9');
