@@ -50,4 +50,10 @@ export function setBoothBest(config: BoothConfig, dailyBest?: number) {
     const best = document.getElementById(id);
     if (best) best.textContent = label;
   }
+  const liveBest = document.getElementById('play-best');
+  const livePoints = document.getElementById('play-best-points');
+  if (liveBest && livePoints) {
+    liveBest.hidden = !label;
+    livePoints.textContent = label ? score!.toLocaleString('en') : '';
+  }
 }

@@ -1,0 +1,296 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { freemem } from 'node:os';
+import { once } from 'node:events';
+import { chromium, expect } from 'playwright/test';
+
+const port = 4197;
+const url = `http://127.0.0.1:${port}/`;
+if (freemem() < 8 * 1024 ** 3) throw new Error('At least 8 GiB of free memory is required before starting the browser.');
+const server = spawn(process.execPath, ['dist/serve.mjs', String(port)], {
+  stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
+});
+let browser;
+
+function overlap(a, b) {
+  return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+}
+
+try {
+  await Promise.race([once(server.stdout, 'data'), once(server, 'exit').then(() => { throw new Error('Check layout server'); })]);
+  browser = await chromium.launch({ headless: true, channel: process.env.MASK_PARADE_CHROME ?? 'chrome', args: ['--mute-audio'] });
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  await page.addInitScript(() => {
+    let time = 0, frameId = 0;
+    const callbacks = new Map();
+    const nativeRandom = crypto.getRandomValues.bind(crypto);
+    Object.defineProperty(crypto, 'getRandomValues', { configurable: true, value: buffer => {
+      if (buffer instanceof Uint32Array && buffer.length === 1) { buffer[0] = 0; return buffer; }
+      if (buffer instanceof Uint8Array && buffer.length === 16) { buffer.fill(0); return buffer; }
+      return nativeRandom(buffer);
+    } });
+    Object.defineProperty(performance, 'now', { configurable: true, value: () => time });
+    window.requestAnimationFrame = callback => {
+      const id = ++frameId;
+      callbacks.set(id, callback);
+      return id;
+    };
+    window.cancelAnimationFrame = id => callbacks.delete(id);
+    window.advanceLayout = duration => {
+      const end = time + duration;
+      while (time < end) {
+        time = Math.min(end, time + 100);
+        const pending = [...callbacks.values()];
+        callbacks.clear();
+        for (const callback of pending) callback(time);
+      }
+    };
+  });
+  const advanceToNextAnswer = async () => {
+    let leftAnswer = false;
+    for (let elapsed = 0; elapsed < 12000; elapsed += 100) {
+      const phase = (await page.locator('#phase-title').textContent())?.trim();
+      if (leftAnswer && phase === 'Pick their masks') return;
+      if (phase !== 'Pick their masks') leftAnswer = true;
+      await page.evaluate(() => window.advanceLayout(100));
+    }
+    assert.fail('The next answer phase did not arrive within 12 seconds.');
+  };
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route('**/*', route => new URL(route.request().url()).origin === url.slice(0, -1)
+    ? route.continue() : route.abort());
+  await page.route('**/booth.json', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ name: 'Mask Parade', accent: '#c9a24a', logo: '', best: 900, site: '', pin: '' }),
+  }));
+  await page.goto(url);
+  await expect(page.locator('#start')).toBeEnabled();
+  await expect(page.locator('#act-marker')).toBeHidden();
+  await expect(page.locator('#act-name')).toBeHidden();
+  assert.equal(await page.locator('#pick-bar .pick').count(), 0, 'The lobby must not show pick buttons.');
+  await expect(page.locator('#dance-ticker')).toBeHidden();
+  const arena = await page.locator('#game').evaluate(element => getComputedStyle(element).backgroundImage);
+  assert.match(arena, /arena-stage\.jpg/u, `The stage must use the arena picture: ${arena}`);
+
+  await page.locator('#settings').click({ force: true });
+  await page.locator('#decor-setting').check({ force: true });
+  await page.getByRole('button', { name: 'Done', exact: true }).click({ force: true });
+  const reduced = await page.evaluate(() => ({
+    background: getComputedStyle(document.getElementById('game')).backgroundImage,
+    reduced: document.documentElement.classList.contains('reduced-decoration'),
+  }));
+  assert.equal(reduced.reduced, true);
+  assert.doesNotMatch(reduced.background, /arena-stage\.jpg/u);
+  await page.locator('#settings').click({ force: true });
+  await page.locator('#decor-setting').uncheck({ force: true });
+  await page.getByRole('button', { name: 'Done', exact: true }).click({ force: true });
+  await page.locator('#start').click({ force: true });
+  await expect(page.locator('#phase-title')).toHaveText('Places, please');
+  await page.evaluate(() => window.advanceLayout(7200));
+  await expect(page.locator('#phase-title')).toHaveText('Pick their masks');
+  await expect(page.locator('#act-marker')).toBeHidden();
+  await expect(page.locator('#act-name')).toHaveText('Dance 01 / 06 · The Opening Bow');
+  await expect(page.locator('#timer')).toHaveText('3');
+  const answers = await page.evaluate(async () => {
+    const { makeDance } = await import('/dance/paths.js');
+    return Array.from({ length: 6 }, (_, index) => makeDance(index, { motif: 0, shift: 0, offset: 0, cue: 0 }).answer);
+  });
+  const liveBest = await page.evaluate(async () => {
+    const { parseBoothConfig } = await import('/booth/booth.js');
+    const { setBoothBest } = await import('/booth/config.js');
+    const config = parseBoothConfig({ best: 900 });
+    setBoothBest(config);
+    return { best: config.best, hidden: document.getElementById('play-best').hidden,
+      value: document.getElementById('play-best-points').textContent, label: document.getElementById('booth-best').textContent };
+  });
+  assert.deepEqual(liveBest, { best: 900, hidden: false, value: '900', label: 'Score to beat 900' });
+  await expect(page.locator('#selection-count')).toHaveText(/\d of \d chosen/u);
+  assert.equal(await page.locator('#pick-bar .pick').count(), 4, 'Dance 1 has four numbered pick buttons.');
+  assert.equal(await page.locator('#pick-bar .pick[data-choose]').count(), 0, 'Pick buttons must not enter the [data-choose] test selector.');
+  await expect(page.locator('#confirm')).toBeDisabled();
+  const pickOne = page.locator('#pick-bar .pick[data-pick="1"]');
+  const tagOne = page.locator('#marks .mark[data-choose="1"]');
+  await pickOne.click({ force: true });
+  await expect(pickOne).toHaveAttribute('aria-pressed', 'true');
+  await expect(tagOne).toHaveAttribute('aria-pressed', 'true');
+  await tagOne.click({ force: true });
+  await expect(pickOne).toHaveAttribute('aria-pressed', 'false');
+  await expect(tagOne).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#confirm')).toBeDisabled();
+  const firstCorrect = page.locator(`#pick-bar .pick[data-pick="${answers[0][0]}"]`);
+  await firstCorrect.click({ force: true });
+  await expect(page.locator(`#marks .mark[data-choose="${answers[0][0]}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#confirm')).toBeEnabled();
+
+  const firstDance = await page.evaluate(async () => {
+    const { makeDance } = await import('/dance/paths.js');
+    return makeDance(0, { motif: 3, shift: 1, offset: 2, cue: 1 }).marks;
+  });
+  for (const [width, height] of [[1920, 1080], [1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(20);
+    const layout = await page.evaluate(() => {
+      const box = selector => {
+        const { top, right, bottom, left, width, height } = document.querySelector(selector).getBoundingClientRect();
+        return { top, right, bottom, left, width, height };
+      };
+      const game = box('#game'), art = box('#art'), marks = box('#marks');
+      const controls = ['#art', '.mast-logo', '#play-mode', '#pause', '#act-marker', '#act-name', '#timeline',
+        '.play-score', '#play-best', '#timer', '#length-state', '#phase-title', '#phase-description',
+        '#selection-count', '#pick-bar', '#confirm', '#dance-ticker']
+        .map(selector => ({ selector, ...box(selector) }));
+      return {
+        game, art, marks, controls,
+        prosceniumBorders: [...document.querySelectorAll('.proscenium')].filter(element => {
+          const style = getComputedStyle(element);
+          return style.display !== 'none' && ['Top', 'Right', 'Bottom', 'Left']
+            .some(side => Number.parseFloat(style[`border${side}Width`]) > 0);
+        }).length,
+        programmeVisible: [...document.querySelectorAll('.programme')].some(element => {
+          const style = getComputedStyle(element);
+          return style.display !== 'none' && style.visibility !== 'hidden' && element.getBoundingClientRect().width > 0;
+        }),
+        background: getComputedStyle(document.querySelector('#game')).backgroundImage,
+        pixelAlpha: document.querySelector('#art').getContext('2d').getImageData(4, 4, 1, 1).data[3],
+        ring: getComputedStyle(document.querySelector('#timer')).getPropertyValue('--ring').trim(),
+      };
+    });
+    assert.deepEqual([layout.game.left, layout.game.top, layout.game.width, layout.game.height], [0, 0, width, height]);
+    assert.ok(Math.abs(layout.art.width / layout.art.height - 5 / 3) < .01, 'The stage field must be 5:3.');
+    assert.ok(Math.abs(layout.art.height / height - .85) < .01, 'The stage field must use 85% of the game height.');
+    assert.ok(Math.abs(layout.art.top / height - .15) < .01, 'The stage field must start at 15% of the game height.');
+    assert.ok(Math.abs(layout.art.left + layout.art.width / 2 - width / 2) < 1, 'The stage field must be centered.');
+    assert.deepEqual(layout.marks, layout.art);
+    assert.equal(layout.prosceniumBorders, 0);
+    assert.equal(layout.programmeVisible, false);
+    assert.match(layout.background, /arena-stage\.jpg/u);
+    assert.equal(layout.pixelAlpha, 0, 'The live stage canvas corner must be transparent.');
+    assert.ok(Number(layout.ring) >= 0 && Number(layout.ring) <= 1, `Timer ring value: ${layout.ring}`);
+    const control = Object.fromEntries(layout.controls.map(item => [item.selector, item]));
+    assert.ok(control['.play-score'].left >= width * .7 && control['.play-score'].top <= height * .15, 'Score must be at the upper right.');
+    assert.ok(control['#timeline'].left >= width * .2 && control['#timeline'].right <= width * .8 && control['#timeline'].top <= height * .15,
+      'Ability bar must be centered in the top 15%.');
+    assert.ok(control['#timer'].left <= width * .25 && control['#timer'].top >= height * .7, 'Timer ring must be at the lower left.');
+    assert.ok(control['#length-state'].top >= control['#timer'].bottom, 'Timer phase label must be under the ring.');
+    assert.ok(control['#length-state'].bottom <= height, 'Timer phase label must remain on screen.');
+    assert.ok(control['#confirm'].left >= width * .7 && control['#confirm'].top >= height * .7, 'Confirm must be at the lower right.');
+    assert.ok(control['#phase-title'].top >= height * .88 && control['#phase-title'].bottom <= height,
+      'Phase title must stay in the bottom 12% band.');
+    assert.ok(control['#phase-title'].left < control['#art'].left,
+      'Phase title must start left of the stage field.');
+    assert.ok(control['#phase-description'].top >= height * .88 && control['#phase-description'].bottom <= height,
+      'Phase description must stay in the bottom 12% band.');
+    assert.ok(control['#selection-count'].top >= height * .88 && control['#selection-count'].bottom <= height,
+      'Selection count must stay in the bottom 12% band.');
+    assert.ok(control['#selection-count'].bottom <= control['#pick-bar'].top,
+      'Selection count must sit above the pick bar.');
+    const hud = layout.controls.filter(item => ['.mast-logo', '#play-mode', '#pause', '#act-marker', '#act-name', '#timeline',
+      '.play-score', '#play-best', '#timer', '#length-state', '#phase-title', '#phase-description',
+      '#selection-count', '#pick-bar', '#confirm', '#dance-ticker']
+      .includes(item.selector));
+    for (let i = 0; i < hud.length; i++) for (const other of hud.slice(i + 1)) {
+      assert.equal(overlap(hud[i], other), false, `HUD overlap: ${JSON.stringify([hud[i], other])}`);
+    }
+    const footing = firstDance.map(point => .15 + .85 * ((point.y + 32) / 600));
+    assert.ok(footing.every(value => value >= .4), `Back row foot line: ${footing.join(', ')}`);
+    const renderedDancerHeight = 95 * 1.06 * layout.art.height / 600;
+    if (width === 1920) assert.ok(renderedDancerHeight >= 150, `Dancer height ${renderedDancerHeight}px is below 150px.`);
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(20);
+  const stacked = await page.evaluate(() => {
+    const stage = document.querySelector('#stage').getBoundingClientRect();
+    const panels = [...document.querySelectorAll('.panel')].filter(element => !element.hidden && getComputedStyle(element).display !== 'none')
+      .map(element => {
+        const { top, right, bottom, left } = element.getBoundingClientRect();
+        return { top, right, bottom, left };
+      });
+    return {
+      overflow: document.documentElement.scrollWidth > innerWidth,
+      stage, panels,
+      overlap: panels.some(panel => Math.min(stage.right, panel.right) - Math.max(stage.left, panel.left) > 1 &&
+        Math.min(stage.bottom, panel.bottom) - Math.max(stage.top, panel.top) > 1),
+    };
+  });
+  assert.equal(stacked.overflow, false);
+  assert.equal(stacked.overlap, false);
+
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.locator('#confirm').click({ force: true });
+  await expect(page.locator('#selection-count')).toHaveText('Answer sealed');
+  await page.evaluate(() => window.advanceLayout(3000));
+  await expect(page.locator('#phase-title')).toHaveText('Bravo!');
+  const revealHud = await page.evaluate(() => {
+    const bounds = selector => {
+      const { top, right, bottom, left } = document.querySelector(selector).getBoundingClientRect();
+      return { top, right, bottom, left };
+    };
+    return { mode: bounds('#play-mode'), pause: bounds('#pause'), ticker: bounds('#dance-ticker'),
+      tags: [...document.querySelectorAll('#marks .mark')].map(mark => {
+        const { top, right, bottom, left } = mark.getBoundingClientRect();
+        return { top, right, bottom, left };
+      }) };
+  });
+  assert.ok(revealHud.pause.top - revealHud.mode.bottom >= 12, `Pause must sit at least 12px below the mode tag: ${JSON.stringify(revealHud)}`);
+  assert.ok(revealHud.ticker.top >= 190, `The dance ticker must start at or below 190px: ${JSON.stringify(revealHud)}`);
+  for (const tag of revealHud.tags) assert.equal(overlap(revealHud.ticker, tag), false, `The dance ticker overlaps a mask tag: ${JSON.stringify([revealHud.ticker, tag])}`);
+  await expect(page.locator('#marks .reveal-chip')).toHaveCount(1);
+  await expect(page.locator('#marks .reveal-chip')).toHaveText(/^Found \+\d+/u);
+  assert.equal(await page.locator('#marks .reveal-chip:not(.found)').count(), 0, 'A perfect reveal must show only Found chips.');
+  assert.equal(await page.locator('#pick-bar .pick.found').count(), 1, 'A correct reveal must show a gold found pick.');
+  await expect(page.locator('#dance-ticker li')).toHaveCount(1);
+  await expect(page.locator('#dance-ticker li').first()).toContainText('Dance 01');
+  await expect(page.locator('#dance-ticker li').first()).toContainText('1 / 1 found');
+  await expect(page.locator('#dance-ticker li').first()).toContainText('+100');
+  await expect(page.locator('#dance-ticker li').first()).toContainText(/\+\d+ speed/u);
+  await page.evaluate(() => window.advanceLayout(800));
+  await expect(page.locator('#pick-bar')).toBeHidden();
+  await advanceToNextAnswer();
+  await expect(page.locator('#phase-title')).toHaveText('Pick their masks');
+  for (const number of answers[1]) await page.locator(`#pick-bar .pick[data-pick="${number}"]`).click({ force: true });
+  await page.locator('#confirm').click({ force: true });
+  await expect(page.locator('#selection-count')).toHaveText('Answer sealed');
+  await page.evaluate(() => window.advanceLayout(3000));
+  await expect(page.locator('#dance-ticker li')).toHaveCount(2);
+  await expect(page.locator('#dance-ticker li').first()).toContainText('Dance 02');
+  await advanceToNextAnswer();
+  await expect(page.locator('#phase-title')).toHaveText('Pick their masks');
+  assert.equal(await page.locator('#pick-bar .pick').count(), 5, 'Dance 3 has five numbered pick buttons.');
+  const wrong = [1, 2, 3, 4, 5].find(number => !answers[2].includes(number));
+  assert.ok(wrong);
+  for (const number of [answers[2][0], wrong]) await page.locator(`#pick-bar .pick[data-pick="${number}"]`).click({ force: true });
+  await expect(page.locator('#confirm')).toBeEnabled();
+  await page.locator('#confirm').click({ force: true });
+  await expect(page.locator('#selection-count')).toHaveText('Answer sealed');
+  await page.evaluate(() => window.advanceLayout(3000));
+  await expect(page.locator('#marks .reveal-chip')).toHaveCount(3);
+  await expect(page.locator('#marks .reveal-chip.found')).toContainText('Found');
+  await expect(page.locator('#marks .reveal-chip.missed')).toHaveText('Missed bearer');
+  await expect(page.locator('#marks .reveal-chip.wrong')).toContainText('Wrong pick');
+  await expect(page.locator('#marks .reveal-chip.wrong .badge')).toHaveText('×');
+  assert.equal(await page.locator('#pick-bar .pick.found').count(), 1);
+  assert.equal(await page.locator('#pick-bar .pick.missed').count(), 1);
+  assert.equal(await page.locator('#pick-bar .pick.wrong .pick-status').textContent(), '×');
+  for (let act = 3; act < 6; act++) {
+    await advanceToNextAnswer();
+    await expect(page.locator('#phase-title')).toHaveText('Pick their masks');
+    for (const number of answers[act]) await page.locator(`#pick-bar .pick[data-pick="${number}"]`).click({ force: true });
+    await page.locator('#confirm').click({ force: true });
+    await expect(page.locator('#selection-count')).toHaveText('Answer sealed');
+  }
+  await page.evaluate(() => window.advanceLayout(4000));
+  await expect(page.locator('#results-panel')).toBeVisible();
+  await expect(page.locator('#act-marker')).toBeHidden();
+  await expect(page.locator('#act-name')).toBeHidden();
+  await expect(page.locator('#dance-ticker')).toBeHidden();
+  await expect(page.locator('#pick-bar')).toBeHidden();
+  assert.deepEqual(errors, []);
+  console.log('Bleed layout geometry, synchronized pick controls, reveal states, dance ticker, arena decoration, and stacked phone layout passed.');
+} finally {
+  await browser?.close();
+  if (server.exitCode === null) { const exited = once(server, 'exit'); server.kill(); await exited; }
+}

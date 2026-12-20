@@ -59,40 +59,40 @@
           "visible": true,
           "inside": true,
           "box": {
-            "left": 588.109375,
-            "top": 413.578125,
-            "right": 741.703125,
-            "bottom": 567.171875
+            "left": 43.59375,
+            "top": 513.375,
+            "right": 197.1875,
+            "bottom": 666.96875
           }
         },
         "#initials": {
           "visible": true,
           "inside": true,
           "box": {
-            "left": 766.09375,
-            "top": 503.046875,
-            "right": 958.09375,
-            "bottom": 604.375
+            "left": 221.578125,
+            "top": 602.84375,
+            "right": 413.578125,
+            "bottom": 704.171875
           }
         },
         "#again": {
           "visible": true,
           "inside": true,
           "box": {
-            "left": 1035.734375,
-            "top": 426.765625,
-            "right": 1212.734375,
-            "bottom": 474.765625
+            "left": 936.40625,
+            "top": 488.34375,
+            "right": 1214.015625,
+            "bottom": 536.34375
           }
         },
         "#reset-seconds": {
           "visible": true,
           "inside": true,
           "box": {
-            "left": 1165.25,
-            "top": 482.953125,
-            "right": 1174.078125,
-            "bottom": 500.953125
+            "left": 1116.21875,
+            "top": 544.53125,
+            "right": 1125.046875,
+            "bottom": 562.53125
           }
         }
       }
@@ -114,40 +114,40 @@
           "visible": true,
           "inside": true,
           "box": {
-            "left": 1053.484375,
-            "top": 679.65625,
-            "right": 1243.484375,
-            "bottom": 869.65625
+            "left": 59.59375,
+            "top": 829.046875,
+            "right": 249.59375,
+            "bottom": 1019.046875
           }
         },
         "#initials": {
           "visible": true,
           "inside": true,
           "box": {
-            "left": 1267.875,
-            "top": 820.859375,
-            "right": 1497.875,
-            "bottom": 906.859375
+            "left": 273.984375,
+            "top": 970.25,
+            "right": 503.984375,
+            "bottom": 1056.25
           }
         },
         "#again": {
           "visible": true,
           "inside": true,
           "box": {
-            "left": 1606.171875,
-            "top": 483.28125,
-            "right": 1807,
-            "bottom": 531.28125
+            "left": 1397.21875,
+            "top": 689.0625,
+            "right": 1828.40625,
+            "bottom": 737.0625
           }
         },
         "#reset-seconds": {
           "visible": true,
           "inside": true,
           "box": {
-            "left": 1747.59375,
-            "top": 539.46875,
-            "right": 1756.421875,
-            "bottom": 557.46875
+            "left": 1653.828125,
+            "top": 745.25,
+            "right": 1662.65625,
+            "bottom": 763.25
           }
         }
       }
@@ -202,7 +202,7 @@
     "measurement": {
       "decoder": "OK",
       "points": 1294,
-      "link": "http://127.0.0.1:62575/playbill.html#ver=1&day=2026-12-19&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+      "link": "http://127.0.0.1:49157/playbill.html#ver=1&day=2026-12-19&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
     }
   },
   {
@@ -212,7 +212,7 @@
     "measurement": {
       "decoder": "OK",
       "points": 1294,
-      "link": "http://127.0.0.1:62575/playbill.html#ver=1&day=2026-12-19&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+      "link": "http://127.0.0.1:49157/playbill.html#ver=1&day=2026-12-19&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
     }
   },
   {
@@ -485,11 +485,11 @@
       "warmupVisitors": 100,
       "visitors": 100,
       "topRows": 10,
-      "heapAt10": 3463692,
-      "heapAt100": 3489748,
-      "heapDeltaPercent": 0.7522608823186356,
-      "domNodesAt10": 214,
-      "domNodesAt100": 214
+      "heapAt10": 3504640,
+      "heapAt100": 3534648,
+      "heapDeltaPercent": 0.8562363038714389,
+      "domNodesAt10": 219,
+      "domNodesAt100": 219
     }
   },
   {
@@ -500,11 +500,11 @@
       "warmupVisitors": 100,
       "visitors": 100,
       "topRows": 10,
-      "heapAt10": 3435288,
-      "heapAt100": 3475460,
-      "heapDeltaPercent": 1.169392493438687,
-      "domNodesAt10": 214,
-      "domNodesAt100": 214
+      "heapAt10": 3538896,
+      "heapAt100": 3553728,
+      "heapDeltaPercent": 0.419113757510817,
+      "domNodesAt10": 219,
+      "domNodesAt100": 219
     }
   },
   {

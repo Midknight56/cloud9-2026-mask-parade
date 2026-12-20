@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-layout="bleed">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -12,14 +12,14 @@
 </head>
 <body>
   <main id="play" class="house">
-    <header class="mast">
-      <span class="mast-logo"><span class="seal" aria-hidden="true">✦</span><span>The Lantern Theatre<small>Mask Parade</small></span></span>
-      <nav aria-label="Theatre">
-        <button type="button" id="help" class="text-button">How to play</button>
-        <button type="button" id="settings" class="text-button">Settings</button>
-      </nav>
-    </header>
     <section id="game" class="game" aria-label="Mask Parade">
+      <header class="mast">
+        <span class="mast-logo"><span class="seal" aria-hidden="true">✦</span><span>Mask Parade<small>The Lantern Theatre</small></span></span>
+        <nav aria-label="Theatre">
+          <button type="button" id="help" class="text-button">How to play</button>
+          <button type="button" id="settings" class="text-button">Settings</button>
+        </nav>
+      </header>
       <div class="stage-side">
         <div class="stage-head">
           <span id="stage-kicker">House preview</span>
@@ -30,6 +30,8 @@
           <div id="stage" class="stage">
             <canvas id="art" aria-hidden="true"></canvas>
             <div id="marks" class="marks" role="group" aria-label="Choose numbered masks" hidden></div>
+            <ol id="dance-ticker" class="dance-ticker" aria-label="Finished dances" hidden></ol>
+            <div id="pick-bar" class="pick-bar" role="group" aria-label="Pick a numbered mask" hidden></div>
             <div id="stage-call" class="stage-call" hidden aria-hidden="true"></div>
             <div id="results-slot" class="results-slot"></div>
             <p id="art-fallback" class="stage-call" hidden>The stage needs a browser with Canvas 2D.</p>
@@ -65,7 +67,8 @@
             <button id="confirm" class="button gold" type="button" data-confirm data-fresh disabled>Confirm <kbd>Enter</kbd></button>
           </div>
           <p id="feedback" class="feedback" aria-hidden="true"></p>
-          <div class="play-score"><span>Points</span><b id="points">0</b></div>
+          <div class="play-score"><span>Score</span><b id="points">0</b></div>
+          <div id="play-best" class="play-best" hidden><span>To beat</span><b id="play-best-points"></b></div>
           <button id="pause" type="button" class="text-button">Pause <kbd>Esc</kbd></button>
         </section>
 
@@ -107,21 +110,20 @@
           <a class="button outline" href="?marquee">Open the marquee</a>
         </section>
       </aside>
+      <section id="house-board" class="house-board" aria-labelledby="board-title">
+        <div>
+          <p class="eyebrow">Booth standings</p>
+          <h2 id="board-title">Today's marquee</h2>
+          <p id="board-status" class="note" role="status">Reading the daily board…</p>
+        </div>
+        <ol id="home-leaders" class="leader-list" aria-label="Leading scores"></ol>
+        <a id="marquee-link" href="?marquee" class="button outline board-link" target="mask-parade-marquee" rel="noopener">Second screen <span aria-hidden="true">↗</span></a>
+      </section>
+      <footer class="house-footer">
+        <span>MASK PARADE <span class="version"></span></span>
+        <button id="credits" class="text-button" type="button">Credits</button>
+      </footer>
     </section>
-
-    <section id="house-board" class="house-board" aria-labelledby="board-title">
-      <div>
-        <p class="eyebrow">Booth standings</p>
-        <h2 id="board-title">Today's marquee</h2>
-        <p id="board-status" class="note" role="status">Reading the daily board…</p>
-      </div>
-      <ol id="home-leaders" class="leader-list" aria-label="Leading scores"></ol>
-      <a id="marquee-link" href="?marquee" class="button outline board-link" target="mask-parade-marquee" rel="noopener">Second screen <span aria-hidden="true">↗</span></a>
-    </section>
-    <footer class="house-footer">
-      <span>MASK PARADE <span class="version"></span></span>
-      <button id="credits" class="text-button" type="button">Credits</button>
-    </footer>
     <p id="announcer" class="screen-reader" role="status" aria-live="polite" aria-atomic="true"></p>
     <noscript>Enable JavaScript to open the stage.</noscript>
   </main>

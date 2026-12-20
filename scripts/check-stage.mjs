@@ -82,6 +82,8 @@ try {
     document.body.append(surface);
     const real = window.Image;
     const initial = document.documentElement.dataset.plates;
+    const initialLayout = document.documentElement.dataset.layout;
+    delete document.documentElement.dataset.layout;
     const frame = stageFrame(PREVIEW,'curtain',0);
     const ink = surface.getContext('2d', { alpha:false,willReadFrequently:true });
     const drawing = new StageArt(surface);
@@ -168,10 +170,27 @@ try {
     } finally {
       if (initial) document.documentElement.dataset.plates = initial;
       else delete document.documentElement.dataset.plates;
+      if (initialLayout) document.documentElement.dataset.layout = initialLayout;
+      else delete document.documentElement.dataset.layout;
       window.Image = real;
       surface.remove();
     }
-    return {source, complete, bodyFits, counter, ...results};
+    document.documentElement.dataset.layout = 'bleed';
+    const bleedSurface = document.createElement('canvas');
+    bleedSurface.style.cssText = 'position:absolute;width:1000px;height:600px;left:-1500px';
+    document.body.append(bleedSurface);
+    const bleedContext = bleedSurface.getContext('2d', {alpha:true,willReadFrequently:true});
+    if (!bleedContext) throw new Error('Bleed canvas unavailable');
+    const bleedArt = new StageArt(bleedSurface);
+    bleedArt.draw(frame,0);
+    const transparent = bleedContext.getImageData(4,4,1,1).data[3];
+    bleedArt.setQuiet(true);
+    bleedArt.draw(frame,0);
+    const reducedOpaque = bleedContext.getImageData(4,4,1,1).data[3];
+    bleedSurface.remove();
+    if (initialLayout) document.documentElement.dataset.layout = initialLayout;
+    else delete document.documentElement.dataset.layout;
+    return {source, complete, bodyFits, counter, bleed:{transparent,reducedOpaque}, ...results};
   });
   assert.equal(report.art.source,report.art.complete);
   console.log('Performer silhouette checks: ' + JSON.stringify(report.art.bodyFits));
@@ -179,6 +198,7 @@ try {
   for (const key of ['early','afterDecode','reduced','damaged','outside','speck']) assert.equal(report.art[key],'drawn',key);
   assert.equal(report.art.lobby,'local');
   assert.deepEqual(report.art.pixels,[30,108,161,255]);
+  assert.deepEqual(report.art.bleed,{transparent:0,reducedOpaque:255});
   report.sound = await page.evaluate(async () => {
     const { TheatreSound } = await import('/play/sound.js');
     const original = window.AudioContext;
@@ -273,12 +293,15 @@ try {
     await probe.setViewportSize({width,height});
     await advance(40);
     await expect(probe.locator('#art')).toHaveAttribute('data-art', source);
-    const visible = await probe.evaluate(() =>
-      [...document.querySelectorAll('[data-choose], #timer, #confirm')].filter(node=>{
+    const visible = await probe.evaluate(() => {
+      const controls = [...document.querySelectorAll('[data-choose], #timer, #confirm')].map(node=>{
         const r=node.getBoundingClientRect();
-        return r.width>0 && r.height>0 && r.top>=0 && r.left>=0 && r.bottom<=innerHeight && r.right<=innerWidth;
-      }).length);
-    assert.equal(visible,8);
+        return {name:node.id || node.getAttribute('data-choose'), visible:r.width>0 && r.height>0 && r.top>=0 && r.left>=0 && r.bottom<=innerHeight && r.right<=innerWidth,
+          top:r.top,right:r.right,bottom:r.bottom,left:r.left};
+      });
+      return controls;
+    });
+    assert.equal(visible.filter(control=>control.visible).length,8,JSON.stringify(visible));
     report.sizes.push({width,height,visible});
     await probe.screenshot({path:evidence+'/stage-'+width+'.png'});
   }

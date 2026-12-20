@@ -5,6 +5,8 @@ import { once } from 'node:events';
 import { setTimeout } from 'node:timers/promises';
 import { chromium, expect } from 'playwright/test';
 
+globalThis.setTimeout(() => { console.error('timed out'); process.exit(2); }, 150000).unref();
+
 const port = 4195;
 const url = `http://127.0.0.1:${port}/`;
 const viewports = [[390, 844], [500, 320], [540, 360], [640, 360], [844, 390], [1280, 600], [1280, 720], [1366, 768], [1920, 1080]];
@@ -16,6 +18,7 @@ const server = spawn(process.execPath, ['dist/serve.mjs', String(port)], {
   stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
 });
 let browser;
+let clockInstalled = false;
 
 async function reachServer() {
   for (let attempt = 0; attempt < 40; attempt++) {
@@ -40,6 +43,8 @@ function watch(page) {
 async function setViewport(page, [width, height]) {
   await page.setViewportSize({ width, height });
   await page.evaluate(() => getComputedStyle(document.body).width);
+  if (clockInstalled) await page.clock.runFor(32);
+  else await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
 async function checkFontsAndFit(page, titleSelector, label) {
@@ -115,7 +120,6 @@ async function checkContrast(page, selector, label, minRatio) {
 async function assertMarkAndTimeline(page, width) {
   const result = await page.evaluate(() => {
     const stage = document.querySelector('#stage').getBoundingClientRect();
-    const stageSide = document.querySelector('.stage-side').getBoundingClientRect();
     const marks = [...document.querySelectorAll('.mark')].map(mark => {
       const rect = mark.getBoundingClientRect();
       const centerX = stage.left + Number.parseFloat(mark.style.left) / 100 * stage.width;
@@ -129,10 +133,14 @@ async function assertMarkAndTimeline(page, width) {
       return {
         width: rect.width,
         height: rect.height,
-        insideScene: rect.left >= stageSide.left - 1 && rect.top >= stageSide.top - 1 && rect.right <= stageSide.right + 1 && rect.bottom <= stageSide.bottom + 1,
+        stage: { left: stage.left, top: stage.top, right: stage.right, bottom: stage.bottom },
+        position: { left: mark.style.left, top: mark.style.top },
+        insideScene: rect.left >= stage.left - 1 && rect.top >= stage.top - 1 && rect.right <= stage.right + 1 && rect.bottom <= stage.bottom + 1,
         insideViewport: rect.left >= -1 && rect.top >= -1 && rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1,
         touchesFace: rect.left <= face.right && rect.right >= face.left && rect.top <= face.bottom && rect.bottom >= face.top,
-        clipPath: getComputedStyle(mark).clipPath,
+        bounds: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+        face,
+        clipPath: getComputedStyle(mark, '::before').clipPath,
       };
     });
     const ticks = [...document.querySelectorAll('#timeline span')];
@@ -151,14 +159,14 @@ async function assertMarkAndTimeline(page, width) {
     `${width}px timer is outside the viewport: ${JSON.stringify(result.timer)}`);
   for (const mark of result.marks) {
     assert.ok(mark.width >= 44 && mark.height >= 44, `${width}px mark is under 44 by 44: ${JSON.stringify(mark)}`);
+    if (width === 1920) assert.ok(mark.width <= 64 && mark.height <= 64, `1920px mark exceeds 64 by 64: ${JSON.stringify(mark)}`);
     assert.ok(mark.insideScene, `${width}px mark is outside the clipped stage area: ${JSON.stringify(mark)}`);
     assert.ok(mark.insideViewport, `${width}px mark is outside viewport: ${JSON.stringify(mark)}`);
     assert.notEqual(mark.clipPath, 'none', `${width}px mark has no clip path`);
   }
-  if (width === 1280 || width === 1920) {
-    for (const mark of result.marks) assert.equal(mark.touchesFace, false, `${width}px mark touches the dancer face: ${JSON.stringify(mark)}`);
-  }
-  assert.deepEqual(result.labels, ['cue', 'track', 'answer', 'reveal'], `${width}px timeline labels`);
+  for (const mark of result.marks) assert.equal(mark.touchesFace, false, `${width}px mark touches the dancer face: ${JSON.stringify(mark)}`);
+  const expectedLabels = width <= 844 ? ['cue', 'track', 'answer', 'reveal'] : ['Cue 1.5', 'Track 3.5', 'Answer 3', 'Reveal 1'];
+  assert.deepEqual(result.labels, expectedLabels, `${width}px timeline labels`);
   assert.deepEqual(result.labelTransforms, ['uppercase', 'uppercase', 'uppercase', 'uppercase'], `${width}px timeline label case`);
   assert.deepEqual(result.grows, ['1.5', '3.5', '3', '1'], `${width}px timeline proportions`);
   assert.equal(new Set(result.backgrounds).size, 3, `${width}px phase backgrounds do not distinguish past, current and future`);
@@ -240,26 +248,34 @@ try {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.clock.install();
+  clockInstalled = true;
   await page.waitForTimeout(120);
   await page.clock.pauseAt(new Date(Date.now() + 250));
   await page.locator('#start').click({ force: true });
   await expect(page.locator('#phase-title')).toHaveText('Places, please');
   await answerPhase(page);
-  await setViewport(page, [1920, 1080]);
+  await page.setViewportSize({ width: 1920, height: 1080 });
   await page.clock.runFor(32);
-  const { sharpness, reference, stageSize, referenceSize } = await page.locator('#art').evaluate(async canvas => {
-    const plate = new Image();
-    plate.src = '/MP-04.png';
-    await plate.decode();
-    const bounds = canvas.getBoundingClientRect();
-    const density = Math.min(1.65, window.devicePixelRatio || 1);
-    const referenceCanvas = document.createElement('canvas');
-    referenceCanvas.width = Math.max(1, Math.round(bounds.width * density));
-    referenceCanvas.height = Math.max(1, Math.round(bounds.height * density));
-    referenceCanvas.getContext('2d').drawImage(plate, 0, 0, referenceCanvas.width, referenceCanvas.height);
-    const measure = surface => {
-      const { width, height } = surface;
-      const pixels = surface.getContext('2d', { willReadFrequently: true }).getImageData(width - 600 >> 1, height - 300, 600, 300).data;
+  const measureStageFloor = async () => {
+    const screenshot = await page.locator('#game').screenshot({ animations: 'disabled' });
+    return page.evaluate(async screenshotData => {
+      const stageImage = new Image();
+      stageImage.src = `data:image/png;base64,${screenshotData}`;
+      await stageImage.decode();
+      const referenceImage = new Image();
+      referenceImage.src = '/arena-stage.jpg';
+      await referenceImage.decode();
+      const stageCanvas = document.createElement('canvas');
+      stageCanvas.width = stageImage.naturalWidth;
+      stageCanvas.height = stageImage.naturalHeight;
+      stageCanvas.getContext('2d').drawImage(stageImage, 0, 0);
+      const referenceCanvas = document.createElement('canvas');
+      referenceCanvas.width = stageCanvas.width;
+      referenceCanvas.height = stageCanvas.height;
+      referenceCanvas.getContext('2d').drawImage(referenceImage, 0, 0, referenceCanvas.width, referenceCanvas.height);
+      const measure = surface => {
+        const { width, height } = surface;
+        const pixels = surface.getContext('2d', { willReadFrequently: true }).getImageData(width - 600 >> 1, height - 300, 600, 300).data;
       const gray = (x, y) => {
         const offset = (y * 600 + x) * 4;
         return .2126 * pixels[offset] + .7152 * pixels[offset + 1] + .0722 * pixels[offset + 2];
@@ -276,17 +292,26 @@ try {
       return Math.sqrt(square / count - (sum / count) ** 2);
     };
     return {
-      sharpness: measure(canvas),
+      sharpness: measure(stageCanvas),
       reference: measure(referenceCanvas),
-      stageSize: [canvas.width, canvas.height],
+      stageSize: [stageCanvas.width, stageCanvas.height],
       referenceSize: [referenceCanvas.width, referenceCanvas.height],
     };
-  });
-  assert.deepEqual(stageSize, referenceSize, 'Stage canvas was not rendered at its 1920x1080 CSS size');
-  const sharpnessRatio = sharpness / reference;
-  console.log(`1920x1080 stage floor Laplacian standard deviation: ${sharpness.toFixed(2)}; plate reference: ${reference.toFixed(2)}; ratio: ${sharpnessRatio.toFixed(3)}`);
-  assert.ok(sharpness >= .8 * reference,
-    `1920x1080 stage floor is unexpectedly soft: ${sharpness.toFixed(2)} is ${(sharpnessRatio * 100).toFixed(1)}% of plate reference ${reference.toFixed(2)}`);
+    }, screenshot.toString('base64'));
+  };
+  const baseline = await measureStageFloor();
+  assert.deepEqual(baseline.stageSize, baseline.referenceSize, 'Stage screenshot and arena-stage reference were not scaled to the same size');
+  const sharpnessRatio = baseline.sharpness / baseline.reference;
+  console.log(`1920x1080 stage-box floor Laplacian standard deviation: ${baseline.sharpness.toFixed(2)}; arena-stage reference: ${baseline.reference.toFixed(2)}; ratio: ${sharpnessRatio.toFixed(3)}`);
+  assert.ok(baseline.sharpness >= .8 * baseline.reference,
+    `1920x1080 stage-box floor is unexpectedly soft: ${baseline.sharpness.toFixed(2)} is ${(sharpnessRatio * 100).toFixed(1)}% of arena-stage reference ${baseline.reference.toFixed(2)}`);
+  await page.locator('#game').evaluate(element => { element.style.filter = 'blur(2px)'; });
+  const blurred = await measureStageFloor();
+  await page.locator('#game').evaluate(element => { element.style.removeProperty('filter'); });
+  const blurredRatio = blurred.sharpness / blurred.reference;
+  console.log(`2px blur negative control: ${blurred.sharpness.toFixed(2)}; arena-stage reference: ${blurred.reference.toFixed(2)}; ratio: ${blurredRatio.toFixed(3)}`);
+  assert.ok(blurred.sharpness < .8 * blurred.reference,
+    `2px blur negative control was not rejected: ${blurred.sharpness.toFixed(2)} is ${(blurredRatio * 100).toFixed(1)}% of arena-stage reference ${blurred.reference.toFixed(2)}`);
   for (const viewport of viewports) {
     await setViewport(page, viewport);
     await assertMarkAndTimeline(page, viewport[0]);

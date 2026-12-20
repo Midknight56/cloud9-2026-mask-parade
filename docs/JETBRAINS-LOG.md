@@ -24,3 +24,12 @@
 | 2026-12-19 13:00 | lane lead, by hand | 0.5.0: version bump, art direction, README, E2E doc, AI showcase notes, end to end run on the new look | main | finished | n/a |
 | 2026-12-19 13:52 | Junie task (Junie Lite) | mp-08-arena-floor-test | task/arena-floor | finished | 6.5 |
 | 2026-12-19 13:59 | Junie review (Junie Lite) | mp-08-arena-floor-test-review | task/arena-floor | finished | 1.5 |
+| 2026-12-19 | Task 09 stage test adjustment | Probe the legacy plate pixel without the bleed layout, then verify transparent bleed and opaque reduced-decoration canvases. | n/a | n/a | n/a |
+| 2026-12-19 | Task 09 browser test adjustment | Replace the obsolete hidden-stage assertion with a portrait stage-first stack and horizontal overflow check. | n/a | n/a | n/a |
+| 2026-12-19 16:26 | Junie task (Junie Lite) | mp-09-match-b-layout | task/match-b | finished | 20.1 |
+| 2026-12-19 | Task 10 regression coverage | Add pick and tag synchronization, confirm gating, perfect and missed reveal states, ticker ordering and visibility tests; compare the CSS stage screenshot with a scaled arena-stage reference and prove a 2px blur fails; measure tag bounds against the clipped stage, read the tag hex clip from its pseudo-element so the light cone can extend, and check face clearance on phones. Match timeline assertions to compact phase labels at 844 px and below and duration labels above. These test changes match the new DOM controls and picture-backed stage. | task/match-b | pending implementation | n/a |
+| 2026-12-19 17:15 | Junie task (Junie Lite) | mp-10-match-b-hud | task/match-b | finished | 24.1 |
+| 2026-12-19 | Task 11 regression coverage | Extend the responsive browser check to all six requested viewports and include the selection count and names of offscreen tags; cap desktop tags at 64px; check reveal-state Pause spacing, ticker start position and ticker/tag clearance. | task/match-b | pending implementation | n/a |
+| 2026-12-19 18:07 | Junie task (Junie Lite) | mp-11-match-b-polish | task/match-b | exit -1 | 39.7 |
+| 2026-12-19 18:44 | Junie task (Junie Lite) | mp-11b-finish-polish | task/match-b | finished | 37.1 |
+| 2026-12-19 19:17 | Junie task (Junie Lite) | mp-11c-last-two | task/match-b | finished | 28.6 |

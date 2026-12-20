@@ -551,9 +551,16 @@ class Theatre {
     fresh('again', () => this.start(this.show?.mode === 'practice' ? 'practice' : 'ranked'));
     fresh('confirm', () => this.handle('confirm'));
     fresh('claim', () => this.claim());
+    const choose = (event: MouseEvent, node: HTMLButtonElement, number: string | undefined) => {
+      if (number && this.input.validClick(event, node)) this.handle({ floor: Number(number) });
+    };
     this.screens.marks.addEventListener('click', event => {
       const node = event.target instanceof HTMLElement ? event.target.closest<HTMLButtonElement>('[data-choose]') : null;
-      if (node && this.input.validClick(event, node)) this.handle({ floor: Number(node.dataset.choose) });
+      if (node) choose(event, node, node.dataset.choose);
+    });
+    this.screens.pickBar.addEventListener('click', event => {
+      const node = event.target instanceof HTMLElement ? event.target.closest<HTMLButtonElement>('.pick') : null;
+      if (node) choose(event, node, node.dataset.pick);
     });
     byId('pause').addEventListener('click', () => { this.sync(); this.interrupt('You paused the show.'); });
     byId('help').addEventListener('click', () => this.openDialog('help', 'How to play'));

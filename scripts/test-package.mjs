@@ -35,6 +35,7 @@ try {
   const icon = await readFile(join(copy, 'src/favicon.png'));
   const arenaFiles = [
     'arena-bg.jpg',
+    'arena-stage.jpg',
     'fonts/FONT-LICENSES.txt',
     'fonts/Teko-500.woff2', 'fonts/Teko-600.woff2', 'fonts/Teko-700.woff2',
     'fonts/Rajdhani-500.woff2', 'fonts/Rajdhani-600.woff2', 'fonts/Rajdhani-700.woff2',

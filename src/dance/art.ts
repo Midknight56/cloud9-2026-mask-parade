@@ -292,7 +292,7 @@ export class StageArt {
   private cssHeight: number;
 
   constructor(private readonly surface: HTMLCanvasElement) {
-    const context = surface.getContext('2d', { alpha: false });
+    const context = surface.getContext('2d', { alpha: true });
     if (!context) throw new Error('Canvas 2D unavailable');
     this.context = context;
     const initial = surface.getBoundingClientRect();
@@ -330,9 +330,11 @@ export class StageArt {
     ctx.resetTransform();
     ctx.clearRect(0, 0, this.scenery.width, this.scenery.height);
     ctx.scale(2, 2);
-    backcloth(ctx, this.quiet);
-    if (parts) ctx.drawImage(parts.stage, 0, 0, WIDTH, HEIGHT);
-    propCurtains(ctx, this.quiet, parts?.drape);
+    if (document.documentElement.dataset.layout !== 'bleed' || this.quiet) {
+      backcloth(ctx, this.quiet);
+      if (parts) ctx.drawImage(parts.stage, 0, 0, WIDTH, HEIGHT);
+      propCurtains(ctx, this.quiet, parts?.drape);
+    }
     for (const mask of ['open', 'ivory', 'gold'] as const) {
       const ink = this.sprites[mask].getContext('2d', { willReadFrequently: true })!;
       ink.resetTransform();
@@ -387,7 +389,7 @@ export class StageArt {
     ctx.clearRect(0, 0, w, h);
     ctx.setTransform(w / WIDTH, 0, 0, h / HEIGHT, 0, 0);
     ctx.drawImage(this.scenery, 0, 0, WIDTH, HEIGHT);
-    if (frame.phase === 'curtain') this.curtain(ctx, frame.time);
+    if (frame.phase === 'curtain' && (document.documentElement.dataset.layout !== 'bleed' || this.quiet)) this.curtain(ctx, frame.time);
     if (frame.ribbons.length) this.ribbons(ctx, frame.ribbons, frame.time);
     const bob = frame.phase === 'track' && !this.quiet ? Math.sin(seconds * 26) * 1.25 : 0;
     lightBeams(ctx, seconds, this.quiet);
@@ -402,6 +404,8 @@ export class StageArt {
     }
     for (const performer of frame.dancers) {
       const { x, y } = performer.center;
+      const sprite = this.sprites[performer.mask];
+      const spriteY = y - 43 * PERFORMER_SCALE + bob;
       ctx.save();
       ctx.beginPath();
       ctx.arc(x, y, SILHOUETTE_RADIUS, 0, Math.PI * 2);
@@ -412,7 +416,9 @@ export class StageArt {
         lantern(ctx, performer.lantern, x + 33 * PERFORMER_SCALE, y - 24 * PERFORMER_SCALE, this.quiet ? 0 : Math.sin(seconds * 8));
       }
       if (performer.verdict) this.verdict(ctx, performer);
-      ctx.drawImage(this.sprites[performer.mask], x - 38 * PERFORMER_SCALE, y - 43 * PERFORMER_SCALE + bob);
+      const width = sprite.width * 1.06;
+      const height = sprite.height * 1.06;
+      ctx.drawImage(sprite, x - width / 2, spriteY - (height - sprite.height) / 2, width, height);
     }
     if (preview && frame.phase === 'answer') this.rehearsalMarks(ctx, preview);
   }

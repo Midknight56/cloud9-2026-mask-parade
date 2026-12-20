@@ -18,6 +18,7 @@ const staticFiles = {
   'src/style.css': 'style.css',
   'src/favicon.png': 'favicon.png',
   'src/art/arena-bg.jpg': 'arena-bg.jpg',
+  'src/art/arena-stage.jpg': 'arena-stage.jpg',
   'src/fonts/FONT-LICENSES.txt': 'fonts/FONT-LICENSES.txt',
   'src/fonts/Teko-500.woff2': 'fonts/Teko-500.woff2',
   'src/fonts/Teko-600.woff2': 'fonts/Teko-600.woff2',
@@ -99,7 +100,7 @@ const icon = (await readFile(join(root, 'src/favicon.png'))).toString('base64');
 const template = await readFile(join(root, 'index.html'), 'utf8');
 const page = template.replace('href="./favicon.png"', `href="data:image/png;base64,${icon}"`);
 if (page === template) throw new Error('Check the icon in the page template');
-const tagged = page.replace('<html lang="en">', '<html lang="en" data-plates="local">');
+const tagged = page.replace('<html lang="en" data-layout="bleed">', '<html lang="en" data-layout="bleed" data-plates="local">');
 if (artDir && tagged === page) throw new Error('Check stage marker in the page template');
 await writeFile(join(dist, 'index.html'), artDir ? tagged : page);
 const hashes = {};

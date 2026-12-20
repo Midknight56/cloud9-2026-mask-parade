@@ -1,0 +1,12 @@
+# Task 11b: finish task 11 (the polish and the three failing gate steps), and fix the hang that stopped it
+
+Repo: Mask Parade, branch `task/match-b`. The work of tasks 09, 10 and 11 is in the tree, uncommitted: keep it. Read `docs/tasks/11-match-b-polish.md` first: it is partly done and you must finish it (the three failing steps and the visual items). Nothing is merged.
+
+## The hang (found by the lead, do this first)
+`npm run test:look` never ends. Cause: in `scripts/check-look.mjs` around lines 245 to 253 the fake clock is installed and paused (`page.clock.install()`, `page.clock.pauseAt(...)`), then `await setViewport(page, [1920, 1080])` is called. `setViewport` waits for two real `requestAnimationFrame` callbacks (`page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))`), but with a paused fake clock `requestAnimationFrame` never fires, so the evaluate waits forever (no output, no timeout). Fix: after the clock is installed use `await page.setViewportSize(...)` and then `await page.clock.runFor(32)` (or `fastForward`) to let frames run, never a real rAF wait. Search the other scripts (`check-layout.mjs`, `capture-match-b.mjs`, `browser.mjs`, `check-stage.mjs`) for the same pattern. Add a watchdog to every script you wrote or changed: `setTimeout(() => { console.error('timed out'); process.exit(2); }, 150000).unref();` at the top, and make the browser always close in a `finally`.
+
+## How you run tests from now on
+Run every test command with a time limit so a hang cannot block you: in PowerShell `$p = Start-Process npm -ArgumentList 'run','test:look' -NoNewWindow -PassThru; if (-not $p.WaitForExit(180000)) { taskkill /PID $($p.Id) /T /F; 'HUNG' }`. A command that takes more than 3 minutes (the end to end table is the one exception: 15 minutes) is a hang: stop it and read the cause. Never run the same hung command a second time.
+
+## Then finish task 11
+The three failing gate steps and Part B items 1 to 5 and Part C of `docs/tasks/11-match-b-polish.md`. Make every step green: `npm test` (34), `npx tsc --noEmit`, `npm run build`, `npm run test:stage`, `npm run test:browser`, `npm run test:look`, `npm run test:layout`, `npm run package`, `npm run test:e2e` (36 PASS). Update the stills with `node scripts/capture-match-b.mjs` (right picks via the film's fixed random method, so the reveal shows found, wrong pick and missed bearer chips). Name every test you changed on purpose in `docs/JETBRAINS-LOG.md`. Do not commit, do not run git.

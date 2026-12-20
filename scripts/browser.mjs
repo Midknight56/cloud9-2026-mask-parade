@@ -6,6 +6,8 @@ import { setTimeout } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { chromium, expect } from 'playwright/test';
 
+globalThis.setTimeout(() => { console.error('timed out'); process.exit(2); }, 150000).unref();
+
 const port = 4189;
 const url = `http://127.0.0.1:${port}/`;
 const operatorUrl = url + '?operator=1';
@@ -97,6 +99,7 @@ async function measureCast(page) {
 async function checkPlaybillFit(page) {
   for (const [width, height] of [[1920, 1080], [1280, 720], [1024, 768], [844, 390], [360, 640]]) {
     await page.setViewportSize({ width, height });
+    await page.clock.runFor(32);
     const layout = await page.evaluate(() => {
       const panel = document.querySelector('#results-panel');
       const elements = ['#result-title', '#result-points', '#playbill-qr-wrap', '#initials', '#again']
@@ -114,9 +117,13 @@ async function checkPlaybillFit(page) {
         panelVerticalOverflow: panel.scrollHeight > panel.clientHeight,
         hiddenContent: elements.some(element => element.hidden || getComputedStyle(element).display === 'none'),
         overlaps: overlaps.length,
+        panelSize: { height: panel.getBoundingClientRect().height, scrollHeight: panel.scrollHeight,
+          clientHeight: panel.clientHeight, width: panel.getBoundingClientRect().width },
       };
     });
-    assert.deepEqual(layout, { pageOverflow: false, panelOverflow: false, panelVerticalOverflow: false, hiddenContent: false, overlaps: 0 }, `playbill layout at ${width}×${height}`);
+    const { panelSize, ...checks } = layout;
+    assert.deepEqual(checks, { pageOverflow: false, panelOverflow: false, panelVerticalOverflow: false, hiddenContent: false, overlaps: 0 },
+      `playbill layout at ${width}×${height}: ${JSON.stringify(panelSize)}`);
   }
 }
 
@@ -197,8 +204,23 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
         await padButton(page, 0, step);
       } else {
         const mark = page.getByRole('button', { name: `Mask ${number}`, exact: true });
-        if (input === 'touch') await mark.tap({ force: true });
-        else await mark.click({ force: true });
+        if (input === 'touch') {
+          const clickInfo = trace ? page.evaluate(() => new Promise(resolve => {
+            document.addEventListener('click', event => {
+              const target = event.target instanceof Element ? event.target.closest('[data-choose]') : null;
+              resolve({ detail: event.detail, pointerType: event.pointerType, target: target?.getAttribute('data-choose') });
+            }, { once: true, capture: true });
+          })) : undefined;
+          if (trace) console.log(`[touch] act ${act + 1} mask boxes ${JSON.stringify(await page.locator('[data-choose]').evaluateAll(nodes => nodes.map(node => {
+            const { x, y, width, height } = node.getBoundingClientRect(); return { number: node.getAttribute('data-choose'), x, y, width, height };
+          })))} `);
+          await mark.tap({ force: true });
+          if (clickInfo) console.log(`[touch] requested ${number}: ${JSON.stringify(await clickInfo)}`);
+        }
+        else if (input === 'pointer') {
+          await mark.dispatchEvent('pointerdown', { bubbles: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0 });
+          await mark.dispatchEvent('click', { bubbles: true, detail: 1, button: 0 });
+        } else await mark.click({ force: true });
       }
     };
     if (input === 'touch' && act === 0) {
@@ -218,19 +240,26 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
       await expect(page.locator('#selection-count')).toHaveText('0 of 1 chosen');
       assert.deepEqual(await page.evaluate(() => window.touchClicks), [1, 2]);
     }
-    if (screenshots && act === 0) {
+    if (act === 0) {
       const viewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
       await page.setViewportSize({ width: 1280, height: 720 });
-      await capture(page, 'ev-play-1280x720');
+      await step(32);
+      if (screenshots) await capture(page, 'ev-play-1280x720');
       await page.setViewportSize({ width: 1920, height: 1080 });
-      await capture(page, 'ev-play-1920x1080');
-      await capture(page, '03-answer-1920', true);
+      await step(32);
+      if (screenshots) {
+        await capture(page, 'ev-play-1920x1080');
+        await capture(page, '03-answer-1920', true);
+      }
       await page.setViewportSize(viewport);
-      await choose(1);
-      await choose(2);
-      await expect(page.locator('#feedback')).toContainText('All lanterns assigned');
-      await choose(1);
-      await expect(page.locator('#selection-count')).toHaveText('0 of 1 chosen');
+      await step(32);
+      if (screenshots) {
+        await choose(1);
+        await choose(2);
+        await expect(page.locator('#feedback')).toContainText('All lanterns assigned');
+        await choose(1);
+        await expect(page.locator('#selection-count')).toHaveText('0 of 1 chosen');
+      }
     }
     if (screenshots && act >= 4) {
       for (let i = 1; i <= size; i++) {
@@ -239,23 +268,51 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
         await choose(i);
       }
     }
-    for (let i = 1; i <= choices; i++) await choose(i);
-    if (screenshots && act === 5) {
-      await capture(page, '04-answer-six-mobile');
-      for (const [width, height] of [[844, 390], [640, 360], [540, 360], [500, 320], [1280, 600]]) {
+    if (act === 5) {
+      if (screenshots) await capture(page, '04-answer-six-mobile');
+      for (const [width, height] of [[844, 390], [640, 360], [540, 360], [500, 320], [1280, 600], [390, 844]]) {
         await page.setViewportSize({ width, height });
+        await step(32);
         const layout = await page.evaluate(() => {
-          const inside = node => {
-            const box = node.getBoundingClientRect();
-            return box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth;
+          const box = node => {
+            const { top, right, bottom, left } = node.getBoundingClientRect();
+            return { top, right, bottom, left };
           };
-          return { masks: [...document.querySelectorAll('[data-choose]')].filter(inside).length,
-            confirm: inside(document.getElementById('confirm')), timer: inside(document.getElementById('timer')) };
+          const inside = node => {
+            const bounds = box(node);
+            return bounds.top >= 0 && bounds.left >= 0 && bounds.bottom <= innerHeight && bounds.right <= innerWidth;
+          };
+          const masks = [...document.querySelectorAll('[data-choose]')];
+          const maskBoxes = masks.map(node => ({ number: node.dataset.choose, ...box(node) }));
+          const maskOverlaps = maskBoxes.flatMap((mask, index) => maskBoxes.slice(index + 1).filter(other =>
+            Math.min(mask.right, other.right) - Math.max(mask.left, other.left) > 1 &&
+            Math.min(mask.bottom, other.bottom) - Math.max(mask.top, other.top) > 1)
+            .map(other => [mask.number, other.number]));
+          return { masks: masks.filter(inside).length,
+            outsideMasks: masks.filter(node => !inside(node)).map(node => ({ number: node.dataset.choose, bounds: box(node) })),
+            maskOverlaps,
+            confirm: inside(document.getElementById('confirm')), timer: inside(document.getElementById('timer')),
+            count: inside(document.getElementById('selection-count')) };
         });
-        assert.deepEqual(layout, { masks: 6, confirm: true, timer: true }, width + '×' + height);
-        await capture(page, '16-answer-' + width + 'x' + height);
+        if (trace && width === 390) console.log(`[fit] ${input} ` + JSON.stringify(await page.evaluate(() => {
+          const stage = document.querySelector('#stage').getBoundingClientRect();
+          const mark = document.querySelector('#marks [data-choose="3"]');
+          const bounds = mark.getBoundingClientRect();
+          const style = getComputedStyle(mark);
+          return { stage: { top: stage.top, bottom: stage.bottom, height: stage.height }, bounds: { top: bounds.top, bottom: bounds.bottom },
+            inline: mark.getAttribute('style'), lift: style.getPropertyValue('--tag-lift'), extra: style.getPropertyValue('--tag-lift-extra'),
+            drop: style.getPropertyValue('--tag-drop-extra'), marginTop: style.marginTop, transform: style.transform, scrollY };
+        })));
+        assert.deepEqual(layout, { masks: 6, outsideMasks: [], maskOverlaps: [], confirm: true, timer: true, count: true }, width + '×' + height);
+        if (screenshots) await capture(page, '16-answer-' + width + 'x' + height);
       }
       await page.setViewportSize({ width: 390, height: 844 });
+      await step(32);
+    }
+    for (let choice = 1; choice <= choices; choice++) {
+      await choose(choice);
+      if (trace) console.log(`[show] ${input} act ${act + 1} mask ${choice}: ${await page.locator('#selection-count').textContent()}`);
+      await expect(page.locator('#selection-count')).toHaveText(`${choice} of ${choices} chosen`);
     }
     if (act !== 3) {
       if (input === 'keyboard' && screenshots && act === 5) await page.keyboard.down('Enter');
@@ -268,8 +325,9 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
     await step(answerLength + 10 + answerStart - elapsed);
     await expect(page.locator('[data-choose]')).toHaveCount(0);
     if (screenshots && act === 0) await capture(page, '05-reveal');
-    if (screenshots && act === 4) {
+    if (act === 4) {
       await page.setViewportSize({ width: 390, height: 844 });
+      await step(32);
       await expect(page.locator('#stage')).toBeVisible();
     }
   }
@@ -284,16 +342,18 @@ async function controlledShow(page, input = 'keyboard', expected = [1000, 0], sc
     await page.setViewportSize({ width: 1920, height: 1080 });
     await capture(page, '06-playbill-1920', true);
     await checkPlaybillFit(page);
-    await page.setViewportSize({ width: 640, height: 360 });
+    await page.setViewportSize({ width: 390, height: 844 });
     const ticket = await page.evaluate(() => {
       const elements = ['result-title', 'result-points', 'result-rank', 'again'].map(id => {
         const { top, bottom } = document.getElementById(id).getBoundingClientRect();
         return top >= 0 && bottom <= innerHeight;
       });
-      return { elements, stage: getComputedStyle(document.querySelector('.stage-side')).display };
+      const stage = document.querySelector('#stage').getBoundingClientRect();
+      const panel = document.querySelector('#results-panel').getBoundingClientRect();
+      return { elements, stacked: stage.bottom <= panel.top + 1, overflow: document.documentElement.scrollWidth > innerWidth };
     });
-    assert.deepEqual(ticket, { elements: [true, true, true, true], stage: 'none' });
-    await capture(page, '17-playbill-640x360');
+    assert.deepEqual(ticket, { elements: [true, true, true, true], stacked: true, overflow: false });
+    await capture(page, '17-playbill-390x844');
     await page.setViewportSize({ width: 390, height: 844 });
   }
   return points;
@@ -1217,7 +1277,7 @@ try {
 
   if (trace) console.log('[flow] first ranked show');
   await page.locator('#start').click({ force: true });
-  const first = await controlledShow(page, 'keyboard', [1000, 0], true);
+  const first = await controlledShow(page, 'keyboard', [1000, 0], true, 0, 7110);
   if (trace) console.log('[flow] first ranked show complete');
   await expect(page.locator('#result-note')).not.toContainText('Sealing');
   assert.equal(await page.evaluate(() => window.lastSeal), 'saved');
@@ -1258,7 +1318,7 @@ try {
   await expect(page.locator('#selection-count')).toHaveText('1 of 1 chosen');
   await firstMask.click({ force: true });
   await expect(page.locator('#selection-count')).toHaveText('0 of 1 chosen');
-  const second = await controlledShow(page, 'pointer', [1000, 0], false, 7110);
+  const second = await controlledShow(page, 'pointer', [1000, 0], false, 7110, 7111);
   if (trace) console.log('[flow] second ranked show complete');
   await expect(page.locator('#result-note')).toContainText('Score saved locally');
   assert.equal(await page.evaluate(() => window.lastSeal), 'saved');
