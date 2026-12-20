@@ -5,7 +5,9 @@ import { once } from 'node:events';
 import { setTimeout } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { chromium, expect } from 'playwright/test';
+import { waitOutMidnight } from './midnight-guard.mjs';
 
+await waitOutMidnight();
 globalThis.setTimeout(() => { console.error('timed out'); process.exit(2); }, 150000).unref();
 
 const port = 4189;

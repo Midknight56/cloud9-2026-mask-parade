@@ -4,7 +4,9 @@ import { freemem } from 'node:os';
 import { once } from 'node:events';
 import { setTimeout } from 'node:timers/promises';
 import { chromium, expect } from 'playwright/test';
+import { waitOutMidnight } from './midnight-guard.mjs';
 
+await waitOutMidnight();
 globalThis.setTimeout(() => { console.error('timed out'); process.exit(2); }, 150000).unref();
 
 const port = 4195;

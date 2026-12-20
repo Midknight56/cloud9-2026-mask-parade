@@ -8,7 +8,9 @@ import { once } from 'node:events';
 import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from 'playwright/test';
+import { waitOutMidnight } from './midnight-guard.mjs';
 
+await waitOutMidnight();
 const root = fileURLToPath(new URL('../', import.meta.url));
 const packageVersion = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
 const archive = join(root, 'private', `mask-parade-${packageVersion}.zip`);
