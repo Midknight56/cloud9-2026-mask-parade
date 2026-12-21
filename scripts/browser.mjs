@@ -6,6 +6,7 @@ import { setTimeout } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { chromium, expect } from 'playwright/test';
 import { waitOutMidnight } from './midnight-guard.mjs';
+import { fitProblems, measureFit, measureSweep } from './marquee-fit.mjs';
 
 await waitOutMidnight();
 globalThis.setTimeout(() => { console.error('timed out'); process.exit(2); }, 150000).unref();
@@ -1471,6 +1472,10 @@ try {
   monitor(boardProbe, issues);
   const measuredMarquee = await probeMarquee(boardProbe);
   await boardContext.close();
+  const [fitCells, sweepCells] = await Promise.all([measureFit(browser, url), measureSweep(browser, url)]);
+  const fitFaults = [...fitCells, ...sweepCells].flatMap(fitProblems);
+  assert.equal(fitFaults.length, 0, `The second screen does not fit:\n${fitFaults.join('\n')}`);
+  reports.push({ secondScreenFit: { measurements: fitCells.length + sweepCells.length, problems: 0 } });
 
   const edgeContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await monitorTraffic(edgeContext);
