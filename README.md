@@ -1,5 +1,7 @@
 # Mask Parade
 
+![Masked dancers cross the stage after the lanterns go out](docs/evidence/0.5.0/07-follow-the-dance.png)
+
 ## Judging criteria at a glance
 
 | Criterion | See it in the game |
@@ -28,7 +30,7 @@ npm run build
 npm run serve
 ```
 
-Open [the stage](http://127.0.0.1:4179/) and choose **Take your seat**. Watch for the first lantern and follow its bearer through the movement. When the masks are numbered, click or tap, press `1`–`6`, or use arrows and `Space`. Numbers run from the leftmost column to the right, top to bottom within a column. Select the required count and use **Confirm** or `Enter`. On a standard gamepad move with the D-pad, choose with A and confirm with X. Use Menu to pause. Picks still count at the answer deadline. A correct pick earns 100 points.
+Open [the stage](http://127.0.0.1:4179/) and choose **Take your seat**. Watch for the first lantern and follow its bearer through the movement. When the masks are numbered, click or tap, press `1` to `6`, or use arrows and `Space`. Numbers run from the leftmost column to the right, top to bottom within a column. Select the required count and use **Confirm** or `Enter`. On a standard gamepad move with the D-pad, choose with A and confirm with X. Use Menu to pause. Picks still count at the answer deadline. A correct pick earns 100 points.
 
 **Slow practice** gives longer cue, motion and answer windows. Keep Sound on and turn Music off to hear only the stage bells and choice feedback. Reduced decoration removes the animated opening and the shared bob. High contrast brightens control outlines. The game requires visual tracking. No account or name is required.
 
