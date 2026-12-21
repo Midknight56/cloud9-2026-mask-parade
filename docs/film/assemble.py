@@ -46,7 +46,9 @@ def clip(name, start_abs, seconds, label):
     if os.environ.get("REUSE") and target.exists():
         listing.unlink()
         return target
-    run("-f", "concat", "-safe", "0", "-i", listing, "-vf", f"fps={FPS},scale=1920:1080,format=yuv420p", "-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-an", target)
+    # The last listed frame has no duration of its own and would add one frame to every clip (0.033 s per cut, 0.47 s over
+    # the film), so the picture would drift behind the captions, the voice and the game sound. The frame count fixes that.
+    run("-f", "concat", "-safe", "0", "-i", listing, "-vf", f"fps={FPS},scale=1920:1080,format=yuv420p", "-frames:v", round(seconds * FPS), "-c:v", "libx264", "-crf", "16", "-preset", "veryfast", "-an", target)
     listing.unlink()
     return target
 
@@ -100,7 +102,10 @@ reviews = len(re.findall(r"Junie review", log))
 e2e = json.loads((REPO / "docs" / "e2e-results.json").read_text(encoding="utf-8"))
 rows = e2e["rows"] if isinstance(e2e, dict) and "rows" in e2e else e2e
 ok = sum(1 for r in rows if (r.get("status") or r.get("result")) == "PASS")
-webstorm = re.search(r"The (\d+) reports", (REPO / "docs" / "WEBSTORM.md").read_text(encoding="utf-8")).group(1)  # the newest run is the first section
+ws_first = (REPO / "docs" / "WEBSTORM.md").read_text(encoding="utf-8").split("\n## ")[1]  # the newest run is the first section
+webstorm = re.search(r"The (\d+) reports", ws_first).group(1)
+ws_groups = [[c.strip() for c in row.strip().strip("|").split("|")] for row in ws_first.splitlines() if row.startswith("| ") and not row.startswith(("| Inspection", "| ---"))]
+assert sum(int(g[1]) for g in ws_groups) == int(webstorm), "the groups in WEBSTORM.md must add up to its report count"
 
 
 def span(label, start, end, text):
@@ -131,15 +136,17 @@ captions = [
     span("v-task", 0.0, 5.5, "JetBrains Junie took its work from task files like this one."),
     span("v-log", 0.0, 5.0, f"Every Junie run is logged: {tasks} tasks and {reviews} reviews."),
     span("v-guidelines", 0.0, 4.0, "Junie's guidelines keep commits clean and tests first."),
-    span("v-webstorm", 0.0, 5.5, f"WebStorm checked the source: {webstorm} reports, triaged."),
+    span("v-webstorm", 0.0, 5.5, f"WebStorm checked the source: {webstorm} reports in {len(ws_groups)} groups, each group explained."),
     span("close", 0.0, 8.0, "Mask Parade. Open source and ready for the booth."),
 ]
 
 
 def stamp(t):
-    h, rest = divmod(t, 3600)
-    m, s = divmod(rest, 60)
-    return f"{int(h):02d}:{int(m):02d}:{int(s):02d},{min(999, int(round((s - int(s)) * 1000))):03d}"
+    # whole milliseconds first, so a time like 56.9999999 prints as 00:00:57,000 and not 00:00:56,999
+    h, rest = divmod(int(round(t * 1000)), 3600000)
+    m, rest = divmod(rest, 60000)
+    s, ms = divmod(rest, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
 
 def ass_time(t):

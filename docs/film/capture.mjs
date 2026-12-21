@@ -188,6 +188,7 @@ await sleep(600);
 await recorder('card', card);
 await at(mark['card-open'] + 5.2);
 await stopRecorder('card');
+await card.screenshot({ path: path.join(out, 'still-card.png') });   // a sharp still of the same page, for the gallery
 await card.close();
 await game.bringToFront();
 await sleep(500);
@@ -195,6 +196,7 @@ await visitor('v2', mark['card-open'] + 6.0, 0x9c11, 1, null);
 await recorder('board2', marquee);
 await at(mark['v2-results'] + 8.4);
 await stopRecorder('board2');
+await marquee.screenshot({ path: path.join(out, 'still-board2.png') });   // both guests ranked, a sharp still for the gallery
 mark['v2-reset'] = now() - t0;
 await game.locator('#practice').click({ force: true });
 mark['practice'] = now() - t0;
@@ -209,6 +211,7 @@ const viewer = await context.newPage();
 async function show(name, file, seconds, range = {}) {
   await viewer.goto(`${VIEWER}/?file=${encodeURIComponent(file)}&from=${range.from || 0}&to=${range.to || 0}&ms=${seconds * 1000}`);
   await viewer.waitForFunction(() => window.__ready === true, null, { timeout: 5000 });
+  await viewer.screenshot({ path: path.join(out, 'still-' + name + '.png') });   // the top of the file, a sharp still for the gallery
   await recorder(name, viewer);
   const start = now();
   await viewer.evaluate(() => window.__scroll());
@@ -220,7 +223,7 @@ await show('v-outside', 'docs/OUTSIDE-CHECK.md', 6);
 await show('v-task', 'docs/tasks/03-booth-wire.md', 5.5);
 await show('v-log', 'docs/JETBRAINS-LOG.md', 5);
 await show('v-guidelines', '.junie/guidelines.md', 4);
-await show('v-webstorm', 'docs/WEBSTORM.md', 5.5);
+await show('v-webstorm', 'docs/WEBSTORM.md', 5.5, { from: 0, to: 17 });   // the 0.5.0 run only: the older runs below it name older counts
 
 await browser.close(); server.kill(); viewerServer.close();
 console.log(JSON.stringify({ marks: mark, outside: outside.length, pageErrors: pageErrors.length }));

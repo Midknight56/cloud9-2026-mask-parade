@@ -7,12 +7,12 @@ Mask Parade: follow the lantern, then pick the mask. Made for a Cloud9 booth.
 Six dances, 56 seconds. Identical masks swap places while you watch.
 
 3
-00:00:10,000 --> 00:00:15,950
+00:00:10,000 --> 00:00:14,950
 A booth game must teach itself in seconds, then hand over to the next guest.
 
 4
-00:00:16,000 --> 00:00:22,450
-Cloud9 calls its booth game offline capable, with a leaderboard. Source: Cloud9 case study.
+00:00:15,000 --> 00:00:22,450
+Cloud9's own booth game, the AWS Aim Trainer, generated 83 leads. Source: Cloud9 case study.
 
 5
 00:00:22,500 --> 00:00:29,950
@@ -36,7 +36,7 @@ The second screen marquee updates by itself.
 
 10
 00:00:57,000 --> 00:01:01,950
-Scan the QR code and the same playbill opens on a phone.
+The QR code opens the same playbill page, drawn from the link alone.
 
 11
 00:01:02,000 --> 00:01:08,950
@@ -67,29 +67,29 @@ The marquee ranks both guests by points, then answer time.
 Slow practice gives longer windows and never touches the board.
 
 18
-00:01:49,400 --> 00:01:58,350
+00:01:49,400 --> 00:01:59,350
 We tested the packaged build end to end: 36 of 36 checks pass at 1280 by 720 and 1920 by 1080.
 
 19
-00:01:58,400 --> 00:02:04,350
+00:01:59,400 --> 00:02:05,350
 The QR encoder matches a public capacity table, 10 of 10.
 
 20
-00:02:04,400 --> 00:02:09,850
-JetBrains Junie wrote each change from a task file like this one.
+00:02:05,400 --> 00:02:10,850
+JetBrains Junie took its work from task files like this one.
 
 21
-00:02:09,900 --> 00:02:14,850
-Every Junie run is logged: 8 tasks and 6 reviews.
+00:02:10,900 --> 00:02:15,850
+Every Junie run is logged: 13 tasks and 6 reviews.
 
 22
-00:02:14,900 --> 00:02:18,850
+00:02:15,900 --> 00:02:19,850
 Junie's guidelines keep commits clean and tests first.
 
 23
-00:02:18,900 --> 00:02:24,350
-WebStorm checked the source: 24 reports, triaged.
+00:02:19,900 --> 00:02:25,350
+WebStorm checked the source: 67 reports in 7 groups, each group explained.
 
 24
-00:02:24,400 --> 00:02:32,350
+00:02:25,400 --> 00:02:33,350
 Mask Parade. Open source and ready for the booth.
