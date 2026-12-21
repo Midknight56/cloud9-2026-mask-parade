@@ -1,5 +1,9 @@
 # Mask Parade
 
+In 1988, two researchers in Canada, Zenon Pylyshyn and R. W. Storm, showed people a field of 10 identical objects, all moving at random. People could follow up to 5 of them at once. Then the researchers made the test harder. A mind that can only jump from one object to the next should be right no more than about 40 percent of the time. People were right 87 percent of the time. ([The study's summary on PubMed](https://pubmed.ncbi.nlm.nih.gov/3153671/))
+
+Mask Parade is a visual tracking game for a guest at an event booth. Spot one or two lanterns, follow their bearers as an identically masked troupe changes places, and choose the ending masks. Six dances end in a playbill with the lanterns found, perfect dances, points and local rank. The game uses TypeScript, Canvas 2D, Web Audio, IndexedDB and BroadcastChannel. The WebStorm inspection and its addressed findings are documented in [the verification record](docs/VERIFICATION.md).
+
 ![Masked dancers cross the stage after the lanterns go out](docs/evidence/0.5.0/07-follow-the-dance.png)
 
 ## Judging criteria at a glance
@@ -11,10 +15,6 @@
 | Potential Impact | Run a one-minute attention game at a local booth. A spare screen can show the daily board while the next guest plays. |
 | Quality of the Idea | Follow identities through motion. Coats, shadows, masks, labels and audio give the same signals for each dancer after the lanterns go out. |
 | Presentation | Watch the silent rehearsal, play a 56-second ranked show and check the playbill. |
-
-## In short
-
-Mask Parade is a visual tracking game for a guest at an event booth. Spot one or two lanterns, follow their bearers as an identically masked troupe changes places, and choose the ending masks. Six dances end in a playbill with the lanterns found, perfect dances, points and local rank. The game uses TypeScript, Canvas 2D, Web Audio, IndexedDB and BroadcastChannel. The WebStorm inspection and its addressed findings are documented in [the verification record](docs/VERIFICATION.md).
 
 ## Take your seat
 
@@ -79,11 +79,9 @@ Mask Parade strips away costume and label differences during the tracking interv
 
 A complete ranked run reaches its playbill at 56 seconds. Select **Again** or let the eight-second display expire to hand the booth to the next guest. The board updates after a score is sealed. [The release notes](docs/STATUS.md) and [verification record](docs/VERIFICATION.md) list the current proof and the public work still pending.
 
-
 ## Asset and tool credits
 
 Stage pictures and dancers are made for this project. Fonts: Teko and Rajdhani, SIL Open Font License 1.1, see [the font licenses](src/fonts/FONT-LICENSES.txt). The score and bells are synthesized in the game. TypeScript and Playwright are build and test dependencies with their respective package licenses. The [MIT license](LICENSE) covers the project source and original contributions. The [rights and notices inventory](docs/RIGHTS.md) lists the assets, tools and notices.
-
 
 ## Stage artwork and offline packaging
 
