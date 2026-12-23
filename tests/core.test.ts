@@ -198,6 +198,13 @@ test('Show measures the last answer event and uses the full window when no mask 
   assert.equal(empty.results[0].answerMs, 3000);
   assert.equal(empty.results[0].bonus, 0);
 
+  const emptied = launch();
+  const emptiedFloor = emptied.performance.dances[0].answer[0];
+  assert.equal(emptied.toggle(emptiedFloor, '0-answer', 8000), 'picked');
+  assert.equal(emptied.toggle(emptiedFloor, '0-answer', 8200), 'removed');
+  emptied.advance(11000);
+  assert.equal(emptied.results[0].answerMs, 3000);
+
   const practice = new Show(makePerformance('', () => 0), 'practice', 0, 'practice', '2026-12-13');
   const practiceFloor = practice.performance.dances[0].answer[0];
   assert.equal(practice.toggle(practiceFloor, '0-answer', 10000), 'picked');

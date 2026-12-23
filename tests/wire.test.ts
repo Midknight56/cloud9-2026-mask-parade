@@ -47,6 +47,29 @@ test('initials validation accepts one to three letters and rejects other input',
   for (const initials of ['A', 'AB', 'ABC']) assert.equal(isValidInitials(initials), true);
   for (const initials of ['', 'ABCD', 'A1B', 'ab', ' A ', 'É']) assert.equal(isValidInitials(initials), false);
 });
+
+test('Enter prevents form submission and activates only outside repeat and composition', async () => {
+  const { onEnter } = await import('../src/screens.ts');
+  let presses = 0;
+  const input = new EventTarget();
+  input.addEventListener('keydown', event => onEnter(event as KeyboardEvent, () => presses++));
+  const press = (key: string, extra = {}) => {
+    const event = Object.assign(new Event('keydown', { cancelable: true }), { key, repeat: false, isComposing: false, ...extra });
+    input.dispatchEvent(event);
+    return event;
+  };
+
+  const other = press('a');
+  const enter = press('Enter');
+  const repeated = press('Enter', { repeat: true });
+  const composing = press('Enter', { isComposing: true });
+  assert.equal(other.defaultPrevented, false);
+  assert.equal(enter.defaultPrevented, true);
+  assert.equal(repeated.defaultPrevented, true);
+  assert.equal(composing.defaultPrevented, true);
+  assert.equal(presses, 1);
+});
+
 test('score to beat is hidden when none is set or the best is zero', async () => {
   const { setBoothBest } = await import('../src/booth/config.ts');
   const nodes: Record<string, { textContent: string }> = { 'booth-best': { textContent: 'x' }, 'playbill-best': { textContent: 'x' } };

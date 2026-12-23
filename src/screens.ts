@@ -16,6 +16,12 @@ export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
   return node as T;
 }
 
+export function onEnter(event: KeyboardEvent, press: () => void) {
+  if (event.key !== 'Enter') return;
+  event.preventDefault();
+  if (!event.repeat && !event.isComposing) press();
+}
+
 export function versionTags(root: ParentNode = document) {
   root.querySelectorAll('.version').forEach(element => { element.textContent = VERSION; });
 }
@@ -101,11 +107,7 @@ export class Screens {
     };
     save.addEventListener('click', submit);
     // The box is not in a form, so Enter needs its own listener.
-    input.addEventListener('keydown', event => {
-      if (event.key !== 'Enter' || event.repeat || event.isComposing) return;
-      event.preventDefault();
-      submit();
-    });
+    input.addEventListener('keydown', event => onEnter(event, submit));
   }
 
   idle(seat: 'owned' | 'spectator' | 'storage', available: boolean) {

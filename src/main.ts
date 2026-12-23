@@ -11,7 +11,7 @@ import { scoreDance } from './play/score.ts';
 import { decorateTitles } from './dance/visor.ts';
 import { loadPlates } from './dance/plates.ts';
 import { TheatreSound } from './play/sound.ts';
-import { byId, Screens, showLeaders, versionTags } from './screens.ts';
+import { byId, onEnter, Screens, showLeaders, versionTags } from './screens.ts';
 
 type Seat = 'owned' | 'spectator' | 'storage';
 type Preferences = { sound: boolean; music: boolean; quiet: boolean; contrast: boolean };
@@ -634,6 +634,7 @@ class Theatre {
           : locked ? 'Too many tries. Wait 45 seconds.' : 'That PIN is not right.';
       }
     });
+    pin.addEventListener('keydown', event => onEnter(event, () => check.click()));
     clear.addEventListener('click', () => this.confirmClear());
   }
 

@@ -34,3 +34,5 @@
 | 2026-12-19 18:44 | Junie task (Junie Lite) | mp-11b-finish-polish | task/match-b | finished | 37.1 |
 | 2026-12-19 19:17 | Junie task (Junie Lite) | mp-11c-last-two | task/match-b | finished | 28.6 |
 | 2026-12-20 17:40 | WebStorm 2026.3.1 inspect (scripts/inspect.ps1) | src of the 0.5.0 build | task/follow-up | finished, 67 reports | 1 |
+| 2026-12-23 10:20 | JetBrains Air (command line tool, one coding agent) | docs/tasks/12-air-fault-hunt.md: 8 possible faults checked; the worst one fixed with a test that failed first: Enter in the initials box saved nothing | air-hunt | finished | 3 |
+| 2026-12-23 10:52 | Junie task (Junie Lite) | mp-13-pin-and-empty-dance | air-hunt | finished | 18.4 |

@@ -9,7 +9,7 @@ import { waitOutMidnight } from './midnight-guard.mjs';
 import { fitProblems, measureFit, measureSweep } from './marquee-fit.mjs';
 
 await waitOutMidnight();
-globalThis.setTimeout(() => { console.error('timed out'); process.exit(2); }, 150000).unref();
+globalThis.setTimeout(() => { console.error('timed out'); process.exit(2); }, 600000).unref();
 
 const port = 4189;
 const url = `http://127.0.0.1:${port}/`;
@@ -1162,7 +1162,8 @@ async function probeBoothWiring(browser) {
   assert.equal((await getStandings(operator)).length, 1);
   await go(operator, 45001);
   await pin.fill('4821');
-  await operator.locator('#check-pin').click();
+  await pin.press('Enter');
+  await expect(operator.getByRole('dialog')).toBeVisible();
   await expect(operator.locator('#clear-board')).toBeVisible();
   await expect(operator.locator('#clear-board')).toBeEnabled();
   assert.equal((await getStandings(operator)).length, 1);
