@@ -6,6 +6,24 @@ export const sizes = [[360,640],[360,800],[360,844],[390,844],[500,320],[540,360
   [768,1024],[820,1180],[2560,1080],[1920,900],[1920,1200],[499,360],[500,360],
   [1065,720],[1066,720],[1280,599],[1280,675],[1280,676],[1441,811],[1000,800],[1001,800],[1244,720],[1245,720],[1280,699],[1280,700],[585,390],[586,390],[1280,980],[1280,979]];
 
+// Every screen beside the live show: a 5 to 4 booth monitor, two nearly square windows and three phones on their side come on top.
+export const screenSizes = [...sizes, [1280,1024], [1100,960], [960,950], [667,331], [800,290], [915,412]];
+
+// Runs in the page. Two controls next to each other keep 12 px between them.
+export function auditGaps(root) {
+  const shown = node => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden';
+  const controls = [...document.querySelectorAll(`${root} :is(button, a.button, select, input:not([type="checkbox"]))`)].filter(shown)
+    .map(node => ({ name: node.id || node.textContent.trim(), box: node.getBoundingClientRect() }));
+  const faults = [];
+  controls.forEach((a, i) => controls.slice(i + 1).forEach(b => {
+    const across = Math.max(a.box.left, b.box.left) - Math.min(a.box.right, b.box.right);
+    const down = Math.max(a.box.top, b.box.top) - Math.min(a.box.bottom, b.box.bottom);
+    const gap = Math.max(across, down);
+    if (Math.min(across, down) < 0 && gap < 11.9) faults.push(`${gap.toFixed(0)} px between ${a.name} and ${b.name} at ${innerWidth} by ${innerHeight}`);
+  }));
+  return faults;
+}
+
 // Cache outer extents in unit columns. Pad every interval by the maximum
 // distance to its nearest sample, including the cue lamp and moving boots.
 export function sweep(act) {

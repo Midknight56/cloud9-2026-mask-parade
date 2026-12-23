@@ -10,6 +10,9 @@ export interface BoothConfig {
   pin: string;
 }
 
+// The most a run can give: 100 for each lantern and 50 for the speed of each dance.
+export const TOP_SCORE = ACTS.reduce((sum, act) => sum + act.lightCount * 100 + 50, 0);
+
 const DEFAULT_CONFIG: BoothConfig = {
   name: 'Cloud9 x JetBrains booth',
   accent: '#c9a24a',
@@ -34,7 +37,7 @@ export function parseBoothConfig(value: unknown): BoothConfig {
     && !config.logo.includes('//')
     ? config.logo
     : '';
-  const best = typeof config.best === 'number' && Number.isInteger(config.best) && config.best >= 0 && config.best <= 900
+  const best = typeof config.best === 'number' && Number.isInteger(config.best) && config.best >= 0 && config.best <= TOP_SCORE
     ? config.best
     : null;
   let site = '';

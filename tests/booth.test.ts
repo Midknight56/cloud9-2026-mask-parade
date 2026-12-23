@@ -58,9 +58,10 @@ test('booth config parsing is defensive and applies defaults and field rules', (
     assert.equal(parseBoothConfig({ logo }).logo, '');
   }
   assert.equal(parseBoothConfig({ logo: 'img/mark.png' }).logo, 'img/mark.png');
-  for (const best of [-1, 901, 1.5, '5']) assert.equal(parseBoothConfig({ best }).best, null);
+  // A perfect run gives 1,300 points, so that is the highest score to beat.
+  for (const best of [-1, 1301, 1.5, '5']) assert.equal(parseBoothConfig({ best }).best, null);
   assert.equal(parseBoothConfig({ best: 0 }).best, 0);
-  assert.equal(parseBoothConfig({ best: 900 }).best, 900);
+  for (const best of [900, 901, 1300]) assert.equal(parseBoothConfig({ best }).best, best);
   assert.equal(parseBoothConfig({ site: 'ftp://x' }).site, '');
   assert.equal(parseBoothConfig({ site: 'https://a.example/play/?x=1#y' }).site, 'https://a.example/play');
   for (const pin of ['123', '12345', 1234, '12a4']) assert.equal(parseBoothConfig({ pin }).pin, '');

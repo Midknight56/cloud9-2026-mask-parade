@@ -23,73 +23,81 @@ Track the carry through the fight. The lantern shows who to follow.
 Pick the masks. A fast right answer earns up to 50 bonus points a dance.
 
 7
-00:00:39,000 --> 00:00:45,950
-The playbill shows lanterns found, the speed bonus and the answer time.
+00:00:39,000 --> 00:00:45,150
+Dance six hides two lanterns among six masks. This guest finds both.
 
 8
-00:00:46,000 --> 00:00:52,950
-Top ten guests add initials. Then the random name stays.
+00:00:45,200 --> 00:00:49,550
+Top ten guests add initials. A guest who skips keeps the random name.
 
 9
+00:00:49,600 --> 00:00:52,950
+The playbill counts lanterns, speed bonus and answer time.
+
+10
 00:00:53,000 --> 00:00:56,950
 The second screen marquee updates by itself.
 
-10
+11
 00:00:57,000 --> 00:01:01,950
 The QR code opens the same playbill page, drawn from the link alone.
 
-11
+12
 00:01:02,000 --> 00:01:08,950
 Next guest. A second visitor starts at once, with nothing carried over.
 
-12
-00:01:09,000 --> 00:01:15,950
-This visitor picks one wrong mask, so the score drops.
-
 13
-00:01:16,000 --> 00:01:22,950
+00:01:09,000 --> 00:01:17,950
 Every dance has its own paths and cue. A run lasts 56 seconds.
 
 14
+00:01:18,000 --> 00:01:22,950
+This visitor picks a wrong mask, so this dance scores zero.
+
+15
 00:01:23,000 --> 00:01:28,950
 Ties are broken by total answer time, so speed matters.
 
-15
+16
 00:01:29,000 --> 00:01:34,950
 Second playbill, second QR code, and a place on the board.
 
-16
+17
 00:01:35,000 --> 00:01:40,350
 The marquee ranks both guests by points, then answer time.
 
-17
+18
 00:01:40,400 --> 00:01:49,350
 Slow practice gives longer windows and never touches the board.
 
-18
+19
 00:01:49,400 --> 00:01:59,350
 We tested the packaged build end to end: 36 of 36 checks pass at 1280 by 720 and 1920 by 1080.
 
-19
+20
 00:01:59,400 --> 00:02:05,350
 The QR encoder matches a public capacity table, 10 of 10.
 
-20
+21
 00:02:05,400 --> 00:02:10,850
 JetBrains Junie took its work from task files like this one.
 
-21
-00:02:10,900 --> 00:02:15,850
-Every Junie run is logged: 13 tasks and 6 reviews.
-
 22
+00:02:10,900 --> 00:02:15,850
+Every Junie run is logged: 14 tasks and 7 reviews.
+
+23
 00:02:15,900 --> 00:02:19,850
 Junie's guidelines keep commits clean and tests first.
 
-23
-00:02:19,900 --> 00:02:25,350
-WebStorm checked the source: 67 reports in 7 groups, each group explained.
-
 24
-00:02:25,400 --> 00:02:33,350
+00:02:19,900 --> 00:02:26,350
+JetBrains Air hunted for a fault our tests had missed. It found one, and fixed it.
+
+25
+00:02:26,400 --> 00:02:31,850
+WebStorm checked the source: 70 reports in 8 groups, each group explained.
+
+26
+00:02:31,900 --> 00:02:39,850
 Mask Parade. Open source and ready for the booth.

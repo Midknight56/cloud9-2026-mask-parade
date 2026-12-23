@@ -1,4 +1,4 @@
-import { auditShow, sizes, sweep } from './show-bounds.mjs';
+import { auditGaps, auditShow, screenSizes, sizes, sweep } from './show-bounds.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { freemem } from 'node:os';
@@ -16,6 +16,125 @@ let browser;
 function overlap(a, b) {
   return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
     Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+}
+
+// Runs in the page. A clean title: nothing of the last guest is left on it, no panel lies over another one, and every button
+// can be pressed.
+function auditTitle() {
+  const shown = node => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden';
+  const size = `at ${innerWidth} by ${innerHeight}`;
+  const faults = ['#results-panel', '#playbill-qr-wrap', '#initials'].filter(name => shown(document.querySelector(name)))
+    .map(name => `${name} of the last guest is still on the title ${size}`);
+  const panels = ['#title-panel', '#spectator-panel', '#house-board', '.house-footer', '#help', '#settings', '#playbill-qr-wrap']
+    .filter(name => shown(document.querySelector(name)))
+    .map(name => ({ name, box: document.querySelector(name).getBoundingClientRect() }));
+  panels.forEach((a, i) => panels.slice(i + 1).forEach(b => {
+    const across = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+    const down = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+    if (across > 1 && down > 1) faults.push(`${a.name} and ${b.name} overlap by ${across.toFixed(0)} by ${down.toFixed(0)} px ${size}`);
+  }));
+  // The main button shows with no scroll. In a phone held upright it may stand anywhere on the first screen.
+  const main = [...document.querySelectorAll('#start, #claim')].find(shown);
+  const button = main.getBoundingClientRect(), card = main.closest('.panel').getBoundingClientRect();
+  if (button.bottom > Math.min(card.bottom, innerHeight) || button.top < Math.max(card.top, 0)) faults.push(`"${main.textContent.trim()}" needs a scroll: it ends at ${button.bottom.toFixed(0)} px ${size}`);
+  const seal = document.querySelector('#game .mast .seal').getBoundingClientRect();
+  if (Math.abs(seal.width - seal.height) > 1) faults.push(`the round seal is ${seal.width.toFixed(0)} by ${seal.height.toFixed(0)} px ${size}`);
+  // The board strip holds all of its words.
+  const strip = document.querySelector('#house-board').getBoundingClientRect();
+  for (const node of document.querySelectorAll('#house-board h2, #house-board .note, #house-board .eyebrow, #home-leaders li, #home-leaders li > span, #marquee-link')) {
+    if (!shown(node) || !node.textContent.trim()) continue;
+    const words = document.createRange(); words.selectNodeContents(node);
+    const box = words.getBoundingClientRect();
+    if (box.left < strip.left - 1 || box.right > strip.right + 1 || box.top < strip.top - 1 || box.bottom > strip.bottom + 1) {
+      faults.push(`"${node.textContent.trim()}" sticks out of the board strip ${size}`);
+    }
+    if (node.matches('h2, .note')) for (const place of document.querySelectorAll('#home-leaders li')) {
+      const row = place.getBoundingClientRect();
+      if (shown(place) && Math.min(box.right, row.right) - Math.max(box.left, row.left) > 1 && Math.min(box.bottom, row.bottom) - Math.max(box.top, row.top) > 1) {
+        faults.push(`"${node.textContent.trim()}" runs into the first places ${size}`);
+      }
+    }
+    if (node.matches('h2, .leader-score') && words.getClientRects().length > 1) faults.push(`"${node.textContent.trim()}" breaks into two lines ${size}`);
+  }
+  // In each of the first places the rank, the name and the points stand side by side, with nothing printed over anything.
+  for (const place of document.querySelectorAll('#home-leaders li')) {
+    if (!shown(place)) continue;
+    const parts = [...place.children].map(node => { const words = document.createRange(); words.selectNodeContents(node); return { text: node.textContent, box: words.getBoundingClientRect() }; });
+    parts.forEach((a, i) => parts.slice(i + 1).forEach(b => {
+      if (Math.min(a.box.right, b.box.right) > Math.max(a.box.left, b.box.left) && Math.min(a.box.bottom, b.box.bottom) > Math.max(a.box.top, b.box.top)) {
+        faults.push(`"${a.text}" and "${b.text}" are printed over each other ${size}`);
+      }
+    }));
+  }
+  for (const button of document.querySelectorAll('#title-panel .button, #spectator-panel .button, #house-board .button, #help, #settings, #credits')) {
+    if (!shown(button)) continue;
+    button.scrollIntoView({ block: 'nearest' });
+    const box = button.getBoundingClientRect();
+    const corners = [[.5, .5], [.1, .2], [.9, .2], [.1, .8], [.9, .8]].map(([x, y]) => document.elementFromPoint(box.left + x * box.width, box.top + y * box.height));
+    if (!corners.every(hit => hit && button.contains(hit))) faults.push(`"${button.textContent.trim()}" is covered ${size}`);
+  }
+  scrollTo(0, 0);
+  return faults;
+}
+
+// Runs in the page. The score screen: the field for the initials holds three wide letters, no words are printed over other
+// words, no panel lies over another one, and a number keeps its unit.
+function auditScore() {
+  const shown = node => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden';
+  const size = `at ${innerWidth} by ${innerHeight}`, faults = [];
+  const meet = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const field = document.querySelector('#initials-input'), typed = field.value;
+  field.value = 'WWW';
+  if (field.scrollWidth > field.clientWidth) faults.push(`the initials field is ${field.scrollWidth - field.clientWidth} px too narrow for three letters ${size}`);
+  field.value = typed;
+  const words = node => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
+  const box = [...document.querySelectorAll('#initials label, #initials p')].map(node => ({ name: node.textContent.trim(), box: words(node) }))
+    .concat(['#initials-input', '#initials-save'].map(name => ({ name, box: document.querySelector(name).getBoundingClientRect() })));
+  const panels = ['#results-panel', '#playbill-qr-wrap', '#initials', '#stage-call'].map(name => ({ name, node: document.querySelector(name) }))
+    .filter(({ node }) => shown(node)).map(({ name, node }) => ({ name, node, box: node.getBoundingClientRect() }))
+    // On an upright phone the score card stands in place of the stage, and the sign goes with the stage.
+    .filter(({ node }) => node.id !== 'stage-call' || document.querySelector('#stage').getBoundingClientRect().height > 100);
+  for (const group of [box, panels]) group.forEach((a, i) => group.slice(i + 1).forEach(b => {
+    if (!a.node?.contains(b.node) && meet(a.box, b.box)) faults.push(`${a.name} and ${b.name} overlap ${size}`);
+  }));
+  const speed = document.querySelector('#result-speed').firstChild, unit = document.createRange();
+  unit.setStart(speed, speed.length - 3); unit.setEnd(speed, speed.length);
+  if (unit.getClientRects().length > 1) faults.push(`"${speed.textContent.slice(-5)}" is broken in two ${size}`);
+  return faults;
+}
+
+async function checkScore(page) {
+  const faults = [];
+  // The initials box closes after 6 seconds. Hold the clock while the sizes are measured.
+  await page.evaluate(() => { const now = Date.now(); window.realNow = Date.now; Date.now = () => now; });
+  for (const [width, height] of screenSizes) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });
+    // The page moves the QR code and the initials box a moment after the window changes.
+    await page.waitForFunction(() => matchMedia('(min-width: 900px) and (min-height: 600px)').matches
+      === (document.getElementById('results-extras').parentElement.id === 'results-slot'), null, { polling: 10 });
+    faults.push(...await page.evaluate(auditScore), ...await page.evaluate(auditGaps, '#results-panel'), ...await page.evaluate(auditGaps, '#results-slot'));
+  }
+  await page.evaluate(() => { Date.now = window.realNow; });
+  for (const fault of faults) console.log(`The score screen: ${fault}`);
+  assert.equal(faults.length, 0, 'The score screen');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });
+  console.log(`The score screen is clean at ${screenSizes.length} sizes.`);
+}
+
+async function checkTitle(page, what) {
+  const faults = [];
+  for (const [width, height] of screenSizes) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });
+    faults.push(...await page.evaluate(auditTitle), ...await page.evaluate(auditGaps, '#game'));
+  }
+  for (const fault of faults) console.log(`The title ${what}: ${fault}`);
+  assert.equal(faults.length, 0, `The title ${what}`);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });
+  console.log(`The title ${what} is clean at ${screenSizes.length} sizes.`);
 }
 
 try {
@@ -325,6 +444,13 @@ try {
   await expect(page.locator('#pick-bar')).toBeHidden();
   await expect(page.locator('#play-footer')).toBeHidden();
   await expect(page.locator('#timeline span')).toHaveCount(0);
+  await expect(page.locator('#initials')).toBeVisible();
+  await checkScore(page);
+  // The score screen goes back to the title after 8 seconds. The next guest must find a clean title at every size.
+  await expect(page.locator('#playbill-qr-wrap')).toBeVisible();
+  await page.evaluate(() => window.advanceLayout(8100));
+  await expect(page.locator('#title-panel')).toBeVisible();
+  await checkTitle(page, 'after a run');
   const paths = Array.from({length:6},(_,act)=>sweep(act));
   const failures = [];
   await page.evaluate(async () => {
@@ -360,9 +486,30 @@ try {
       if (state==='over') screens.alertAnswer('All lanterns assigned. Remove a mask to change your pick.');
       return show.summary().total;
     };
+    const { showLeaders } = await import('/screens.js');
+    const { applyBooth } = await import('/booth/config.js');
+    // A busy day: the longest names on the strip, a score to beat and the longest booth name. Or three guests with wide initials.
+    window.renderTitle = (seat, busy, names = Array(3).fill('Golden Plover 888')) => {
+      screens.idle(seat,true);
+      if (!busy) return;
+      applyBooth(parseBoothConfig({ name: 'Cloud9 x JetBrains booth, Los Angeles 27', best: 900 }));
+      showLeaders(document.getElementById('home-leaders'), [1286, 1264, 1252].map((points, i) => ({ rank: i + 1, alias: names[i], points })), 3);
+      document.getElementById('board-status').textContent = '120 sealed performances today';
+    };
     await document.fonts.ready;
   });
   await expect(page.locator('#play-best-points')).toHaveText('None');
+  await page.evaluate(() => window.renderTitle('spectator'));
+  await expect(page.locator('#spectator-panel')).toBeVisible();
+  await checkTitle(page, 'of a spectator');
+  await page.evaluate(() => window.renderTitle('owned', true));
+  await expect(page.locator('#title-panel')).toBeVisible();
+  await checkTitle(page, 'on a busy day');
+  await page.evaluate(() => window.renderTitle('owned', true, ['WWW', 'MWM', 'AB']));
+  await checkTitle(page, 'with three guests who gave initials');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const letters = await page.locator('#home-leaders li').evaluateAll(rows => rows.map(row => [...row.children].map(part => Number.parseFloat(getComputedStyle(part).fontSize))));
+  for (const row of letters) assert.ok(Math.min(...row) >= 36, `At 1920 by 1080 the rank, the initials and the points of a first place are ${row.join(', ')} px high; each needs 36.`);
   for (const [width,height] of sizes) {
     await page.setViewportSize({width,height});
     await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });
@@ -378,6 +525,7 @@ try {
         }
         if (state==='wrong5') await expect(page.locator('.pick.wrong')).toHaveAttribute('data-pick','5');
         const problems = await page.evaluate(auditShow,paths[act]);
+        if (state === 'normal') problems.push(...await page.evaluate(auditGaps, '#game'));
         if (problems.length) failures.push({width,height,act:act+1,state,problems});
       }
     }

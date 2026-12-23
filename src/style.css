@@ -120,6 +120,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .seal {
   display: grid;
   place-content: center;
+  flex: none;
   width: 34px;
   height: 34px;
   border: 1px solid #d6985dba;
@@ -315,11 +316,12 @@ kbd { font: 700 .73rem/1.1 var(--sans); padding: .18rem .33rem; border: 1px soli
 .playbill-qr { display: flex; flex-direction: column; align-items: center; gap: .25rem; margin-block: .4rem .7rem; }
 .playbill-qr canvas { display: block; height: auto; max-width: 100%; background: #fff; image-rendering: pixelated; }
 .playbill-qr p { color: #631f26; font-size: .75rem; font-weight: 700; text-align: center; }
-.initials-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem .65rem; padding: .55rem .65rem; margin-block: .45rem .7rem; border: 1px solid #a16647; }
+/* Two equal columns, so the field holds three wide letters at every size. */
+.initials-box { display: grid; grid-template-columns: minmax(44px, 1fr) minmax(0, 1fr); align-items: center; gap: .3rem .75rem; padding: .55rem .65rem; margin-block: .45rem .7rem; border: 1px solid #a16647; }
 .initials-box label { font-size: .78rem; font-weight: 700; }
 .initials-box input { width: min(100%, 9rem); min-height: 40px; padding: .4rem .55rem; border: 1px solid #8a5538; border-radius: 2px; color: var(--paper-ink); background: #fff4df; font: 700 1rem/1 var(--sans); letter-spacing: .12em; }
 .initials-box p { grid-column: 2; grid-row: 1; color: #631f26; font-size: .72rem; white-space: nowrap; }
-.initials-box .button { grid-column: 2; grid-row: 2; width: auto; min-width: 6rem; min-height: 40px; padding: .4rem .7rem; }
+.initials-box .button { grid-column: 2; grid-row: 2; width: 100%; min-width: 0; min-height: 40px; padding: .4rem .7rem; }
 .ticket .button { background: #512433; color: #fff1cd; border-color: #6e3340; }
 .ticket .button:hover { background: #6b293b; }
 .ticket .button:focus-visible { outline-color: #521331; }
@@ -385,7 +387,8 @@ dialog :is(p, ol):not(.eyebrow) { margin-bottom: .65rem; }
 .check-row small { display: block; color: var(--muted); font-size: .77rem; }
 .check-row input { width: 22px; height: 22px; accent-color: #f5bc61; margin-inline: .65rem; }
 .check-row:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
-.operator-pin { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .45rem .6rem; margin-block: .75rem; }
+.operator-pin { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .45rem .75rem; margin-block: .75rem; }
+#clear-board { margin-bottom: .75rem; }
 .operator-pin label, .operator-pin p { grid-column: 1 / -1; }
 .operator-pin label { font-weight: 700; }
 .operator-pin input { min-width: 0; min-height: 42px; padding: .4rem .55rem; border: 1px solid #a9754d; border-radius: 2px; color: var(--cream); background: #24101b; font: 700 1rem/1 var(--sans); letter-spacing: .2em; }
@@ -535,7 +538,7 @@ dialog :is(p, ol):not(.eyebrow) { margin-bottom: .65rem; }
 .results-slot .results-extras { display: flex; align-items: flex-end; gap: .8rem; }
 .results-slot .playbill-qr { margin: 0; padding: .35rem; background: #fff4df; border: 1px solid #a16647; }
 .results-slot .playbill-qr canvas { width: clamp(96px, 12vw, 190px) !important; height: auto !important; }
-.results-slot .initials-box { margin: 0; background: #fff4df; width: clamp(150px, 15vw, 230px); grid-template-columns: minmax(0, 1fr); color: var(--paper-ink); }
+.results-slot .initials-box { margin: 0; background: #fff4df; width: clamp(190px, 15vw, 230px); color: var(--paper-ink); }
 .results-slot .initials-box .button { width: 100%; color: #fff4df; background: #5a2b33; border-color: #5a2b33; }
 @media (min-width: 900px) and (max-height: 1100px) {
   .ticket .eyebrow, .ticket-tip { display: none; }
@@ -844,6 +847,19 @@ dialog h2 { font: 600 clamp(2rem, 5.4vw, 2.8rem)/1 Teko, sans-serif; }
 @media (min-width: 691px) and (max-aspect-ratio: 5 / 4) {
   .marquee { padding-top: calc(2.2vh + 72px); }
 }
+/* Below Full HD width the board and the header share the same columns, so the board starts below the header.
+   In a low window it gives up its ornament and some padding, and all ten places stay in sight. */
+@media (max-width: 1919px) and (min-aspect-ratio: 5 / 4) {
+  .marquee { padding-top: max(6vh + 30px, 2.2vh + 56px); }
+}
+@media (min-width: 691px) and (max-width: 1919px) and (min-height: 1031px) {
+  .marquee-board:has(li:nth-child(10)) { padding-block: 30px; }
+}
+@media (min-width: 691px) and (max-height: 690px) {
+  .marquee { padding-bottom: 4px; }
+  .marquee-board .display-mark { display: none; }
+  .marquee-board, .marquee-board:has(li:nth-child(5)) { padding-block: 14px; }
+}
 
 /* Bleed stage layout. Only the pages with data-layout="bleed" on the html tag (the show and the second screen) use it:
    the rules below that name body, .house, .mast and .mast-logo would otherwise also reach the playbill page. */
@@ -933,7 +949,7 @@ html.reduced-decoration .game { background-image: none; }
 }
 :where([data-layout="bleed"]) .mast-logo { gap: .55rem; font-size: clamp(1.05rem, 2vw, 1.65rem); }
 :where([data-layout="bleed"]) .mast-logo small { margin-top: .13rem; font-size: .64em; }
-.mast nav { gap: .4rem 1rem; }
+.mast nav { gap: .75rem 1rem; }
 .game[data-screen="show"] .mast nav,
 .game[data-screen="results"] .mast nav { display: none; }
 .game[data-screen="show"] .mast { display: flex; }
@@ -995,12 +1011,13 @@ html.reduced-decoration .game { background-image: none; }
   bottom: 2.2%;
   z-index: 6;
 }
+/* The strip ends just before the title card, which starts at 71%. */
 #house-board {
   position: absolute;
   z-index: 4;
   left: 2.7%;
   bottom: 1%;
-  width: 69%;
+  width: 68%;
   height: 13%;
   display: grid;
   grid-template-columns: minmax(150px, .75fr) minmax(0, 2fr) auto;
@@ -1011,7 +1028,7 @@ html.reduced-decoration .game { background-image: none; }
   background: linear-gradient(90deg, rgba(7,12,30,.78), rgba(7,12,30,.25));
 }
 #house-board .eyebrow { font-size: clamp(.62rem, .8vw, .8rem); }
-#house-board h2 { font-size: clamp(1rem, 1.7vw, 1.75rem); line-height: 1; }
+#house-board h2 { font-size: clamp(1rem, 1.7vw, 1.75rem); line-height: 1; white-space: nowrap; }
 #house-board .note { font-size: clamp(.58rem, .7vw, .75rem); }
 #home-leaders { display: flex; align-items: center; gap: .6rem; min-width: 0; }
 #home-leaders li { min-width: 0; flex: 1; gap: .25rem; padding: .15rem .3rem; font-size: clamp(.65rem, .9vw, .95rem); }
@@ -1057,6 +1074,25 @@ html.reduced-decoration .game { background-image: none; }
 }
 @media (min-aspect-ratio: 5 / 4) and (max-width: 1100px) and (min-height: 461px) {
   .ticket { width: 36%; max-height: calc(100% - 16px); padding: .8rem; }
+  /* The sign stands in the middle of the stage that the score card leaves free. */
+  .game[data-screen="results"] .stage-call { left: 31%; }
+}
+/* A phone on its side: the title card stands between the two top buttons and the board strip. */
+@media (max-width: 1100px) and (max-height: 460px) and (min-aspect-ratio: 5 / 4) {
+  .title-panel, #spectator-panel { top: 56px; bottom: 54px; height: fit-content; max-height: calc(100% - 110px); margin-block: auto; transform: none; }
+  #spectator-panel h2 { margin: .1em 0; font-size: 1.5rem; }
+  #spectator-panel p:not(.eyebrow) { margin-block: .3rem; font-size: .82rem; line-height: 1.15; }
+  #spectator-panel .button { min-height: 34px; padding: .25rem .4rem; font-size: .8rem; }
+  #house-board { width: calc(94.6% - 100px); height: 40px; padding-block: 0; }
+  #house-board .eyebrow, #marquee-link, .house-footer > span, #home-leaders li:nth-child(n+3) { display: none; }
+}
+@media (max-width: 1100px) and (max-height: 400px) and (min-aspect-ratio: 5 / 4) {
+  .title-panel .display-mark, .title-panel > .eyebrow, #spectator-panel > .eyebrow { display: none; }
+  .title-panel h1 em { display: inline; }
+}
+@media (max-height: 340px) and (min-aspect-ratio: 5 / 4), (max-width: 560px) and (min-aspect-ratio: 5 / 4) {
+  .title-panel .booth-identity, .title-panel .booth-best, .title-panel .show-length, .title-panel .lede span:first-child, #home-leaders li:nth-child(n+2) { display: none; }
+  .title-panel h1 { font-size: 1.5rem; }
 }
 
 @media (max-aspect-ratio: 5 / 4) {
@@ -1097,8 +1133,21 @@ html.reduced-decoration .game { background-image: none; }
   .results-slot .results-extras { gap: .35rem; }
   .results-slot .playbill-qr { padding: .15rem; }
   .results-slot .playbill-qr canvas { width: clamp(76px, 24vw, 96px) !important; }
-  .results-slot .initials-box { width: clamp(135px, 40vw, 160px); padding: .35rem; }
-  .results-slot .initials-box p { white-space: normal; }
+  .results-slot .initials-box { width: 190px; padding: .35rem; }
+}
+/* A phone held upright: the first places stand under each other, so each name has room. */
+@media (max-aspect-ratio: 5 / 4) and (max-width: 690px) {
+  #house-board { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  #home-leaders { flex-direction: column; align-items: stretch; gap: .3rem; }
+  #home-leaders li { min-height: 30px; font-size: .9rem; }
+}
+/* A nearly square window: the stage takes most of the height, so a shorter title card keeps the start button on the screen. */
+@media (max-aspect-ratio: 5 / 4) and (min-aspect-ratio: 1 / 1) {
+  .title-panel { padding-block: .7rem; }
+  .title-panel .display-mark, .title-panel > .eyebrow, .title-panel .lede br { display: none; }
+  .title-panel h1 { margin: .1em 0; }
+  .title-panel h1 em { display: inline; }
+  .title-panel .lede { line-height: 1.2; }
 }
 
 @media (max-height: 500px) and (min-aspect-ratio: 5 / 4) {
@@ -1138,7 +1187,7 @@ html.reduced-decoration .game { background-image: none; }
   .game[data-screen="results"] .ticket .playbill-qr { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: .25rem; margin: 0; padding: .18rem; }
   .game[data-screen="results"] .ticket .playbill-qr canvas { width: 68px !important; height: 68px !important; }
   .game[data-screen="results"] .ticket .playbill-qr p { max-width: 62px; font-size: .54rem; line-height: 1.05; }
-  .game[data-screen="results"] .ticket .initials-box { width: 100%; gap: .15rem .35rem; padding: .22rem; margin: 0; }
+  .game[data-screen="results"] .ticket .initials-box { width: 100%; gap: .15rem .75rem; padding: .22rem; margin: 0; }
   .game[data-screen="results"] .ticket .initials-box label { font-size: .62rem; }
   .game[data-screen="results"] .ticket .initials-box input { min-height: 30px; padding: .2rem; font-size: .78rem; }
   .game[data-screen="results"] .ticket .initials-box p { font-size: .52rem; }
@@ -1147,8 +1196,13 @@ html.reduced-decoration .game { background-image: none; }
   .game[data-screen="results"] .ticket > #again { grid-area: again; justify-self: start; min-height: 30px; padding: .2rem .55rem; font-size: .72rem; }
   .game[data-screen="results"] .ticket > .reset-note { grid-area: reset; align-self: center; margin: 0; font-size: .52rem; }
 }
+/* On a big booth screen the rank, the initials and the points are large. A long bird name is smaller and stands on two lines,
+   so all three stand side by side. */
 @media (min-width: 1600px) and (min-height: 800px) {
-  #home-leaders li { font-size: 2.4rem; }
+  #house-board { grid-template-columns: max-content minmax(0, 1fr) auto; }
+  #home-leaders li { grid-template-columns: max-content minmax(0, 1fr) max-content; gap: .3em; font-size: min(2vw, 3.5vh); }
+  #home-leaders { align-items: stretch; }
+  #home-leaders .long-name { font-size: .58em; line-height: 1; text-wrap: balance; }
 }
 @media (max-aspect-ratio: 5 / 4) and (min-height: 600px) {
   .game[data-screen="results"] .ticket {
@@ -1190,7 +1244,7 @@ html.reduced-decoration .game { background-image: none; }
   .game[data-screen="results"] .ticket .playbill-qr { grid-area: qr; justify-self: stretch; gap: .15rem; margin: 0; padding: .15rem; }
   .game[data-screen="results"] .ticket .playbill-qr canvas { width: clamp(68px, 20vw, 80px) !important; height: auto !important; }
   .game[data-screen="results"] .ticket .playbill-qr p { max-width: 100%; font-size: .52rem; line-height: 1.05; }
-  .game[data-screen="results"] .ticket .initials-box { grid-area: initials; width: 100%; min-width: 0; gap: .15rem .3rem; padding: .25rem .35rem; margin: 0; }
+  .game[data-screen="results"] .ticket .initials-box { grid-area: initials; width: 100%; min-width: 0; gap: .15rem .75rem; padding: .25rem .35rem; margin: 0; }
   .game[data-screen="results"] .ticket .initials-box label { font-size: .68rem; }
   .game[data-screen="results"] .ticket .initials-box input { width: 100%; min-height: 30px; padding: .2rem; font-size: .8rem; }
   .game[data-screen="results"] .ticket .initials-box p { font-size: .54rem; }

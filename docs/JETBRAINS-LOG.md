@@ -42,3 +42,5 @@
 | 2026-12-23 11:13 | lane lead, by hand | after the review: that Enter no longer saves, with a test that failed first | air-hunt | done | - |
 | 2026-12-23 12:20 | WebStorm 2026.3.1 inspect (scripts/inspect.ps1) | src of the 0.5.0 build, after mp-13 | air-hunt | finished, 70 reports | 1 |
 | 2026-12-23 12:27 | lane lead, by hand | row 17 of the end to end test failed after a Chrome update, with no change in the game. It now measures the game's own data (limit 1 percent), not only the memory of the whole page. A leak made on purpose fails it | air-hunt | done | - |
+| 2026-12-23 15:53 | lane lead, by hand | the film showed the last guest's QR code on the title. New checks of every screen at 44 window sizes failed first, then the title, the first places, the initials field, the score screen, the second screen and the staff buttons were fixed | title-and-film | done | - |
+| 2026-12-23 16:00 | WebStorm 2026.3.1 inspect (scripts/inspect.ps1) | src of the final 0.5.0 code, on a copy of the whole repo | title-and-film | finished, 70 reports | 0.5 |

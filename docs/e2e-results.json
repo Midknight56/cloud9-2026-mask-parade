@@ -70,7 +70,7 @@
           "inside": true,
           "box": {
             "left": 221.578125,
-            "top": 602.84375,
+            "top": 618.171875,
             "right": 413.578125,
             "bottom": 704.171875
           }
@@ -202,7 +202,7 @@
     "measurement": {
       "decoder": "OK",
       "points": 1294,
-      "link": "http://127.0.0.1:50494/playbill.html#ver=1&day=2026-12-23&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+      "link": "http://127.0.0.1:58450/playbill.html#ver=1&day=2026-12-23&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
     }
   },
   {
@@ -212,7 +212,7 @@
     "measurement": {
       "decoder": "OK",
       "points": 1294,
-      "link": "http://127.0.0.1:50494/playbill.html#ver=1&day=2026-12-23&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+      "link": "http://127.0.0.1:58450/playbill.html#ver=1&day=2026-12-23&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
     }
   },
   {
@@ -287,7 +287,13 @@
     "status": "PASS",
     "measurement": {
       "resetAfterShowMs": 8000,
-      "screen": "title"
+      "screen": "title",
+      "leftOnTitle": {
+        "qrLink": "",
+        "qrWidth": 0,
+        "initialsHidden": true,
+        "note": ""
+      }
     }
   },
   {
@@ -296,7 +302,13 @@
     "status": "PASS",
     "measurement": {
       "resetAfterShowMs": 8000,
-      "screen": "title"
+      "screen": "title",
+      "leftOnTitle": {
+        "qrLink": "",
+        "qrWidth": 0,
+        "initialsHidden": true,
+        "note": ""
+      }
     }
   },
   {
@@ -485,14 +497,14 @@
       "warmupVisitors": 100,
       "visitors": 100,
       "topRows": 10,
-      "gameDataAt10": 1254184,
-      "gameDataAt100": 1253116,
-      "gameDataDeltaPercent": -0.08515496928680322,
-      "compiledCodeAt10": 1722536,
-      "compiledCodeAt100": 1828968,
-      "heapAt10": 3692140,
-      "heapAt100": 3800936,
-      "heapDeltaPercent": 2.9466921622690365,
+      "gameDataAt10": 1254284,
+      "gameDataAt100": 1253248,
+      "gameDataDeltaPercent": -0.08259692382267493,
+      "compiledCodeAt10": 1674472,
+      "compiledCodeAt100": 1856096,
+      "heapAt10": 3642960,
+      "heapAt100": 3827876,
+      "heapDeltaPercent": 5.075982168346619,
       "domNodesAt10": 230,
       "domNodesAt100": 230
     }
@@ -505,14 +517,14 @@
       "warmupVisitors": 100,
       "visitors": 100,
       "topRows": 10,
-      "gameDataAt10": 1254184,
-      "gameDataAt100": 1253132,
-      "gameDataDeltaPercent": -0.08387923940984736,
-      "compiledCodeAt10": 1680988,
-      "compiledCodeAt100": 1876588,
-      "heapAt10": 3650244,
-      "heapAt100": 3849012,
-      "heapDeltaPercent": 5.445334613247772,
+      "gameDataAt10": 1260240,
+      "gameDataAt100": 1254616,
+      "gameDataDeltaPercent": -0.4462642036437504,
+      "compiledCodeAt10": 1719336,
+      "compiledCodeAt100": 1859288,
+      "heapAt10": 3693172,
+      "heapAt100": 3833544,
+      "heapDeltaPercent": 3.80085195057257,
       "domNodesAt10": 230,
       "domNodesAt100": 230
     }

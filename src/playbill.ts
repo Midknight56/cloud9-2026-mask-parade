@@ -17,6 +17,8 @@ const ACTS = [
   { name: 'The Ribbon Reel', lightCount: 2 },
   { name: 'The Grand Masquerade', lightCount: 2 },
 ];
+// The most a run can give: 100 for each lantern and 50 for the speed of each dance.
+const TOP_SCORE = ACTS.reduce((sum, act) => sum + act.lightCount * 100 + 50, 0);
 const PLAYBILL_KEYS = ['ver', 'day', 'who', 'pts', 'bon', 'hit', 'prf', 'ms', 'fnd'];
 
 function validDay(day: string): boolean {
@@ -109,7 +111,7 @@ async function boothConfig(): Promise<{ name: string; accent: string; best: numb
     const data = value as Record<string, unknown>;
     const name = typeof data.name === 'string' && data.name.trim() ? data.name.trim().slice(0, 40) : fallback.name;
     const accent = typeof data.accent === 'string' && /^#[a-fA-F0-9]{6}$/u.test(data.accent) ? data.accent : fallback.accent;
-    const best = typeof data.best === 'number' && Number.isInteger(data.best) && data.best >= 0 && data.best <= 900 ? data.best : null;
+    const best = typeof data.best === 'number' && Number.isInteger(data.best) && data.best >= 0 && data.best <= TOP_SCORE ? data.best : null;
     return { name, accent, best };
   } catch { return fallback; }
 }

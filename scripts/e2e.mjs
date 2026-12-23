@@ -473,11 +473,18 @@ try {
         await page.goto(url);
         await installClock(page);
         await perfectRun(page);
+        await expect(page.locator('#playbill-qr-wrap')).toBeVisible();
         await advance(page, 8000);
         await expect(page.locator('#title-panel')).toBeVisible();
         await expect(page.locator('#results-panel')).toBeHidden();
+        // The QR code stands on the stage, outside the score panel. The next guest must not find the last guest's code.
+        await expect(page.locator('#playbill-qr-wrap')).toBeHidden();
+        const left = await page.evaluate(() => ({ qrLink: document.getElementById('playbill-qr').dataset.link ?? '',
+          qrWidth: document.getElementById('playbill-qr').width, initialsHidden: document.getElementById('initials').hidden,
+          note: document.getElementById('result-note').textContent }));
+        assert.deepEqual(left, { qrLink: '', qrWidth: 0, initialsHidden: true, note: '' });
         assertNoErrors(errors);
-        return { resetAfterShowMs: 8000, screen: await page.locator('#game').getAttribute('data-screen') };
+        return { resetAfterShowMs: 8000, screen: await page.locator('#game').getAttribute('data-screen'), leftOnTitle: left };
       } finally { await context.close(); }
     });
 

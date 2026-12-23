@@ -17,6 +17,8 @@
 
 Nothing was changed because of this run.
 
+It ran again at 4:00 PM on the final code of that day: 70 reports. One more unused selector (`.long-name`, which `src/screens.ts` gives to a long name) and one report less on the vendored QR encoder.
+
 ## 0.5.0 (20 December 2026, 5:40 PM)
 
 [scripts/inspect.ps1](../scripts/inspect.ps1) ran WebStorm 2026.3.1 with the [Contest profile](../.idea/inspectionProfiles/Contest.xml) on `src` of the 0.5.0 build. It finished in 43 seconds with exit code 0 and wrote 10 result files. The 67 reports:

@@ -1023,7 +1023,7 @@ async function probeBoothWiring(browser) {
   await bill.route('**/booth.json', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify({ name: 'Configured playbill booth', accent: '#c9a24a', logo: '', best: 725, site: '', pin: '' }),
+    body: JSON.stringify({ name: 'Configured playbill booth', accent: '#c9a24a', logo: '', best: 1250, site: '', pin: '' }),
   }));
   await bill.goto(updatedQr.link);
   await expect(bill.locator('#playbill-content')).toBeVisible();
@@ -1031,7 +1031,7 @@ async function probeBoothWiring(browser) {
   assert.equal(Number((await bill.locator('#playbill-points').innerText()).replace(/[^0-9]/g, '')), points);
   await expect(bill.locator('#playbill-alias')).toHaveText('ABC');
   await expect(bill.locator('#playbill-booth')).toHaveText('Configured playbill booth');
-  await expect(bill.locator('#playbill-best')).toHaveText('Score to beat 725');
+  await expect(bill.locator('#playbill-best')).toHaveText('Score to beat 1,250');
   // Guests open this page on a phone from the QR code. It keeps the layout it had before the stage layout was added: the
   // boxes of the page, the header and the sheet (left, top, width, height) sit where they sit on main, commit 2138992,
   // within 1 px, with the same fixed card and the same booth. The header never covers the heading of the sheet and is as

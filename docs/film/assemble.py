@@ -4,19 +4,22 @@
 
 Cuts between the recorded pages (game, second screen, playbill page, repo files), keeps the game's own sound in step
 with every cut, burns in captions (ASS, real 1920 x 1080 pixels) and writes the exact .srt from the same times.
-The voice is added afterwards by voice.py. Run from the repo root.
+The voice is added afterwards with a free text to speech model. Run from the repo root.
 """
 import bisect
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-OUT = Path(sys.argv[1] if len(sys.argv) > 1 else r"films\mask-parade")
+if len(sys.argv) < 2:
+    sys.exit("Usage: python docs/film/assemble.py <films folder>")
+OUT = Path(sys.argv[1])
 REPO = Path(__file__).resolve().parents[2]
-FFMPEG = r"ffmpeg"
+FFMPEG = shutil.which("ffmpeg") or sys.exit("ffmpeg is not on the PATH")
 FPS = 30
 marks = json.loads((OUT / "marks.json").read_text())
 T0 = marks["t0"]
@@ -64,7 +67,7 @@ v1, v2 = M["v1-start"], M["v2-start"]
 # (label, picture source, start in take seconds, end in take seconds, has game sound)
 cuts = [
     ("a1", "game", v1 + 0.0 - 1.0, v1 + 38.0, True),      # the lobby, the curtain and the first three dances of visitor 1
-    ("a2", "game", v1 + 47.0, v1 + 61.0, True),           # the last dance, the playbill and the initials
+    ("a2", "game", v1 + 50.0, v1 + 64.0, True),           # the last dance, the playbill and the initials, up to just before the screen resets
     ("a3", "board1", v1 + 61.0, v1 + 65.0, True),          # the second screen marquee
     ("a4", "card", M["card-open"], M["card-open"] + 5.0, True),   # the playbill page opened from the QR link
     ("a5", "game", v2 - 1.0, v2 + 20.0, True),            # visitor 2, back to back
@@ -121,13 +124,14 @@ captions = [
     span("a1", 15.0, 22.5, "Cloud9's own booth game, the AWS Aim Trainer, generated 83 leads. Source: Cloud9 case study."),
     span("a1", 22.5, 30.0, "Track the carry through the fight. The lantern shows who to follow."),
     span("a1", 30.0, 39.0, "Pick the masks. A fast right answer earns up to 50 bonus points a dance."),
-    span("a2", 0.0, 7.0, "The playbill shows lanterns found, the speed bonus and the answer time."),
-    span("a2", 7.0, 14.0, "Top ten guests add initials. A guest who skips keeps the random name."),
+    span("a2", 0.0, 6.2, "Dance six hides two lanterns among six masks. This guest finds both."),
+    span("a2", 6.2, 10.6, "Top ten guests add initials. A guest who skips keeps the random name."),
+    span("a2", 10.6, 14.0, "The playbill counts lanterns, speed bonus and answer time."),
     span("a3", 0.0, 4.0, "The second screen marquee updates by itself."),
     span("a4", 0.0, 5.0, "The QR code opens the same playbill page, drawn from the link alone."),
     span("a5", 0.0, 7.0, "Next guest. A second visitor starts at once, with nothing carried over."),
-    span("a5", 7.0, 14.0, "This visitor picks one wrong mask, so the score drops."),
-    span("a5", 14.0, 22.0, "Every dance has its own paths and cue. A run lasts 56 seconds."),
+    span("a5", 7.0, 16.0, "Every dance has its own paths and cue. A run lasts 56 seconds."),
+    span("a5", 16.0, 21.0, "This visitor picks a wrong mask, so this dance scores zero."),
     span("a6", 0.0, 6.0, "Ties are broken by total answer time, so speed matters."),
     span("a6", 6.0, 12.0, "Second playbill, second QR code, and a place on the board."),
     span("a7", 0.0, 5.4, "The marquee ranks both guests by points, then answer time."),
@@ -160,11 +164,15 @@ def ass_time(t):
 (OUT / "film.srt").write_text("\n\n".join(f"{i}\n{stamp(a)} --> {stamp(b - 0.05)}\n{text}" for i, (a, b, text) in enumerate(captions, 1)) + "\n", encoding="utf-8")
 head = ("[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrapStyle: 0\n\n[V4+ Styles]\n"
         "Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\n"
-        "Style: Cap,Segoe UI,40,&H00FFFFFF,&H00FFFFFF,&H4A1C0A14,&H4A1C0A14,-1,0,0,0,100,100,0,0,3,14,0,2,260,260,60,1\n\n"
+        "Style: Cap,Segoe UI,40,&H00FFFFFF,&H00FFFFFF,&H4A1C0A14,&H4A1C0A14,-1,0,0,0,100,100,0,0,3,14,0,2,60,60,26,1\n\n"
         "[Events]\nFormat: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n")
 (OUT / "film.ass").write_text(head + "".join(f"Dialogue: 0,{ass_time(a)},{ass_time(b - 0.05)},Cap,,0,0,0,,{t}\n" for a, b, t in captions), encoding="utf-8")
 film = OUT / "mask-parade-silent-voice.mp4"
+# The picture is 90 percent of the frame, over a dark, soft copy of itself. The captions stand in the free band below it, so they
+# never lie over a button, a score or a mask.
+LAYOUT = ("[0:v]split[front][back];[back]scale=480:270,boxblur=12:2,scale=1920:1080,eq=brightness=-0.22:saturation=0.85[soft];"
+          "[front]scale=1728:972:flags=lanczos[small];[soft][small]overlay=96:10,ass=film.ass[out]")
 os.chdir(OUT)
-run("-i", "silent.mp4", "-i", "sound.wav", "-vf", "ass=film.ass", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p",
+run("-i", "silent.mp4", "-i", "sound.wav", "-filter_complex", LAYOUT, "-map", "[out]", "-map", "1:a", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p",
     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", film.name)
 print(json.dumps({"seconds": round(total, 2), "film": str(film), "captions": len(captions), "tasks": tasks, "reviews": reviews, "e2e": f"{ok}/{len(rows)}"}))

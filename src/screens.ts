@@ -35,6 +35,7 @@ export function showLeaders(list: HTMLElement, places: Place[], count: number) {
     rank.textContent = String(place.rank).padStart(2, '0');
     const name = document.createElement('span');
     name.textContent = place.alias;
+    if (place.alias.length > 3) name.className = 'long-name';
     const points = document.createElement('span');
     points.className = 'leader-score';
     points.textContent = place.points.toLocaleString('en');
@@ -112,6 +113,8 @@ export class Screens {
   }
 
   idle(seat: 'owned' | 'spectator' | 'storage', available: boolean) {
+    // The QR code stands on the stage, outside the score panel, so the title clears it by itself.
+    this.clearResults();
     byId('game').dataset.screen = 'title';
     byId('title-panel').hidden = seat === 'spectator';
     byId('spectator-panel').hidden = seat !== 'spectator';
@@ -301,7 +304,9 @@ export class Screens {
     const unit = document.createElement('small');
     unit.textContent = 'points';
     points.append(unit);
-    byId('result-speed').textContent = `Speed bonus +${result.bonus} · Answer time ${(result.answerMs / 1000).toFixed(1)} s`;
+    // No-break spaces: on a narrow phone the line breaks between the two facts, never between a number and its unit.
+    byId('result-speed').textContent = `Speed bonus +${result.bonus}`.replaceAll(' ', '\u00a0') + ' · '
+      + `Answer time ${(result.answerMs / 1000).toFixed(1)} s`.replaceAll(' ', '\u00a0');
     byId('result-hits').textContent = `${result.hits} / ${result.available}`;
     byId('result-perfect').textContent = `${result.perfect} / ${show.results.length}`;
     byId('result-rank').textContent = '—';

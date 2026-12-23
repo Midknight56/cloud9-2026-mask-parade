@@ -12,7 +12,8 @@ import { createRequire } from 'node:module';
 const repo = path.resolve(import.meta.dirname, '..', '..');
 const require = createRequire(path.join(repo, 'package.json'));
 const { chromium } = require('playwright');
-const out = path.resolve(process.argv[2] || 'films/mask-parade');
+if (!process.argv[2]) throw new Error('Usage: node docs/film/capture.mjs <output folder>');
+const out = path.resolve(process.argv[2]);
 const version = process.argv[3] || '0.5.0';
 const ORIGIN = 'http://127.0.0.1:4296';
 const VIEWER = 'http://127.0.0.1:8791';
@@ -101,8 +102,9 @@ const takes = {};
 async function recorder(name, page) {
   const dir = path.join(out, 'frames', name); fs.mkdirSync(dir, { recursive: true });
   const cdp = await context.newCDPSession(page); const list = []; let last = -1; let n = 0;
-  cdp.on('Page.screencastFrame', async ({ data, sessionId }) => {
-    const t = now();
+  // Each picture keeps the time Chrome made it, not the time it came in. On a busy PC an older picture can come in late: it is left out.
+  cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
+    const t = metadata.timestamp - clock0 / 1000;
     if (t - last >= 1 / 30 - 0.002) { last = t; const file = path.join(dir, String(n++).padStart(6, '0') + '.jpg'); fs.writeFileSync(file, Buffer.from(data, 'base64')); list.push([+t.toFixed(3), path.basename(file)]); }
     cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
   });

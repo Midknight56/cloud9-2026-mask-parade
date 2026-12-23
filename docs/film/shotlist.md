@@ -1,6 +1,6 @@
-# Film shot list (Mask Parade 0.5.0, 2:33)
+# Film shot list (Mask Parade 0.5.0, 2:40)
 
-Made by `docs/film/capture.mjs` (real headless Chrome on the packaged build, two visitors really play) and `docs/film/assemble.py` (cuts, captions, sound). The only help for the player: the random source is fixed for one call at each start, so the script knows the right masks, like a guest who tracks well. The second visitor picks one wrong mask on purpose. Middle dances of each show are cut for time. The voice is the free Kokoro voice (`af_heart`) added with `voice.py`. Captions are in [captions.srt](captions.srt), the same text as the burned in captions and the spoken lines. Each clip has its exact frame count, so the cuts, the captions and the sound stay in step (the film is 153.4 seconds). The same capture run saves sharp stills for the gallery: the second screen with both guests, the playbill page and the top of two repo files.
+Made by `docs/film/capture.mjs` (real headless Chrome on the packaged build, two visitors really play) and `docs/film/assemble.py` (cuts, captions, sound). The only help for the player: the random source is fixed for one call at each start, so the script knows the right masks, like a guest who tracks well. The second visitor picks one wrong mask on purpose. Middle dances of each show are cut for time. The voice is the free Kokoro voice (`af_heart`). Captions are in [captions.srt](captions.srt), the same text as the burned in captions and the spoken lines. Each clip has its exact frame count, so the cuts, the captions and the sound stay in step (the film is 159.8 seconds). The same capture run saves sharp stills for the gallery: the second screen with both guests, the playbill page and the top of two repo files.
 
 | Time | Picture | What it shows |
 | --- | --- | --- |
@@ -13,5 +13,7 @@ Made by `docs/film/capture.mjs` (real headless Chrome on the packaged build, two
 | 1:35 to 1:40 | second screen marquee | Both guests ranked |
 | 1:40 to 1:49 | game page | Slow practice |
 | 1:49 to 2:05 | repo files | End to end results and the outside check |
-| 2:05 to 2:25 | repo files | Junie task file, JETBRAINS-LOG.md, .junie/guidelines.md, WebStorm report |
-| 2:25 to 2:33 | game page | Close |
+| 2:05 to 2:20 | repo files | Junie task file, JETBRAINS-LOG.md, .junie/guidelines.md |
+| 2:20 to 2:26 | repo file | AIR-FAULT-HUNT.md: the fault and the test that failed first |
+| 2:26 to 2:32 | repo file | WebStorm report |
+| 2:32 to 2:40 | game page | Close |
