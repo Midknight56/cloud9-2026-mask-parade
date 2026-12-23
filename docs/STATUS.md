@@ -2,23 +2,25 @@
 
 ## 0.5.0 · December 20, 2026
 
-The gate ran on head `f8d30c2`. The docs commit `baad20b` after it changes no shipped file: the package built again at `baad20b` has the same SHA-256. Since 0.4.0 the stage fills the screen with the HUD over it, the six dancer dances hang each lantern at its bearer's hip, and the playbill page has its own layout again.
+Since 0.4.0 the stage fills the screen with the HUD over it, the six dancer dances hang each lantern at its bearer's hip, and the playbill page has its own layout again.
 
-On December 21 the second screen got its spacing corrected at 1000 by 800, at 1280 by 1024 and at 1,031 to 1,060 px of height, where the card touched the top edge. A 768 by 1024 tablet gets the same fix. 1920 by 1080 and 1280 by 720 are the same pixel for pixel. `npm run test:browser` now measures 71 board sizes. The package row below is from that build.
+On December 21 the second screen got its spacing corrected at 1000 by 800, at 1280 by 1024 and at 1,031 to 1,060 px of height, where the card touched the top edge. A 768 by 1024 tablet gets the same fix. 1920 by 1080 and 1280 by 720 are the same pixel for pixel. `npm run test:browser` now measures 71 board sizes.
+
+On December 23 [a fault hunt in JetBrains Air](AIR-FAULT-HUNT.md) and one Junie task changed the code: Enter in the initials box saves the initials, Enter in the staff PIN box checks the PIN, and an empty dance counts as the full answer time. Every suite below ran again on that code, then the package and the end to end run. The table holds the numbers of that day.
 
 | Check | Result |
 | --- | --- |
-| `npm test` | 52 tests pass |
+| `npm test` | 54 tests pass |
 | `npx tsc --noEmit` | clean |
 | `npm run build` | 55 files |
-| `npm run test:stage` | passes; the first key press shows a change in 22.4 ms (4 dancers), 24.6 ms (5) and 44.6 ms (6); the six dancer dances draw each lantern over the dancers and the others keep it behind them |
+| `npm run test:stage` | passes; the first key press shows a change in 48.2 ms (4 dancers), 36.1 ms (5) and 41.4 ms (6) on a PC that was busy with other work; the six dancer dances draw each lantern over the dancers and the others keep it behind them |
 | `npm run test:browser` | passes; the dancer height at 1920 by 1080 is 1.592 times the 0.3.1 height (1.309 at 1280 by 720 and 1.352 at 1024 by 768) |
 | `npm run test:look` | passes; the stage floor sharpness is 0.950 of the reference |
 | `npm run test:layout` | 1,406 live layouts pass at 38 sizes; the lantern audit fails each of its 5 wrong placements |
-| `npm run package` | 56 files, 7,209,241 bytes, SHA-256 `3b6bbd45380526a891465923cf4d0a90e3735339875e628d77664a2cf9c45ec2` |
-| `npm run test:e2e` | 36 of 36 rows pass, 0 outside requests, heap growth 3.78 percent at 1280 by 720 and 3.86 percent at 1920 by 1080 ([E2E.md](E2E.md)) |
+| `npm run package` | 56 files, 7,209,881 bytes, SHA-256 `5cf894a10aeeef73066694829250a84d5d7139b3d0e83133b725c7cd57752490` |
+| `npm run test:e2e` | 36 of 36 rows pass, 0 outside requests; from guest 10 to guest 100 the game's own data changed by -0.09 percent at 1280 by 720 and -0.08 percent at 1920 by 1080 ([E2E.md](E2E.md)) |
 
-The 0.4.0 note below gives a dancer height ratio of 1.521 at 1920 by 1080. The 0.5.0 layout makes it 1.592. The [WebStorm record](WEBSTORM.md) has a new inspection run on this source: 67 reports.
+The 0.4.0 note below gives a dancer height ratio of 1.521 at 1920 by 1080. The 0.5.0 layout makes it 1.592. The [WebStorm record](WEBSTORM.md) has a new inspection run on this source: 70 reports.
 
 ## 0.4.0 work
 

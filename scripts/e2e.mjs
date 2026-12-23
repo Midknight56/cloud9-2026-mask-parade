@@ -8,6 +8,7 @@ import { once } from 'node:events';
 import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from 'playwright/test';
+import { heapByKind } from './heap-by-kind.mjs';
 import { waitOutMidnight } from './midnight-guard.mjs';
 
 // The whole run takes about 12 minutes and every row starts its clock at the real time: keep 30 minutes clear of midnight.
@@ -678,6 +679,7 @@ try {
         devtools = await context.newCDPSession(page);
         await devtools.send('HeapProfiler.enable');
         const checkpoints = {};
+        const kinds = {};
         const domCounts = {};
         for (let visitor = 1; visitor <= 100; visitor++) {
           const answers = await nextAnswers(page);
@@ -690,6 +692,7 @@ try {
             assert.equal(checkpointRows.length, visitor, `Checkpoint ${visitor} has ${checkpointRows.length} saved rows.`);
             for (let collection = 0; collection < 3; collection++) await devtools.send('HeapProfiler.collectGarbage');
             checkpoints[visitor] = (await devtools.send('Runtime.getHeapUsage')).usedSize;
+            kinds[visitor] = await heapByKind(devtools);
             domCounts[visitor] = await page.evaluate(() => document.querySelectorAll('*').length);
           }
           if (visitor < 100) {
@@ -702,10 +705,16 @@ try {
         assert.equal(stored.length, 100, `Expected 100 saved runs, found ${stored.length}.`);
         assert.equal(visible, 10, `Expected top 10 visible, found ${visible}.`);
         await expect(board.locator('#marquee-total')).toContainText('100 sealed performances');
-        const heapDeltaPercent = Math.abs(checkpoints[100] - checkpoints[10]) / checkpoints[10] * 100;
-        assert.ok(heapDeltaPercent <= 5, `Heap changed ${heapDeltaPercent.toFixed(2)}% from ${checkpoints[10]} to ${checkpoints[100]} bytes; DOM nodes ${domCounts[10]} to ${domCounts[100]}.`);
+        const percent = (from, to) => (to - from) / from * 100;
+        const heapDeltaPercent = percent(checkpoints[10], checkpoints[100]);
+        const gameDataDeltaPercent = percent(kinds[10].gameData, kinds[100].gameData);
+        const sizes = JSON.stringify({ checkpoints, kinds, domCounts });
+        assert.ok(gameDataDeltaPercent <= 1, `The game's own data grew ${gameDataDeltaPercent.toFixed(2)}% from guest 10 to guest 100: ${sizes}`);
+        assert.ok(heapDeltaPercent <= 10, `The whole page memory grew ${heapDeltaPercent.toFixed(2)}% from guest 10 to guest 100: ${sizes}`);
+        assert.equal(domCounts[100], domCounts[10], `Page elements changed: ${sizes}`);
         assertNoErrors([...errors, ...boardErrors]);
-        return { warmupVisitors, visitors: stored.length, topRows: visible, heapAt10: checkpoints[10], heapAt100: checkpoints[100],
+        return { warmupVisitors, visitors: stored.length, topRows: visible, gameDataAt10: kinds[10].gameData, gameDataAt100: kinds[100].gameData, gameDataDeltaPercent,
+          compiledCodeAt10: kinds[10].compiledCode, compiledCodeAt100: kinds[100].compiledCode, heapAt10: checkpoints[10], heapAt100: checkpoints[100],
           heapDeltaPercent, domNodesAt10: domCounts[10], domNodesAt100: domCounts[100] };
       } finally {
         await devtools?.detach();

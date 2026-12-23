@@ -223,6 +223,8 @@ await show('v-outside', 'docs/OUTSIDE-CHECK.md', 6);
 await show('v-task', 'docs/tasks/03-booth-wire.md', 5.5);
 await show('v-log', 'docs/JETBRAINS-LOG.md', 5);
 await show('v-guidelines', '.junie/guidelines.md', 4);
+const hunt = fs.readFileSync(path.join(repo, 'docs/AIR-FAULT-HUNT.md'), 'utf8').split('\n').findIndex((l) => l.startsWith('## The fault it fixed'));   // the fault and the failing test, not the wide table above them
+await show('v-air', 'docs/AIR-FAULT-HUNT.md', 6.5, { from: hunt, to: hunt + 21 });
 await show('v-webstorm', 'docs/WEBSTORM.md', 5.5, { from: 0, to: 17 });   // the 0.5.0 run only: the older runs below it name older counts
 
 await browser.close(); server.kill(); viewerServer.close();

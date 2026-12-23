@@ -2,7 +2,7 @@
 
 In 1988, two researchers in Canada, Zenon Pylyshyn and R. W. Storm, showed people a field of 10 identical objects, all moving at random. People could follow up to 5 of them at once. Then the researchers made the test harder. A mind that can only jump from one object to the next should be right no more than about 40 percent of the time. People were right 87 percent of the time. ([The study's summary on PubMed](https://pubmed.ncbi.nlm.nih.gov/3153671/))
 
-Mask Parade is a visual tracking game for a guest at an event booth. Spot one or two lanterns, follow their bearers as an identically masked troupe changes places, and choose the ending masks. Six dances end in a playbill with the lanterns found, perfect dances, points and local rank. The game uses TypeScript, Canvas 2D, Web Audio, IndexedDB and BroadcastChannel. The WebStorm inspection and its addressed findings are documented in [the verification record](docs/VERIFICATION.md).
+Mask Parade is a visual tracking game for a guest at an event booth. Spot one or two lanterns, follow their bearers as an identically masked troupe changes places, and choose the ending masks. Six dances end in a playbill with the lanterns found, perfect dances, points and local rank. The game uses TypeScript, Canvas 2D, Web Audio, IndexedDB and BroadcastChannel. The WebStorm inspection and its addressed findings are documented in [the verification record](docs/VERIFICATION.md). The game is built with WebStorm, JetBrains Air and the Junie coding agent ([workflow story](AI_SHOWCASE.md), [tool log](docs/JETBRAINS-LOG.md)).
 
 ![Masked dancers cross the stage after the lanterns go out](docs/evidence/0.5.0/07-follow-the-dance.png)
 
@@ -10,7 +10,7 @@ Mask Parade is a visual tracking game for a guest at an event booth. Spot one or
 
 | Criterion | See it in the game |
 | --- | --- |
-| Technological Implementation | Track a cast through a continuous crossover. The checks bound the gap between every pair across every allowed path. |
+| Technological Implementation | Track a cast through a continuous crossover. The checks bound the gap between every pair across every allowed path. [A fault hunt in JetBrains Air](docs/AIR-FAULT-HUNT.md) found that Enter saved no initials. |
 | Design | Follow the lantern shapes, numbered floor marks, then patterned ribbons that show where the bearers went. |
 | Potential Impact | Run a one-minute attention game at a local booth. A spare screen can show the daily board while the next guest plays. |
 | Quality of the Idea | Follow identities through motion. Coats, shadows, masks, labels and audio give the same signals for each dancer after the lanterns go out. |

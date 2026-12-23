@@ -72,7 +72,7 @@ cuts = [
     ("a7", "board2", v2 + 59.0, v2 + 64.4, True),          # the marquee ranks both guests
     ("a8", "game", M["practice"], M["practice"] + 9.0, True),  # slow practice
 ]
-viewer = [("v-e2e", 10), ("v-outside", 6), ("v-task", 5.5), ("v-log", 5), ("v-guidelines", 4), ("v-webstorm", 5.5)]
+viewer = [("v-e2e", 10), ("v-outside", 6), ("v-task", 5.5), ("v-log", 5), ("v-guidelines", 4), ("v-air", 6.5), ("v-webstorm", 5.5)]
 
 parts, sounds, cum, pos = [], [], {}, 0.0
 for label, source, a, b, _ in cuts:
@@ -97,8 +97,9 @@ run("-f", "concat", "-safe", "0", "-i", OUT / "concat.txt", "-c", "copy", OUT / 
 run("-f", "concat", "-safe", "0", "-i", OUT / "sounds.txt", "-af", f"loudnorm=I=-20:TP=-2:LRA=9,apad=whole_dur={total:.3f}", "-t", f"{total:.3f}", OUT / "sound.wav")
 
 log = (REPO / "docs" / "JETBRAINS-LOG.md").read_text(encoding="utf-8")
-tasks = len(re.findall(r"Junie task", log))
-reviews = len(re.findall(r"Junie review", log))
+rows = [row for row in log.splitlines() if row.startswith("| 2026") and "read only the loose fault report" not in row and "nothing to read" not in row]  # a run that read no code does not count
+tasks = sum("| Junie task (" in row for row in rows)
+reviews = sum("| Junie review (" in row for row in rows)
 e2e = json.loads((REPO / "docs" / "e2e-results.json").read_text(encoding="utf-8"))
 rows = e2e["rows"] if isinstance(e2e, dict) and "rows" in e2e else e2e
 ok = sum(1 for r in rows if (r.get("status") or r.get("result")) == "PASS")
@@ -121,7 +122,7 @@ captions = [
     span("a1", 22.5, 30.0, "Track the carry through the fight. The lantern shows who to follow."),
     span("a1", 30.0, 39.0, "Pick the masks. A fast right answer earns up to 50 bonus points a dance."),
     span("a2", 0.0, 7.0, "The playbill shows lanterns found, the speed bonus and the answer time."),
-    span("a2", 7.0, 14.0, "Top ten guests add initials. Then the random name stays."),
+    span("a2", 7.0, 14.0, "Top ten guests add initials. A guest who skips keeps the random name."),
     span("a3", 0.0, 4.0, "The second screen marquee updates by itself."),
     span("a4", 0.0, 5.0, "The QR code opens the same playbill page, drawn from the link alone."),
     span("a5", 0.0, 7.0, "Next guest. A second visitor starts at once, with nothing carried over."),
@@ -136,6 +137,7 @@ captions = [
     span("v-task", 0.0, 5.5, "JetBrains Junie took its work from task files like this one."),
     span("v-log", 0.0, 5.0, f"Every Junie run is logged: {tasks} tasks and {reviews} reviews."),
     span("v-guidelines", 0.0, 4.0, "Junie's guidelines keep commits clean and tests first."),
+    span("v-air", 0.0, 6.5, "JetBrains Air hunted for a fault our tests had missed. It found one, and fixed it."),
     span("v-webstorm", 0.0, 5.5, f"WebStorm checked the source: {webstorm} reports in {len(ws_groups)} groups, each group explained."),
     span("close", 0.0, 8.0, "Mask Parade. Open source and ready for the booth."),
 ]

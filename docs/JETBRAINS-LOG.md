@@ -40,3 +40,5 @@
 | 2026-12-23 11:02 | Junie review (Junie Lite) | mp-13b-review | air-hunt | finished; nothing to read, because all changes were committed | 0.6 |
 | 2026-12-23 11:11 | Junie review (Junie Lite) | mp-13c-review | air-hunt | finished; one real finding: the Enter that ends a typed Japanese word pressed Save in Safari | 8.2 |
 | 2026-12-23 11:13 | lane lead, by hand | after the review: that Enter no longer saves, with a test that failed first | air-hunt | done | - |
+| 2026-12-23 12:20 | WebStorm 2026.3.1 inspect (scripts/inspect.ps1) | src of the 0.5.0 build, after mp-13 | air-hunt | finished, 70 reports | 1 |
+| 2026-12-23 12:27 | lane lead, by hand | row 17 of the end to end test failed after a Chrome update, with no change in the game. It now measures the game's own data (limit 1 percent), not only the memory of the whole page. A leak made on purpose fails it | air-hunt | done | - |
