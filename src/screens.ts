@@ -96,8 +96,15 @@ export class Screens {
       input.value = initialsOf(input.value);
       save.disabled = !isValidInitials(input.value);
     });
-    save.addEventListener('click', () => {
+    const submit = () => {
       if (isValidInitials(input.value)) this.saveInitials?.(input.value);
+    };
+    save.addEventListener('click', submit);
+    // The box is not in a form, so Enter needs its own listener.
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.repeat || event.isComposing) return;
+      event.preventDefault();
+      submit();
     });
   }
 

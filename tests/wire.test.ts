@@ -64,6 +64,47 @@ test('score to beat is hidden when none is set or the best is zero', async () =>
   assert.equal(nodes['playbill-best'].textContent, 'Score to beat 500');
 });
 
+test('Enter in the initials box saves them, as the Save button does', async t => {
+  const { Screens } = await import('../src/screens.ts');
+  const element = () => Object.assign(new EventTarget(), {
+    value: '', disabled: false, hidden: false, textContent: '', dataset: {},
+    append: () => undefined, getContext: () => null,
+  });
+  const nodes = new Map<string, ReturnType<typeof element>>();
+  const node = (id: string) => nodes.get(id) ?? nodes.set(id, element()).get(id)!;
+  const stubs = {
+    document: { getElementById: node, createElement: element, fonts: new EventTarget() },
+    window: new EventTarget(),
+    ResizeObserver: class { observe() {} },
+  };
+  for (const [name, value] of Object.entries(stubs)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, name, original);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+
+  const saved: string[] = [];
+  new Screens().showInitials(initials => saved.push(initials));
+  const input = node('initials-input');
+  const type = (value: string) => { input.value = value; input.dispatchEvent(new Event('input')); };
+  const press = (key: string, extra = {}) =>
+    input.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key, repeat: false, isComposing: false, ...extra }));
+
+  press('Enter');
+  type('ab');
+  press('a');
+  press('Enter', { repeat: true });
+  press('Enter', { isComposing: true });
+  assert.deepEqual(saved, [], 'an empty box, another key, a held Enter and text composition save nothing');
+  press('Enter');
+  assert.deepEqual(saved, ['AB']);
+  node('initials-save').dispatchEvent(new Event('click'));
+  assert.deepEqual(saved, ['AB', 'AB']);
+});
+
 test('an older startup response cannot overwrite a newer show refresh', async () => {
   let finish!: (value:Response)=>void;
   const late = new Promise<Response>(resolve=>{ finish=resolve; });

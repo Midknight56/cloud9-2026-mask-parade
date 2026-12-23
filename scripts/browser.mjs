@@ -957,7 +957,7 @@ async function probeBoothWiring(browser) {
   await page.keyboard.press('Enter');
   await expect(page.locator('#results-panel')).toBeVisible();
   assert.equal(Number((await page.locator('#result-points').innerText()).replace(/[^0-9]/g, '')), points);
-  await page.locator('#initials-save').click();
+  // Enter saved the initials and did not start a new show.
   await expect(page.locator('#result-note')).toHaveText('ABC');
   await expect(page.locator('#playbill-qr')).toHaveAttribute('data-link', /who=ABC/u);
   const updatedQr = await qr.evaluate(canvas => ({ link: canvas.dataset.link, matrix: canvas.dataset.matrix }));
