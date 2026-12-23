@@ -19,7 +19,8 @@ export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
 export function onEnter(event: KeyboardEvent, press: () => void) {
   if (event.key !== 'Enter') return;
   event.preventDefault();
-  if (!event.repeat && !event.isComposing) press();
+  // Key code 229: this Enter ends a typed Japanese or Chinese word. Safari says so only here.
+  if (!event.repeat && !event.isComposing && event.keyCode !== 229) press();
 }
 
 export function versionTags(root: ParentNode = document) {

@@ -1,4 +1,4 @@
-﻿# JetBrains tool log
+# JetBrains tool log
 
 | Date | Tool | Task | Branch | Result | Minutes |
 | --- | --- | --- | --- | --- | --- |
@@ -37,3 +37,6 @@
 | 2026-12-23 10:20 | JetBrains Air (command line tool, one coding agent) | docs/tasks/12-air-fault-hunt.md: 8 possible faults checked; the worst one fixed with a test that failed first: Enter in the initials box saved nothing | air-hunt | finished | 3 |
 | 2026-12-23 10:52 | Junie task (Junie Lite) | mp-13-pin-and-empty-dance | air-hunt | finished | 18.4 |
 | 2026-12-23 10:59 | Junie review (Junie Lite) | mp-13-review | air-hunt | finished; it read only the loose fault report, not the change | 2 |
+| 2026-12-23 11:02 | Junie review (Junie Lite) | mp-13b-review | air-hunt | finished; nothing to read, because all changes were committed | 0.6 |
+| 2026-12-23 11:11 | Junie review (Junie Lite) | mp-13c-review | air-hunt | finished; one real finding: the Enter that ends a typed Japanese word pressed Save in Safari | 8.2 |
+| 2026-12-23 11:13 | lane lead, by hand | after the review: that Enter no longer saves, with a test that failed first | air-hunt | done | - |

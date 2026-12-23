@@ -63,10 +63,13 @@ test('Enter prevents form submission and activates only outside repeat and compo
   const enter = press('Enter');
   const repeated = press('Enter', { repeat: true });
   const composing = press('Enter', { isComposing: true });
+  // Safari marks the Enter that ends a typed Japanese word with key code 229 only.
+  const ending = press('Enter', { keyCode: 229 });
   assert.equal(other.defaultPrevented, false);
   assert.equal(enter.defaultPrevented, true);
   assert.equal(repeated.defaultPrevented, true);
   assert.equal(composing.defaultPrevented, true);
+  assert.equal(ending.defaultPrevented, true);
   assert.equal(presses, 1);
 });
 
