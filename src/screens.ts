@@ -180,7 +180,6 @@ export class Screens {
     byId('outcome').hidden = byId('next-dance').hidden = scene.phase !== 'reveal';
     for (const tick of this.ticks) {
       const key = tick.dataset.phase as keyof Show['timing'];
-      tick.querySelector('b')!.textContent = key === 'reveal' && scene.phase !== 'reveal' ? 'rev' : key;
       tick.querySelector('em')!.textContent = key === 'reveal' ? '' : (show.timing[key] / 1000).toFixed(1);
     }
     const plural = dance.act.lightCount === 1 ? '' : 's';

@@ -234,8 +234,8 @@ test('local settings load offline and survive a bad refresh', async t => {
 test('daily target respects the booth, absent storage, empty days and zero scores', () => {
   const config = parseBoothConfig({});
   assert.equal(liveTarget(config), '');
-  assert.equal(liveTarget(config, null), 'None');
-  assert.equal(liveTarget(config, 0), 'None');
+  assert.equal(liveTarget(config, null), '0', 'an empty board is a number, not a word');
+  assert.equal(liveTarget(config, 0), '0');
   assert.equal(liveTarget(config, 812), '812');
   assert.equal(liveTarget({...config, best:0}, null), '');
   assert.equal(liveTarget({...config, best:0}, 812), '');

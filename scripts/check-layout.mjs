@@ -494,11 +494,11 @@ try {
       if (!busy) return;
       applyBooth(parseBoothConfig({ name: 'Cloud9 x JetBrains booth, Los Angeles 27', best: 900 }));
       showLeaders(document.getElementById('home-leaders'), [1286, 1264, 1252].map((points, i) => ({ rank: i + 1, alias: names[i], points })), 3);
-      document.getElementById('board-status').textContent = '120 sealed performances today';
+      document.getElementById('board-status').textContent = '120 finished shows today';
     };
     await document.fonts.ready;
   });
-  await expect(page.locator('#play-best-points')).toHaveText('None');
+  await expect(page.locator('#play-best-points')).toHaveText('0');
   await page.evaluate(() => window.renderTitle('spectator'));
   await expect(page.locator('#spectator-panel')).toBeVisible();
   await checkTitle(page, 'of a spectator');

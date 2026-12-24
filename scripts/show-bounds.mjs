@@ -85,6 +85,14 @@ export function auditShow({top,bottom,lamp = {reach:.30,drop:.08,size:80}}) {
       if (inset < 7.95) issues.push(['ink',describe(node,r),text.data,+inset.toFixed(2)]);
     }
   }
+  // A phase tab leans. Its word stays 4 px clear of both slanted ends and of the seconds beside it.
+  const lean = Math.tan(Math.PI/10);
+  for (const tab of visible('#timeline span')) {
+    const r = box(tab), word = box(tab.querySelector('b')), time = box(tab.querySelector('em'));
+    const half = (r.width - r.height*lean)/2 - word.height/2*lean, middle = (r.left+r.right)/2;
+    const inset = Math.min(word.left-middle+half, (time.width ? time.left : middle+half)-word.right);
+    if (inset<4) issues.push(['tab word',tab.textContent,+inset.toFixed(2)]);
+  }
   for (const row of visible('#dance-ticker li')) {
     if (box(row.lastElementChild).right > box(row).right - box(row).height*.15) issues.push(['clipped feed',describe(row,box(row))]);
   }

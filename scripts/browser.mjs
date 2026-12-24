@@ -1267,7 +1267,7 @@ try {
   await capture(page, '07-settings');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.locator('#credits').click();
-  await expect(page.getByRole('dialog')).toContainText('Stage pictures and dancers: made for this project.');
+  await expect(page.getByRole('dialog')).toContainText('Stage pictures and dancers: made for this project. Fonts:');
   await page.getByRole('button', { name: 'Return', exact: true }).click();
   const board = await context.newPage();
   monitor(board, issues);

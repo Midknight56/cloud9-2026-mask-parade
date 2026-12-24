@@ -223,7 +223,7 @@ class Theatre {
       this.bestScore = places[0]?.points ?? null;
       setBoothBest(this.boothConfig, this.bestScore);
       showLeaders(byId('home-leaders'), places, 3);
-      status.textContent = places.length ? `${places.length} sealed ${places.length === 1 ? 'performance' : 'performances'} today` : 'Waiting for the first playbill.';
+      status.textContent = places.length ? `${places.length} finished ${places.length === 1 ? 'show' : 'shows'} today` : 'Waiting for the first playbill.';
     } catch {
       if (current !== this.sequence) return;
       this.bestScore = undefined;

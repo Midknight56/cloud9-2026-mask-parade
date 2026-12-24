@@ -28,7 +28,7 @@ export async function openMarquee() {
       const entries = await store.standings(localDay(now));
       setBoothBest(config, entries[0]?.points);
       showLeaders(byId('full-leaders'), entries, 10);
-      byId('marquee-total').textContent = `${entries.length} sealed ${entries.length === 1 ? 'performance' : 'performances'}`;
+      byId('marquee-total').textContent = `${entries.length} finished ${entries.length === 1 ? 'show' : 'shows'}`;
       empty.textContent = entries.length ? '' : 'The board is waiting for its first playbill.';
     } catch {
       setBoothBest(config);

@@ -57,7 +57,7 @@ export function applyBooth(config: BoothConfig) {
 export function liveTarget(config: BoothConfig, dailyBest?: number | null) {
   if (config.best === 0) return '';
   const target = config.best ?? dailyBest;
-  return target === null || target === 0 ? 'None' : target?.toLocaleString('en') ?? '';
+  return target === undefined ? '' : (target ?? 0).toLocaleString('en');
 }
 
 export function setBoothBest(config: BoothConfig, dailyBest?: number | null) {

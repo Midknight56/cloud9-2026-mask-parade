@@ -410,12 +410,12 @@ try {
         await expect(board.locator('#marquee-empty')).toBeVisible();
         await perfectRun(page, '#start', { responseDelay: 1 });
         await expect(board.locator('#full-leaders li')).toHaveCount(1);
-        await expect(board.locator('#marquee-total')).toContainText('1 sealed performance');
+        await expect(board.locator('#marquee-total')).toHaveText('1 finished show');
         await advance(page, 8001);
         await expect(page.locator('#title-panel')).toBeVisible();
         await perfectRun(page, '#start', { responseDelay: 2 });
         await expect(board.locator('#full-leaders li')).toHaveCount(2);
-        await expect(board.locator('#marquee-total')).toContainText('2 sealed performances');
+        await expect(board.locator('#marquee-total')).toHaveText('2 finished shows');
         const standings = await getStandings(page);
         assert.equal(standings.length, 2);
         assert.equal(standings[0].points, standings[1].points, 'The two runs must tie on points.');
@@ -711,7 +711,7 @@ try {
         const visible = await board.locator('#full-leaders li').count();
         assert.equal(stored.length, 100, `Expected 100 saved runs, found ${stored.length}.`);
         assert.equal(visible, 10, `Expected top 10 visible, found ${visible}.`);
-        await expect(board.locator('#marquee-total')).toContainText('100 sealed performances');
+        await expect(board.locator('#marquee-total')).toHaveText('100 finished shows');
         const percent = (from, to) => (to - from) / from * 100;
         const heapDeltaPercent = percent(checkpoints[10], checkpoints[100]);
         const gameDataDeltaPercent = percent(kinds[10].gameData, kinds[100].gameData);

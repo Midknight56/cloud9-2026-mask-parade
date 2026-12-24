@@ -1348,11 +1348,10 @@ html.reduced-decoration .game { background-image: none; }
 }
 #timeline span:first-child { flex-grow: 150; }
 #timeline span:nth-child(2) { flex-grow: 350; }
-#timeline span:last-child { flex-grow: 80; font-size: calc(22 * var(--u)); }
-[data-phase="reveal"] #timeline span:nth-child(2) { flex-grow: 300; }
-[data-phase="reveal"] #timeline span:last-child { flex-grow: 130; }
+#timeline span:last-child { flex-grow: 100; font-size: calc(22 * var(--u)); }
 #timeline b, #timeline em { position: absolute; top: 50%; transform: translateY(-50%) skewX(18deg); font-weight: 600; }
 #timeline b { left: calc(18 * var(--u)); }
+#timeline span:last-child b { left: 50%; transform: translate(-50%,-50%) skewX(18deg); }
 #timeline em { right: calc(18 * var(--u)); font: 700 calc(20 * var(--u))/1 Rajdhani, sans-serif; opacity: .85; }
 #timeline .done { background: #f2c14e4d; border-color: #f2c14ebf; color: #ffe9a8; }
 #timeline span[style*="--fill"] {
@@ -1504,7 +1503,8 @@ html.reduced-decoration .game { background-image: none; }
   .game[data-screen="show"] #act-name { top: 16px; font-size: clamp(12px,2.5vw,14px); letter-spacing: .05em; }
   #timeline { width: min(45vw,420px); height: 22px; top: 42px; gap: 3px; }
   #timeline span, #timeline span:last-child { font-size: 13px; letter-spacing: .04em; }
-  #timeline span:first-child, #timeline span:last-child { flex-grow: 195; }
+  #timeline span:first-child { flex-grow: 195; }
+  #timeline span:last-child { flex-grow: 260; }
   #timeline b { left: 50%; transform: translate(-50%,-50%) skewX(18deg); }
   #timeline em { display: none; }
   #pause { left: 16px; top: 16px; width: 82px; height: 34px; font-size: 13px; }

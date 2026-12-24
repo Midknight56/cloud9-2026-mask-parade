@@ -171,7 +171,7 @@ try {
   report.art = await stage.locator('html').getAttribute('data-plates') === 'local' ? 'local' : 'drawn';
   await expect(stage.locator('#art')).toHaveAttribute('data-art', report.art);
   await board.goto(url + '?marquee');
-  await expect(board.locator('#marquee-total')).toHaveText('0 sealed performances');
+  await expect(board.locator('#marquee-total')).toHaveText('0 finished shows');
   await stage.bringToFront();
   await expect(stage.locator('#start')).toBeEnabled();
   await stage.locator('#settings').click();

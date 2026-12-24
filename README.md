@@ -46,7 +46,7 @@ For a source build, copy the entire `dist` folder to the booth PC and use the ZI
 - **Operator reset.** Between turns, open the [operator stage](http://127.0.0.1:4179/?operator=1) in the same stage tab. With the play seat and local storage available, choose **Operator settings** → **Clear today's board**. Choose **Keep scores** to cancel. **Clear today’s scores** permanently removes today's playbills and matching verification logs for this version. A change of day or play seat cancels the reset. The marquee stays read-only.
 - **Guest handoff.** Return to [the guest stage](http://127.0.0.1:4179/) before the next visitor. The operator URL prevents accidental resets. Anyone who can enter that URL can use it, so restrict browser navigation and profile access on an unattended booth.
 
-## New in 0.4.0: booth layer
+## Made for a booth
 
 - **Skill line.** Track the carry through the fight. People have studied how well we follow several moving targets since 1988 (Pylyshyn and Storm, Spatial Vision 3(3), 179 to 197, PubMed 3153671).
 - **Scoring.** 100 points per lantern, plus up to 50 bonus points per dance for a fast, fully correct answer. Ties on points are broken by the total answer time. Lower wins.
@@ -77,7 +77,7 @@ Mask Parade strips away costume and label differences during the tracking interv
 
 ## Presentation
 
-A complete ranked run reaches its playbill at 56 seconds. Select **Again** or let the eight-second display expire to hand the booth to the next guest. The board updates after a score is sealed. [The release notes](docs/STATUS.md) and [verification record](docs/VERIFICATION.md) list the current proof and the public work still pending.
+A complete ranked run reaches its playbill at 56 seconds. Select **Again** or let the eight-second display expire to hand the booth to the next guest. The board updates as soon as a show is finished. [The release notes](docs/STATUS.md) and the [verification record](docs/VERIFICATION.md) list what was measured and what is still open.
 
 ## Asset and tool credits
 
@@ -87,6 +87,6 @@ Stage pictures and dancers are made for this project. Fonts: Teko and Rajdhani, 
 
 The 0.5.0 build includes [seven pictures](src/plates) for the winged mask, programme seal, the dancer in three states, the side drapes and the arena back cloth. They follow the [art direction brief](docs/ART-DIRECTION.md). Reduce decoration switches the stage to its simpler drawings. A slow or damaged set leaves those drawings in place for the entire turn. The game can change sets in the lobby only.
 
-The build checks the names and sizes in [the plate manifest](src/dance/plates.ts) and packages the stage pictures and dancers made for this project. See [the rights and notices inventory](docs/RIGHTS.md).
+The build checks the names and sizes in [the plate manifest](src/dance/plates.ts) and packs the stage pictures and dancers made for this project. See [the rights and notices inventory](docs/RIGHTS.md).
 
 Run `npm run package` to build the offline ZIP in `private/`. Extract the archive to a clean directory, then run `node scripts/check-stage.mjs <extracted-folder>` from the source checkout with that directory substituted. The check verifies hashes and serves only the local package. The earlier film and results remain evidence for their named build.

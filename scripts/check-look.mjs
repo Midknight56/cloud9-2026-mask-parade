@@ -171,11 +171,11 @@ async function assertMarkAndTimeline(page, width) {
     assert.notEqual(mark.clipPath, 'none', `${width}px mark has no clip path`);
   }
   for (const mark of result.marks) assert.equal(mark.touchesFace, false, `${width}px mark touches the dancer face: ${JSON.stringify(mark)}`);
-  const expectedLabels = ['cue','track','answer','rev'];
+  const expectedLabels = ['cue','track','answer','reveal'];
   assert.deepEqual(result.durations, ['1.5','3.5','3.0','']);
   assert.deepEqual(result.labels, expectedLabels, `${width}px timeline labels`);
   assert.deepEqual(result.labelTransforms, ['uppercase', 'uppercase', 'uppercase', 'uppercase'], `${width}px timeline label case`);
-  assert.deepEqual(result.grows, width <= 844 ? ['195', '350', '300', '195'] : ['150', '350', '300', '80'], `${width}px timeline proportions`);
+  assert.deepEqual(result.grows, width <= 844 ? ['195', '350', '300', '260'] : ['150', '350', '300', '100'], `${width}px timeline proportions`);
   assert.equal(new Set(result.backgrounds).size, 3, `${width}px phase backgrounds do not distinguish past, current and future`);
 }
 
