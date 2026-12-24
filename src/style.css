@@ -841,11 +841,11 @@ dialog h2 { font: 600 clamp(2rem, 5.4vw, 2.8rem)/1 Teko, sans-serif; }
 }
 
 /* Second screen: the card keeps clear of the top edge. A full board just under Full HD height gives up part of its padding,
-   and a 5:4 or taller screen starts the card below the header instead of behind it. */
+   and a 5:4 or taller screen, phones too, starts the card below the header instead of behind it. */
 @media (min-width: 691px) and (min-height: 1031px) and (max-height: 1070px) {
   .marquee-board:has(li:nth-child(10)) { padding-block: calc(48px - (1070px - 100vh) / 2); }
 }
-@media (min-width: 691px) and (max-aspect-ratio: 5 / 4) {
+@media (max-aspect-ratio: 5 / 4) {
   .marquee { padding-top: calc(2.2vh + 72px); }
 }
 /* Below Full HD width the board and the header share the same columns, so the board starts below the header.
@@ -864,9 +864,12 @@ dialog h2 { font: 600 clamp(2rem, 5.4vw, 2.8rem)/1 Teko, sans-serif; }
 
 /* Bleed stage layout. Only the pages with data-layout="bleed" on the html tag (the show and the second screen) use it:
    the rules below that name body, .house, .mast and .mast-logo would otherwise also reach the playbill page. */
+/* 100vh is the height of a phone without its browser bar, 100svh the height with the bar in sight. Centred in 100vh the
+   show stood 56 px too low on a phone on its side, with Confirm below the glass. */
 :where([data-layout="bleed"]) body {
   display: grid;
   min-height: 100vh;
+  min-height: 100svh;
   place-items: center;
   background: var(--midnight);
   background-image: none;
@@ -878,6 +881,7 @@ dialog h2 { font: 600 clamp(2rem, 5.4vw, 2.8rem)/1 Teko, sans-serif; }
   width: 100%;
   max-width: none;
   min-height: 100vh;
+  min-height: 100svh;
   margin: 0;
   padding: 0;
 }

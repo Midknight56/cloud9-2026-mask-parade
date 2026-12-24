@@ -532,6 +532,32 @@ try {
   }
   for (const failure of failures) console.log(JSON.stringify(failure));
   assert.equal(failures.length,0,'Live show bounds');
+  // The browser bar of a phone takes a part of its height, and 100vh does not count that. A Galaxy A05 shows 275 px of a page on
+  // its side and 629 upright, and its 100vh is 112 px more. The whole show stands in the part in sight: nobody scrolls to confirm.
+  const phone = await page.context().newCDPSession(page);
+  await phone.send('Emulation.setSmallViewportHeightDifferenceOverride', { difference: 112 });
+  for (const [width,height] of [[741,275],[411,629],[844,332],[640,304],[360,640]]) {
+    await page.setViewportSize({width,height});
+    const covered = await page.evaluate(limit => {
+      window.dispatchEvent(new Event('resize'));
+      const ruler = document.createElement('div');
+      ruler.style.cssText = 'position:fixed;height:100vh;width:1px';
+      document.body.append(ruler);
+      const full = ruler.getBoundingClientRect().height;
+      ruler.remove();
+      if (Math.round(full) !== limit + 112) return [`this browser does not imitate the bar: 100vh is ${full}`];
+      window.renderAct(0,'selected');
+      return ['#pause','#scores','#act-name','#timeline','#play-footer','#marks .mark','#selection-count','#pick-bar .pick','#confirm'].flatMap(name => {
+        const boxes = [...document.querySelectorAll(name)].map(node => node.getBoundingClientRect()).filter(box => box.height);
+        if (!boxes.length) return [`${name} is not shown`];
+        const top = Math.min(...boxes.map(box => box.top)), bottom = Math.max(...boxes.map(box => box.bottom));
+        return top < 0 || bottom > limit ? [`${name} stands at ${top.toFixed(0)} to ${bottom.toFixed(0)} of ${limit}`] : [];
+      });
+    },height);
+    assert.deepEqual(covered,[],`The show on a phone with ${width} by ${height} px in sight below its browser bar`);
+  }
+  await phone.send('Emulation.setSmallViewportHeightDifferenceOverride', { difference: 0 });
+  await phone.detach();
   // Controls for the audit itself: a six dancer reveal with the lanterns hung in the wrong place must fail it, and the
   // right place must pass. Without these a lantern audit that never fires would look the same as one that works.
   await page.setViewportSize({width:1920,height:1080});

@@ -35,8 +35,8 @@ function auditDialog() {
   return faults;
 }
 
-// Runs in the page. The header stands above the board or inside it: the frame of the board never runs through its words, and no
-// words of the board stand under it. From 691 by 600 the whole board is in sight: every place and the last line.
+// Runs in the page. The header stands above the board or inside it: the frame of the board never runs through its words, and
+// neither words of the board nor its mask ornament stand under it. From 691 by 600 the whole board is in sight: every place and the last line.
 function auditBoard() {
   const size = `at ${innerWidth} by ${innerHeight}`, faults = [];
   const shown = node => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden';
@@ -57,10 +57,12 @@ function auditBoard() {
   const text = ['#marquee-mark', '#marquee-booth', '#marquee-title', '#marquee-day', '#marquee-cue', '#marquee-empty', '.marquee-board > .eyebrow']
     .flatMap(name => [...document.querySelectorAll(name)]).filter(node => shown(node) && node.textContent.trim())
     .map(node => ({ name: node.id || node.textContent.trim(), box: node.id === 'marquee-cue' ? node.getBoundingClientRect() : words(node) }));
+  const ornament = [...document.querySelectorAll('.marquee-board > .display-mark > *')].filter(shown)
+    .map(node => ({ name: `the ${node.tagName === 'CANVAS' ? 'mask' : 'line'} of the ornament`, box: node.getBoundingClientRect() }));
   for (const item of header) {
     const beside = item.box.right < board.left || item.box.left > board.right;
     if (!beside && item.box.top < board.top + 2 && item.box.bottom > board.top - 2) faults.push(`the frame of the board runs through ${item.name} ${size}`);
-    for (const other of text) if (meet(item.box, other.box)) faults.push(`${item.name} and ${other.name} overlap ${size}`);
+    for (const other of [...text, ...ornament]) if (meet(item.box, other.box)) faults.push(`${item.name} and ${other.name} overlap ${size}`);
   }
   text.forEach((a, i) => text.slice(i + 1).forEach(b => { if (meet(a.box, b.box)) faults.push(`${a.name} and ${b.name} overlap ${size}`); }));
   const rows = [...document.querySelectorAll('#full-leaders li')].map(node => node.getBoundingClientRect());
