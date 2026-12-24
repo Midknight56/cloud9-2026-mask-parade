@@ -6,7 +6,7 @@ Since 0.4.0 the stage fills the screen with the HUD over it, the six dancer danc
 
 On December 21 the second screen got its spacing corrected at 1000 by 800, at 1280 by 1024 and at 1,031 to 1,060 px of height, where the card touched the top edge. A 768 by 1024 tablet gets the same fix. 1920 by 1080 and 1280 by 720 are the same pixel for pixel. `npm run test:browser` now measures 71 board sizes.
 
-On December 23 [a fault hunt in JetBrains Air](AIR-FAULT-HUNT.md) and one Junie task changed the code: Enter in the initials box saves the initials, Enter in the staff PIN box checks the PIN, and an empty dance counts as the full answer time. Then a slow look at the film showed the last guest's QR code on the title screen. So we measured every screen again: after a run, on a busy day with the longest names, and at 44 window sizes (61 for the second screen). The new checks failed first. They found names and points printed over each other in the first places at 1920 by 1080, a start button below the edge of a 1280 by 1024 monitor, an initials field too narrow for three letters, words over words on the score screen, and a frame line through the header words of the second screen. All of them are fixed.
+On December 23 [a fault hunt in JetBrains Air](AIR-FAULT-HUNT.md) and one Junie task changed the code: Enter in the initials box saves the initials, Enter in the staff PIN box checks the PIN, and an empty dance counts as the full answer time. Then a slow look at the film showed the last guest's QR code on the title screen. So we measured every screen again: after a run, on a busy day with the longest names, and at 44 window sizes (61 for the second screen). The new checks failed first. They found names and points printed over each other in the first places at 1920 by 1080, a start button below the edge of a 1280 by 1024 monitor, an initials field too narrow for three letters, words over words on the score screen, and a frame line through the header words of the second screen. All of them are fixed. Last, we read every word again as a stranger: the last phase tab was cut to "REV" and says "REVEAL" now, an empty board says "0" to beat, and a sealed performance is a "finished show".
 
 Every suite below ran again on the final code, then the package and the end to end run. The table holds the numbers of that day.
 
@@ -15,13 +15,13 @@ Every suite below ran again on the final code, then the package and the end to e
 | `npm test` | 54 tests pass |
 | `npx tsc --noEmit` | clean |
 | `npm run build` | 55 files |
-| `npm run test:stage` | passes; the first key press shows a change in 48.3 ms (4 dancers), 45.5 ms (5) and 23.3 ms (6) on a PC that was busy with other work; the six dancer dances draw each lantern over the dancers and the others keep it behind them |
+| `npm run test:stage` | passes; the first key press shows a change in 38.7 ms (4 dancers), 24.3 ms (5) and 40.3 ms (6) on a PC that was busy with other work; the six dancer dances draw each lantern over the dancers and the others keep it behind them |
 | `npm run test:browser` | passes; the dancer height at 1920 by 1080 is 1.592 times the 0.3.1 height (1.309 at 1280 by 720 and 1.352 at 1024 by 768) |
 | `npm run test:look` | passes; the stage floor sharpness is 0.950 of the reference |
 | `npm run test:layout` | 1,406 live layouts pass at 38 sizes; the title and the score screen are clean at 44 sizes; the lantern audit fails each of its 5 wrong placements |
 | `npm run test:screens` | the seven dialogs are clean at 44 sizes, the second screen with 0, 3, 4, 5 and 10 places at 61 sizes |
-| `npm run package` | 56 files, 7,214,174 bytes, SHA-256 `fcb7291eac942dc2f1f08c13a6359d7cc98aafa3d7257639e424c781b6d9f500` |
-| `npm run test:e2e` | 36 of 36 rows pass, 0 outside requests; from guest 10 to guest 100 the game's own data changed by -0.08 percent at 1280 by 720 and -0.45 percent at 1920 by 1080 ([E2E.md](E2E.md)) |
+| `npm run package` | 56 files, 7,213,977 bytes, SHA-256 `cbbd0daa50293c1e1060fa5d2a7739a0dd85ace61887a3cdb1ec53194e18eeda` |
+| `npm run test:e2e` | 36 of 36 rows pass, 0 outside requests; from guest 10 to guest 100 the game's own data changed by -0.56 percent at 1280 by 720 and -0.45 percent at 1920 by 1080 ([E2E.md](E2E.md)) |
 
 The 0.4.0 note below gives a dancer height ratio of 1.521 at 1920 by 1080. The 0.5.0 layout makes it 1.592. The [WebStorm record](WEBSTORM.md) has a new inspection run on this source: 70 reports.
 
