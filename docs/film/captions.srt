@@ -40,7 +40,7 @@ The second screen marquee updates by itself.
 
 11
 00:00:57,000 --> 00:01:01,950
-The QR code opens the same playbill page, drawn from the link alone.
+Scan this code and the same playbill opens on your phone.
 
 12
 00:01:02,000 --> 00:01:08,950
