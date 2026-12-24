@@ -18,10 +18,21 @@ type Preferences = { sound: boolean; music: boolean; quiet: boolean; contrast: b
 
 const PREF_KEY = 'mask-parade-settings';
 const MOTIF_KEY = 'mask-parade-motifs';
+const SEAT_KEY = 'mask-parade-seat';
 let pinState: PinState = { misses: 0, lockedUntil: 0 };
 
 function token(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, '0')).join('');
+}
+
+// A reload is the same tab, so the page takes its own seat name back. Without it, the old claim locks the player out.
+// The name leaves the tab's store as soon as the page runs, so a copied tab never gets it.
+function takeSeatName(): string | null {
+  try {
+    const kept = sessionStorage.getItem(SEAT_KEY);
+    sessionStorage.removeItem(SEAT_KEY);
+    return kept;
+  } catch { return null; }
 }
 
 function readPreferences(): Preferences {
@@ -56,7 +67,7 @@ class Theatre {
   private readonly screens = new Screens();
   private readonly sound = new TheatreSound();
   private readonly preferences = readPreferences();
-  private readonly owner = token();
+  private readonly owner = takeSeatName() ?? token();
   private readonly input: Inputs;
   private readonly channel: BoothChannel;
   private readonly art: StageArt;
@@ -106,9 +117,13 @@ class Theatre {
     window.addEventListener('pagehide', () => {
       this.clearInitials();
       this.interrupt('The play window was hidden.');
+      try { sessionStorage.setItem(SEAT_KEY, this.owner); } catch { /* a new name waits until the old claim ends */ }
       void this.store?.relinquish(this.owner).catch(() => undefined);
     });
-    window.addEventListener('pageshow', () => { if (this.ready && !this.show) void this.claim(); });
+    window.addEventListener('pageshow', () => {
+      takeSeatName();
+      if (this.ready && !this.show) void this.claim();
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         this.clearInitials();
@@ -174,8 +189,9 @@ class Theatre {
       try { localStorage.removeItem(MOTIF_KEY); } catch { /* disabled */ }
       await this.readStandings();
     }
-    if (this.seat === 'owned' || (this.seat === 'storage' && !this.show && document.hasFocus())) await this.claim();
-    else if (!this.show) await this.readStandings();
+    // The tab in front asks for the seat again and again. So it takes the seat by itself when the other tab is closed.
+    if (this.seat === 'owned' || (!this.show && document.hasFocus())) await this.claim();
+    if (this.seat !== 'owned' && !this.show) await this.readStandings();
     // A recovered seat may have missed startup or midnight cleanup.
     try { await this.purgeIfDue(); } catch { /* Retry on the next heartbeat. */ }
   }

@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { setTimeout } from 'node:timers/promises';
 import { chromium, expect } from 'playwright/test';
 import { waitOutMidnight } from './midnight-guard.mjs';
+import { stopClock } from './fake-clock.mjs';
 
 await waitOutMidnight();
 globalThis.setTimeout(() => { console.error('timed out'); process.exit(2); }, 150000).unref();
@@ -254,10 +255,8 @@ try {
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.setViewportSize({ width: 360, height: 800 });
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.clock.install();
+  await stopClock(page);
   clockInstalled = true;
-  await page.waitForTimeout(120);
-  await page.clock.pauseAt(new Date(Date.now() + 250));
   await page.locator('#start').click({ force: true });
   await expect(page.locator('#phase-title')).toHaveText('Places, please');
   await answerPhase(page);

@@ -8,6 +8,7 @@ import { once } from 'node:events';
 import { setTimeout } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from 'playwright/test';
+import { stopClock } from './fake-clock.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = process.env.MASK_CAPTURE_DIR ?? join(root, 'docs', 'evidence', 'match-b');
@@ -44,9 +45,7 @@ async function installClock(page) {
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await page.setViewportSize({ width: 360, height: 800 });
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.clock.install();
-  await page.waitForTimeout(120);
-  await page.clock.pauseAt(new Date(Date.now() + 250));
+  await stopClock(page);
 }
 
 async function advance(page, milliseconds) {

@@ -10,6 +10,8 @@ On December 23 [a fault hunt in JetBrains Air](AIR-FAULT-HUNT.md) and one Junie 
 
 On December 24 we played a show on a processor six times slower. Its first picture took 0.4 seconds, and the game took that for a break: the show lost its rank at once. A stall of up to one second holds the show now, and the show keeps its rank. A longer one pauses it.
 
+The same day we reloaded the page in the middle of a show. The title came back with "Play seat in use", because the page's own old claim locked it out, and only the button "Check play seat" helped. A reload keeps the seat now. A second stage window takes a free seat by itself.
+
 Every suite below ran again on the final code, then the package and the end to end run. The table holds the numbers of that day.
 
 | Check | Result |
@@ -18,7 +20,7 @@ Every suite below ran again on the final code, then the package and the end to e
 | `npx tsc --noEmit` | clean |
 | `npm run build` | 55 files |
 | `npm run test:stage` | passes; the first key press shows a change in 38.7 ms (4 dancers), 24.3 ms (5) and 40.3 ms (6) on a PC that was busy with other work; the six dancer dances draw each lantern over the dancers and the others keep it behind them |
-| `npm run test:browser` | passes; the dancer height at 1920 by 1080 is 1.592 times the 0.3.1 height (1.309 at 1280 by 720 and 1.352 at 1024 by 768) |
+| `npm run test:browser` | passes, with a reload in the middle of a show; the dancer height at 1920 by 1080 is 1.592 times the 0.3.1 height (1.309 at 1280 by 720 and 1.352 at 1024 by 768) |
 | `npm run test:look` | passes; the stage floor sharpness is 0.950 of the reference |
 | `npm run test:layout` | 1,406 live layouts pass at 38 sizes; the title and the score screen are clean at 44 sizes; the lantern audit fails each of its 5 wrong placements |
 | `npm run test:screens` | the seven dialogs are clean at 44 sizes, the second screen with 0, 3, 4, 5 and 10 places at 61 sizes |

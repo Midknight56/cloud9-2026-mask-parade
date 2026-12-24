@@ -6,6 +6,7 @@ import { setTimeout } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { chromium, expect } from 'playwright/test';
 import { waitOutMidnight } from './midnight-guard.mjs';
+import { stopClock } from './fake-clock.mjs';
 import { fitProblems, measureFit, measureSweep } from './marquee-fit.mjs';
 
 await waitOutMidnight();
@@ -142,11 +143,8 @@ async function getStandings(page) {
 async function openStage(page, target) {
   await page.goto(target);
   await expect(page.locator('#start')).toBeEnabled();
-  // Navigation can cancel the outgoing stage's asynchronous seat release.
-  if (await page.locator('#spectator-panel').isVisible()) {
-    await page.clock.fastForward(7000);
-    await page.locator('#claim').click({ force: true });
-  }
+  // The same tab keeps its play seat over a navigation, although the browser cancels the outgoing release.
+  await expect(page.locator('#spectator-panel')).toBeHidden();
   await expect(page.locator('#start')).toBeVisible();
 }
 
@@ -488,10 +486,7 @@ async function probeMarquee(board) {
 async function probeInputDeadline(page) {
   await page.goto(url);
   await expect(page.locator('#start')).toBeEnabled();
-  await page.clock.install();
-  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
-  await page.waitForTimeout(120);
-  await page.clock.pauseAt(new Date(Date.now() + 190));
+  await stopClock(page, 190);
   await page.locator('#start').click({ force: true });
   await go(page, 7210);
   await page.evaluate(() => {
@@ -858,6 +853,30 @@ async function perfectWiredShow(page, start = '#start') {
   return Number((await page.locator('#result-points').innerText()).replace(/[^0-9]/g, ''));
 }
 
+// A guest or a judge can reload the page, also in the middle of a show. The same tab keeps the play seat.
+// A copy of the tab gets no seat while the first tab lives. When the first tab is closed, the copy takes the seat by itself.
+async function probeSeat(browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  const issues = [];
+  monitor(page, issues);
+  await page.goto(url);
+  await expect(page.locator('#start')).toBeEnabled();
+  await page.locator('#start').click();
+  await expect(page.locator('#game')).toHaveAttribute('data-screen', 'show');
+  await page.reload();
+  await expect(page.locator('#start')).toBeEnabled();
+  await expect(page.locator('#spectator-panel'), 'a reload keeps the play seat').toBeHidden({ timeout: 1000 });
+  await expect(page.locator('#start')).toBeVisible();
+  const [copy] = await Promise.all([context.waitForEvent('page'), page.evaluate(() => { window.open(location.href); })]);
+  monitor(copy, issues);
+  await expect(copy.locator('#spectator-panel'), 'a copy of the tab gets no seat').toBeVisible();
+  await page.close();
+  await expect(copy.locator('#start'), 'the copy takes the free seat by itself').toBeVisible({ timeout: 12000 });
+  assert.deepEqual(issues, []);
+  await context.close();
+}
+
 async function probeBoothWiring(browser) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const outbound = [];
@@ -879,10 +898,7 @@ async function probeBoothWiring(browser) {
   await capture(page, 'booth-title-360');
   await page.setViewportSize({ width: 1280, height: 720 });
   assert.ok(await page.locator('#title-panel').evaluate(panel => panel.scrollWidth <= panel.clientWidth));
-  await page.clock.install();
-  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
-  await page.waitForTimeout(120);
-  await page.clock.pauseAt(new Date(Date.now() + 250));
+  await stopClock(page);
   const points = await perfectWiredShow(page);
   await expect(page.locator('#result-hits')).toHaveText('10 / 10');
   await expect(page.locator('#playbill-qr')).toBeVisible();
@@ -1008,6 +1024,8 @@ async function probeBoothWiring(browser) {
     '/fonts/Teko-500.woff2', '/fonts/Teko-600.woff2', '/fonts/Teko-700.woff2',
     '/fonts/Rajdhani-500.woff2', '/fonts/Rajdhani-600.woff2', '/fonts/Rajdhani-700.woff2',
   ];
+  // The test tool tells every tab that it is in front. A second stage in front would ask for the seat of the stage below.
+  await configured.close();
   const bill = await context.newPage();
   monitor(bill, issues);
   await bill.route('**/*', async route => {
@@ -1117,10 +1135,7 @@ async function probeBoothWiring(browser) {
   }));
   await operator.goto(operatorUrl);
   await expect(operator.locator('#start')).toBeEnabled();
-  await operator.clock.install();
-  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
-  await operator.waitForTimeout(120);
-  await operator.clock.pauseAt(new Date(Date.now() + 250));
+  await stopClock(operator);
   await operator.locator('#settings').click();
   await expect(operator.locator('#clear-board')).toBeHidden();
   const pin = operator.locator('#staff-pin');
@@ -1145,11 +1160,7 @@ async function probeBoothWiring(browser) {
   await operator.reload();
   await expect(operator.locator('#start')).toBeEnabled();
   await operator.bringToFront();
-  if (await operator.locator('#spectator-panel').isVisible()) {
-    await go(operator, 7000);
-    await operator.locator('#claim').click({ force: true });
-    await expect(operator.locator('#spectator-panel')).toBeHidden();
-  }
+  await expect(operator.locator('#spectator-panel'), 'a reload keeps the play seat').toBeHidden();
   await operator.locator('#settings').click();
   for (let attempt = 0; attempt < 2; attempt++) {
     await pin.fill('0000');
@@ -1189,10 +1200,7 @@ async function probeBoothWiring(browser) {
   });
   await practice.goto(url);
   await expect(practice.locator('#load-state')).toContainText('Local scores are unavailable');
-  await practice.clock.install();
-  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
-  await practice.waitForTimeout(120);
-  await practice.clock.pauseAt(new Date(Date.now() + 250));
+  await stopClock(practice);
   await practice.locator('#practice').click({ force: true });
   await expect(practice.locator('#phase-title')).toHaveText('Places, please');
   const practicePoints = await controlledShow(practice, 'keyboard', [1000, 0], false, 0, 10100, 14800, 90800, 5200);
@@ -1214,6 +1222,7 @@ try {
     browser = await chromium.launch({ headless: true, channel: process.env.MASK_PARADE_CHROME ?? 'chrome', args: ['--mute-audio'] });
   })()]);
   if (process.argv.includes('--wire-only')) {
+    await probeSeat(browser);
     const wired = await probeBoothWiring(browser);
     console.log(JSON.stringify({ boothWiring: wired }, null, 2));
   } else {
@@ -1297,10 +1306,7 @@ try {
       }
     };
   });
-  await page.clock.install();
-  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
-  await page.waitForTimeout(120);
-  await page.clock.pauseAt(new Date(Date.now() + 250));
+  await stopClock(page);
   await page.locator('#start').click({ force: true });
   await expect(page.locator('#phase-title')).toHaveText('Places, please');
   await expect(board.locator('#marquee-cue')).toContainText('Curtain');
@@ -1519,10 +1525,7 @@ try {
   assert.deepEqual(await probeStore(testPage), []);
   await testPage.goto(url);
   await expect(testPage.locator('#start')).toBeEnabled();
-  await testPage.clock.install();
-  // A real animation frame queued before the fake clock can fire once after it with a real time stamp. Let it pass first.
-  await testPage.waitForTimeout(120);
-  await testPage.clock.pauseAt(new Date(Date.now() + 180));
+  await stopClock(testPage, 180);
   await testPage.locator('#start').tap({ force: true });
   const touch = await controlledShow(testPage, 'touch');
   await expect(testPage.locator('#result-note')).not.toContainText('Sealing');
@@ -1571,6 +1574,7 @@ try {
       'sealed pause announcements', 'queued close during a new pause', 'active seat transfer announcement', 'system contrast with storage denied'],
     browser: browser.version(), first, second, touch, simulatedGamepad: controller, sealed: 2, maskedPixelComparisons: pixelChecks, viewport: '1280×720, 1920×1080, 1440×960, 390×844, 844×390, 640×360, 540×360, 500×320 and 1280×600', externalRequests: outbound.length, issues });
   await context.close();
+  await probeSeat(browser);
   const boothWiring = await probeBoothWiring(browser);
   reports.push({ boothWiring });
   console.log(JSON.stringify(reports, null, 2));

@@ -6,6 +6,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { setTimeout } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { chromium, expect } from 'playwright/test';
+import { stopClock } from './fake-clock.mjs';
 
 const turns = Number(process.argv[2] ?? 100);
 const accelerated = process.argv.includes('--accelerated');
@@ -182,8 +183,7 @@ try {
     // One daily board is the contract here. A start late at night would
     // cross midnight in the 107 simulated minutes. Rollover has its own suite.
     const noon = new Date('2026-12-13T12:00:00-05:00');
-    await stage.clock.install({ time: noon });
-    await stage.clock.pauseAt(new Date(+noon + 500));
+    await stopClock(stage, 500, noon);
     report.virtualStart = noon.toISOString();
   }
   for (const [page, selector] of [[stage,'#booth-name'], [board,'#marquee-booth']])

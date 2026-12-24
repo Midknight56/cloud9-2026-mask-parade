@@ -23,7 +23,7 @@ On 23 December, with every test green, a coding agent ran inside JetBrains Air. 
 
 ## One mistake that was ours
 
-After the booth layer went in, the headless browser flow failed about one run in four. The lead found the cause with a log of every interruption: a real animation frame queued before the test's fake clock started fired once with a real time stamp, and the game read that as a stalled clock. The game was right and the test was wrong. The test now waits 120 ms after it installs the fake clock. Eight runs in a row pass.
+After the booth layer went in, the headless browser flow failed about one run in four. The lead found the cause with a log of every interruption: a real animation frame queued before the test's fake clock started fired once with a real time stamp, and the game read that as a stalled clock. The game was right and the test was wrong. The test first waited 120 ms after it installed the fake clock, and eight runs in a row passed. On a very busy PC that was too short. The test waits until two real pictures have passed now.
 
 ## Proof
 

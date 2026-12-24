@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, expect } from 'playwright/test';
 import { heapByKind } from './heap-by-kind.mjs';
 import { waitOutMidnight } from './midnight-guard.mjs';
+import { stopClock } from './fake-clock.mjs';
 
 // The whole run takes about 12 minutes and every row starts its clock at the real time: keep 30 minutes clear of midnight.
 await waitOutMidnight(30);
@@ -122,10 +123,7 @@ async function installClock(page, time) {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.setViewportSize(viewport);
   }
-  if (time) await page.clock.install({ time });
-  else await page.clock.install();
-  await page.waitForTimeout(120);
-  await page.clock.pauseAt(time ? new Date(+time + 250) : new Date(Date.now() + 250));
+  await stopClock(page, 250, time);
 }
 
 async function advance(page, ms, segment = 190) {

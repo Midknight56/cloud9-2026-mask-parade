@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { resolve } from 'node:path';
 import { checkDrawnLamps, drawnLamps } from './lamp-probe.mjs';
+import { stopClock } from './fake-clock.mjs';
 
 const root = resolve(process.argv[2] ?? 'dist');
 const file = await readFile(resolve(root, 'release.json'));
@@ -330,8 +331,7 @@ try {
   const probe = await open('timing');
   await expect(probe.locator('#start')).toBeEnabled();
   await expect(probe.locator('#art')).toHaveAttribute('data-art', source);
-  await probe.clock.install();
-  await probe.clock.pauseAt(new Date(Date.now()+300));
+  await stopClock(probe, 300);
   async function advance(ms) {
     while(ms>0){const step=Math.min(160,ms);await probe.clock.fastForward(step);ms-=step;}
   }
