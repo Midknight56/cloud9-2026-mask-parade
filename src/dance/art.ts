@@ -268,6 +268,9 @@ function lightBeams(ctx: Context, seconds: number, quiet: boolean) {
   ctx.restore();
 }
 
+// Pictures that take longer than this come too late: the drawn cast plays, so nobody waits forever.
+const PICTURE_WAIT_MS = 20_000;
+
 const canvas = (width: number, height: number) => {
   const panel = document.createElement('canvas');
   panel.width = width;
@@ -294,7 +297,7 @@ export class StageArt {
   private nextSet?: Plates;
   private parts?: Plates;
   private awaited = true;
-  /** Ends when the pictures are here, or when one of them failed and the drawn cast plays. */
+  /** Ends when the title has its cast: the real one, or the drawn one when a picture failed or is too late. */
   readonly settled: Promise<void>;
   constructor(private readonly surface: HTMLCanvasElement) {
     const context = surface.getContext('2d', { alpha: true });
@@ -302,12 +305,17 @@ export class StageArt {
     this.context = context;
     this.paint();
     decorateTitles('soon');
-    this.settled = loadPlates().then(parts => {
-      this.awaited = false;
+    const pictures = loadPlates().then(parts => {
       this.nextSet = parts;
-      if (!parts) decorateTitles();
-      if (!this.frozen) this.enterLobby();
+      this.castReady();
     });
+    this.settled = Promise.race([pictures, new Promise<void>(resolve => setTimeout(resolve, PICTURE_WAIT_MS))]).then(() => this.castReady());
+  }
+
+  private castReady() {
+    this.awaited = false;
+    if (!this.nextSet) decorateTitles();
+    if (!this.frozen) this.enterLobby();
   }
 
   enterLobby() {
