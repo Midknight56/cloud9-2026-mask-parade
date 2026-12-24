@@ -57,6 +57,31 @@ async function capture(page, file, fullPage = false) {
   await page.screenshot({ path: `${evidence}/${file}.png`, animations: 'disabled', fullPage });
 }
 
+// The biggest dot of the QR code on the screen, compared with the smallest. Unequal dots are hard to read for a phone.
+// The timing line of a QR code (dark, light, dark) shows every dot size once.
+async function qrDotRatio(page) {
+  const picture = (await page.locator('#playbill-qr').screenshot({ animations: 'disabled' })).toString('base64');
+  return page.evaluate(async source => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${source}`;
+    await image.decode();
+    const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
+    context.drawImage(image, 0, 0);
+    const quiet = 4, timing = 6;
+    const modules = document.getElementById('playbill-qr').dataset.matrix.trim().split('\n').length;
+    const dot = image.width / (modules + quiet * 2);
+    const line = context.getImageData(0, Math.floor((quiet + timing + .5) * dot), image.width, 1).data;
+    const ink = [];
+    for (let module = 8; module < modules - 8; module += 2) {
+      const from = (quiet + module - .5) * dot;
+      let dark = 0;
+      for (let x = Math.floor(from); x < from + 2 * dot; x++) dark += (255 - line[x * 4]) / 255;
+      ink.push(dark);
+    }
+    return Math.max(...ink) / Math.min(...ink);
+  }, picture);
+}
+
 async function measureCast(page) {
   const baselineWidths = new Map([[1920, 1057], [1280, 857], [1024, 664]]);
   const thresholds = new Map([[1920, 1.5], [1280, 1.2], [1024, 1.0]]);
@@ -916,6 +941,8 @@ async function probeBoothWiring(browser) {
     });
     assert.deepEqual(seen, { scrolled: 0, pointsInside: true, hits: { initials: true, 'playbill-qr': true, again: true, 'reset-seconds': true } }, `score screen fit at ${width}x${height}`);
     await capture(page, `score-fit-${width}x${height}`);
+    const ratio = await qrDotRatio(page);
+    assert.ok(ratio <= 1.2, `the dots of the QR code differ by ${ratio.toFixed(2)} times at ${width}x${height}`);
   }
   await page.setViewportSize({ width: 360, height: 844 });
   const resultFit = await page.evaluate(() => {

@@ -314,7 +314,8 @@ kbd { font: 700 .73rem/1.1 var(--sans); padding: .18rem .33rem; border: 1px soli
 .tallies .perfect { color: #fff4d8; background: #684037; border-color: #684037; }
 .ticket-tip { font: 400 .98rem/1.35 var(--serif); margin: .62rem 0 .88rem; }
 .playbill-qr { display: flex; flex-direction: column; align-items: center; gap: .25rem; margin-block: .4rem .7rem; }
-.playbill-qr canvas { display: block; height: auto; max-width: 100%; background: #fff; image-rendering: pixelated; }
+/* Smooth scaling: the window sets the size of the code, and hard pixels would make its dots 3 or 4 pixels wide. */
+.playbill-qr canvas { display: block; height: auto; max-width: 100%; background: #fff; }
 .playbill-qr p { color: #631f26; font-size: .75rem; font-weight: 700; text-align: center; }
 /* Two equal columns, so the field holds three wide letters at every size. */
 .initials-box { display: grid; grid-template-columns: minmax(44px, 1fr) minmax(0, 1fr); align-items: center; gap: .3rem .75rem; padding: .55rem .65rem; margin-block: .45rem .7rem; border: 1px solid #a16647; }
