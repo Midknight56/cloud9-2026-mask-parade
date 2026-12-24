@@ -102,6 +102,18 @@ try {
     return page;
   };
 
+  // An iPhone zooms in on a box with small letters and stays zoomed. The page stops that there, and only there. The letters keep their size when a phone lies on its side.
+  for (const [name, userAgent] of [['iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'], ['other', undefined]]) {
+    const pocket = await browser.newContext({ viewport: { width: 390, height: 664 }, ...(userAgent ? { userAgent } : {}) });
+    const hand = await pocket.newPage();
+    await hand.goto(url);
+    await expect(hand.locator('#start')).toBeEnabled();
+    const seen = await hand.evaluate(() => ({ view: document.querySelector('meta[name="viewport"]').content, letters: getComputedStyle(document.documentElement).textSizeAdjust }));
+    assert.equal(seen.view.includes('maximum-scale=1'), name === 'iPhone', `${name}: ${seen.view}`);
+    assert.equal(seen.letters, '100%', `${name}: the browser may change the size of the letters`);
+    await pocket.close();
+  }
+
   const guest = await open('');
   await expect(guest.locator('#start')).toBeEnabled();
   for (const [what, button] of [['The rules', '#help'], ['The guest settings', '#settings'], ['The credits', '#credits']]) {

@@ -19,6 +19,9 @@ type Preferences = { sound: boolean; music: boolean; quiet: boolean; contrast: b
 const PREF_KEY = 'mask-parade-settings';
 const MOTIF_KEY = 'mask-parade-motifs';
 const SEAT_KEY = 'mask-parade-seat';
+
+// Safari on an iPhone zooms in when a finger opens a box with small letters, and the page stays zoomed. This stops it there. Two fingers still zoom.
+if (/iPhone.+Version\//.test(navigator.userAgent)) document.querySelector<HTMLMetaElement>('meta[name="viewport"]')!.content += ', maximum-scale=1';
 let pinState: PinState = { misses: 0, lockedUntil: 0 };
 
 function token(): string {

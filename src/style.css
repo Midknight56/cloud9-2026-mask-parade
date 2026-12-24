@@ -63,7 +63,8 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { min-height: 100%; }
+/* A phone on its side can make letters bigger by itself. Our sizes fit both ways, so it leaves them alone */
+html { min-height: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body {
   margin: 0;
   min-width: 280px;
