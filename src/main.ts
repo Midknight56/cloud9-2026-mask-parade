@@ -6,7 +6,7 @@ import { alias, boardKey, BoothStore, isValidInitials, localDay, OPERATOR_SESSIO
 import { StageArt, stageFrame } from './dance/art.ts';
 import { makePerformance, PREVIEW } from './dance/paths.ts';
 import { Inputs } from './play/input.ts';
-import { INTERRUPT_MS, MAX_GAP, READY_MS, Show, type Mode } from './play/phases.ts';
+import { INTERRUPT_MS, MAX_GAP, READY_MS, Show, STALL_MS, type Mode } from './play/phases.ts';
 import { scoreDance } from './play/score.ts';
 import { decorateTitles } from './dance/visor.ts';
 import { loadPlates } from './dance/plates.ts';
@@ -341,10 +341,14 @@ class Theatre {
     }
     const gap = now - this.rafAt;
     const terminal = show.scene.phase === 'results' || show.scene.phase === 'expired';
-    if (!terminal && (gap > MAX_GAP || document.hidden)) {
-      this.interrupt(gap > MAX_GAP ? 'The performance clock stopped.' : 'The play window was hidden.', Date.now() - Math.max(0, gap));
+    if (!terminal && (gap > STALL_MS || document.hidden)) {
+      this.interrupt(gap > STALL_MS ? 'The performance clock stopped.' : 'The play window was hidden.', Date.now() - Math.max(0, gap));
       if (show.abandoned(Date.now())) this.idle(!document.hidden);
       return 'pause';
+    }
+    if (!terminal && gap > MAX_GAP) {
+      show.hold(now, this.rafAt);
+      this.rafAt = now;
     }
     const before = show.scene.key;
     const scene = show.advance(now);

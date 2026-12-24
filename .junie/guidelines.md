@@ -12,5 +12,6 @@
 - `npm test` (Node unit tests, includes QR decode checks with OpenCV when installed).
 - `npx tsc --noEmit` must print nothing.
 - `npm run build`, then `node scripts/check-stage.mjs` (stage and pixel leak checks) and `node scripts/browser.mjs` (headless Chrome, the whole booth flow with every feature on).
+- `npm run test:slow` (a ranked show on a processor six times slower must reach the daily board).
 - The browser flow must also check that the stylesheet parses (`document.styleSheets[0].cssRules.length > 0`).
 - Run `npm ci` once first. Browser runs are muted and headless; read free memory first (8 GB floor).

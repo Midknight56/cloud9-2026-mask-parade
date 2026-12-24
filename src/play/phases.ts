@@ -8,7 +8,9 @@ export interface Timing { cue: number; track: number; answer: number; reveal: nu
 export const READY_MS = 2000;
 export const RESULTS_MS = 8000;
 export const INTERRUPT_MS = 10000;
+// One picture moves the show by MAX_GAP at most. A longer stall than STALL_MS is a real break.
 export const MAX_GAP = 250;
+export const STALL_MS = 1000;
 export const RANKED: Timing = { cue: 1500, track: TRACK_MS, answer: 3000, reveal: 1000 };
 export const PRACTICE: Timing = { cue: 2400, track: 5600, answer: 5200, reveal: 1600 };
 export const actDuration = (timing: Timing): number => timing.cue + timing.track + timing.answer + timing.reveal;
@@ -102,6 +104,11 @@ export class Show {
     }
     this.scene = next;
     return next;
+  }
+
+  // A slow picture holds the show, so a slow PC skips no step and loses no rank.
+  hold(now: number, last: number) {
+    this.anchor += Math.max(0, now - last - MAX_GAP);
   }
 
   toggle(floor: number, key: string, now: number): Move {

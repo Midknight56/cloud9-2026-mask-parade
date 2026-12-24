@@ -242,6 +242,22 @@ test('interruption voids ranking, resumes at the same instant and abandons at te
   assert.equal(show.canRank, false);
 });
 
+test('a slow picture holds the show, and the show keeps its rank', () => {
+  const show = launch();
+  const start = show.anchor;
+  show.advance(start + 3400);
+  // The next picture comes 900 ms later. It moves the show by a quarter second at most.
+  show.hold(start + 4300, start + 3400);
+  assert.equal(show.advance(start + 4300).elapsed, sceneAt(3650, RANKED).elapsed);
+  assert.equal(show.elapsed, 3650);
+  // A picture in good time moves the show by its own length.
+  show.hold(start + 4316, start + 4300);
+  show.advance(start + 4316);
+  assert.equal(show.elapsed, 3666);
+  assert.equal(show.mode, 'ranked');
+  assert.equal(show.interruptionAt, null);
+});
+
 test('the playbill keeps the first cause of a lost rank, with no change to the active clock', () => {
   const turn = launch();
   turn.interrupt(5000, 'The play window lost focus.');
