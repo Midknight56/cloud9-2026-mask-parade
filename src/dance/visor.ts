@@ -68,15 +68,16 @@ export function visor(ctx: Ink, travel: number, art?: HTMLImageElement) {
   ctx.restore();
 }
 
-export function decorateTitles(seal?: HTMLImageElement) {
+/** No picture: the paper mask. 'soon': the place stays free for a picture that is on its way. */
+export function decorateTitles(seal?: HTMLImageElement | 'soon') {
   for (const mark of document.querySelectorAll<HTMLElement>('.display-mark')) {
     const emblem = document.createElement('canvas');
     emblem.width = 512;
     emblem.height = 128;
     const ctx = emblem.getContext('2d');
     if (!ctx) continue;
-    if (seal) ctx.drawImage(seal, 0, 0);
-    else {
+    if (seal && seal !== 'soon') ctx.drawImage(seal, 0, 0);
+    else if (!seal) {
       ctx.scale(.78, .78);
       ctx.translate(-172, -68);
       visor(ctx, 0);

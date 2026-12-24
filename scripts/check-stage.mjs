@@ -30,8 +30,8 @@ try {
     page.on('pageerror', issue => report.exceptions.push(issue.message));
     await page.route('**/*', route => {
       if (mode === 'lamp' && route.request().url() === url + '/fx-lantern-diamond.jpg') return route.abort();
-      if (mode === 'broken' && route.request().url() === url + '/MP-03.png') {
-        report.brokenDrape = true;
+      if (mode === 'broken' && route.request().url() === url + '/MP-02-gold.png') {
+        report.brokenCast = true;
         return route.abort();
       }
       if (new URL(route.request().url()).origin === url) return route.continue();
@@ -71,7 +71,7 @@ try {
   const source = files['MP-03.png'] ? 'local' : 'drawn';
   if (source === 'local') {
     const broken = await open('broken');
-    await expect.poll(() => report.brokenDrape).toBe(true);
+    await expect.poll(() => report.brokenCast).toBe(true);
     await broken.locator('#start').click();
     await expect(broken.locator('#live-panel')).toBeVisible();
     await expect(broken.locator('#art')).toHaveAttribute('data-art', 'drawn');

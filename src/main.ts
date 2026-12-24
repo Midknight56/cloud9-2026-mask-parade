@@ -19,6 +19,8 @@ type Preferences = { sound: boolean; music: boolean; quiet: boolean; contrast: b
 const PREF_KEY = 'mask-parade-settings';
 const MOTIF_KEY = 'mask-parade-motifs';
 const SEAT_KEY = 'mask-parade-seat';
+// A line that is slower than this gets the drawn cast, so nobody waits for ever.
+const PICTURE_WAIT_MS = 20_000;
 let pinState: PinState = { misses: 0, lockedUntil: 0 };
 
 function token(): string {
@@ -138,12 +140,16 @@ class Theatre {
 
   private async init() {
     void this.refreshBooth();
+    // A show keeps one cast from the first dance to the last. So the pictures come first, then the start button.
+    const pictures = Promise.race([this.art.settled, new Promise(resolve => setTimeout(resolve, PICTURE_WAIT_MS))]);
     try {
       this.store = await BoothStore.open();
       await this.purgeIfDue();
+      await pictures;
       this.seat = await this.store.claim(this.owner) ? 'owned' : 'spectator';
     } catch {
       this.seat = 'storage';
+      await pictures;
     }
     this.ready = true;
     this.screens.idle(this.seat, this.ready);
@@ -726,8 +732,8 @@ void Promise.allSettled(Array.from(document.fonts, face => face.load()));
 placeResultExtras();
 versionTags();
 if (new URLSearchParams(location.search).has('marquee')) {
-  decorateTitles();
-  void loadPlates().then(parts => { if (parts) decorateTitles(parts.seal); });
+  decorateTitles('soon');
+  void loadPlates().then(parts => decorateTitles(parts?.seal));
   void openMarquee();
 } else {
   try {

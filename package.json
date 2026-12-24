@@ -17,6 +17,7 @@
     "test:layout": "node scripts/check-layout.mjs",
     "test:screens": "node scripts/check-screens.mjs",
     "test:slow": "node scripts/slow-pc.mjs",
+    "test:first-visit": "node scripts/first-visit.mjs",
     "test:e2e": "node scripts/e2e.mjs"
   },
   "devDependencies": {

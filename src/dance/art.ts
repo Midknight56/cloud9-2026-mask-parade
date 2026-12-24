@@ -293,14 +293,19 @@ export class StageArt {
   private frozen = false;
   private nextSet?: Plates;
   private parts?: Plates;
+  private awaited = true;
+  /** Ends when the pictures are here, or when one of them failed and the drawn cast plays. */
+  readonly settled: Promise<void>;
   constructor(private readonly surface: HTMLCanvasElement) {
     const context = surface.getContext('2d', { alpha: true });
     if (!context) throw new Error('Canvas 2D unavailable');
     this.context = context;
     this.paint();
-    decorateTitles();
-    void loadPlates().then(parts => {
+    decorateTitles('soon');
+    this.settled = loadPlates().then(parts => {
+      this.awaited = false;
       this.nextSet = parts;
+      if (!parts) decorateTitles();
       if (!this.frozen) this.enterLobby();
     });
   }
@@ -327,7 +332,7 @@ export class StageArt {
     ctx.scale(2, 2);
     if (document.documentElement.dataset.layout !== 'bleed' || this.quiet) {
       backcloth(ctx, this.quiet);
-      if (parts) ctx.drawImage(parts.stage, 0, 0, WIDTH, HEIGHT);
+      if (parts?.stage) ctx.drawImage(parts.stage, 0, 0, WIDTH, HEIGHT);
       propCurtains(ctx, this.quiet, parts?.drape);
     }
     for (const mask of ['open', 'ivory', 'gold'] as const) {
@@ -422,6 +427,8 @@ export class StageArt {
     const fade = preview ? 1 : Math.min(1,6*(1-frame.time)/(1-SPREAD));
     const bob = frame.phase === 'track' && !this.quiet ? Math.sin(seconds * 26) * FIGURE.bob * fade*fade*(3-2*fade) : 0;
     if (preview || document.documentElement.dataset.layout !== 'bleed') lightBeams(ctx, seconds, this.quiet);
+    // The title waits for its real cast. A stand-in there would change its face a moment later.
+    if (preview && this.awaited && !this.quiet) return;
     for (const performer of frame.dancers) {
       const { x, y } = performer.center;
       floorLight(ctx, x, y + FIGURE.feet + bob);

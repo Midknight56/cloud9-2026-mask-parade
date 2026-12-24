@@ -20,7 +20,11 @@ export const scenery = {
   striped: ['fx-lantern-hex.jpg', 1024, 1024],
 } as const;
 
-export type Plates = Record<keyof typeof plates | keyof typeof scenery, HTMLImageElement>;
+type PlateName = keyof typeof plates | keyof typeof scenery;
+// Only the framed layout draws a stage front, side drapes and a visor curtain. The full screen layout does not wait for them.
+type FramedPlate = 'visor' | 'drape' | 'stage';
+const framedPlates: readonly string[] = ['visor', 'drape', 'stage'] satisfies FramedPlate[];
+export type Plates = Record<Exclude<PlateName, FramedPlate>, HTMLImageElement> & Partial<Record<FramedPlate, HTMLImageElement>>;
 
 // Inspect the actual cached size, including the outer corner of each opaque pixel.
 export function fitsPerformer(ctx: CanvasRenderingContext2D, scale = 1): boolean {
@@ -49,8 +53,10 @@ export function fitsPerformer(ctx: CanvasRenderingContext2D, scale = 1): boolean
 
 export async function loadPlates(): Promise<Plates | undefined> {
   if (document.documentElement.dataset.plates !== 'local') return;
+  const fullScreen = document.documentElement.dataset.layout === 'bleed';
+  const needed = Object.entries({ ...plates, ...scenery }).filter(([key]) => !fullScreen || !framedPlates.includes(key));
   try {
-    const decoded = await Promise.all(Object.entries({ ...plates, ...scenery }).map(async ([key, [name, width, height]]) => {
+    const decoded = await Promise.all(needed.map(async ([key, [name, width, height]]) => {
       const img = new Image();
       img.src = './' + name;
       await img.decode();
