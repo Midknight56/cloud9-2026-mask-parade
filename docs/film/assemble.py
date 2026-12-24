@@ -128,7 +128,7 @@ captions = [
     span("a2", 6.2, 10.6, "Top ten guests add initials. A guest who skips keeps the random name."),
     span("a2", 10.6, 14.0, "The playbill counts lanterns, speed bonus and answer time."),
     span("a3", 0.0, 4.0, "The second screen marquee updates by itself."),
-    span("a4", 0.0, 5.0, "The QR code opens the same playbill page, drawn from the link alone."),
+    span("a4", 0.0, 5.0, "Scan this code and the same playbill opens on your phone."),
     span("a5", 0.0, 7.0, "Next guest. A second visitor starts at once, with nothing carried over."),
     span("a5", 7.0, 16.0, "Every dance has its own paths and cue. A run lasts 56 seconds."),
     span("a5", 16.0, 21.0, "This visitor picks a wrong mask, so this dance scores zero."),
@@ -170,9 +170,11 @@ head = ("[Script Info]\nScriptType: v4.00+\nPlayResX: 1920\nPlayResY: 1080\nWrap
 film = OUT / "mask-parade-silent-voice.mp4"
 # The picture is 90 percent of the frame, over a dark, soft copy of itself. The captions stand in the free band below it, so they
 # never lie over a button, a score or a mask.
+# While the playbill page shows, its QR code stands beside it, large enough to scan from the film.
+CODE = f"overlay=142:285:enable='between(t,{cum['a4'][0]:.3f},{cum['a4'][1] - 0.02:.3f})'"
 LAYOUT = ("[0:v]split[front][back];[back]scale=480:270,boxblur=12:2,scale=1920:1080,eq=brightness=-0.22:saturation=0.85[soft];"
-          "[front]scale=1728:972:flags=lanczos[small];[soft][small]overlay=96:10,ass=film.ass[out]")
+          "[front]scale=1728:972:flags=lanczos[small];[soft][small]overlay=96:10[page];" + f"[page][2:v]{CODE},ass=film.ass[out]")
 os.chdir(OUT)
-run("-i", "silent.mp4", "-i", "sound.wav", "-filter_complex", LAYOUT, "-map", "[out]", "-map", "1:a", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p",
+run("-i", "silent.mp4", "-i", "sound.wav", "-i", "code.png", "-filter_complex", LAYOUT, "-map", "[out]", "-map", "1:a", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-pix_fmt", "yuv420p",
     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", film.name)
 print(json.dumps({"seconds": round(total, 2), "film": str(film), "captions": len(captions), "tasks": tasks, "reviews": reviews, "e2e": f"{ok}/{len(rows)}"}))

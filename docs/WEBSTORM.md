@@ -1,5 +1,22 @@
 # WebStorm inspection record
 
+## 0.5.0, final code (24 December 2026, 8:53 AM)
+
+[scripts/inspect.ps1](../scripts/inspect.ps1) ran WebStorm 2026.3.1 with the [Contest profile](../.idea/inspectionProfiles/Contest.xml) on `src` again, on a clean copy that holds only the tracked files. It finished in 40 seconds with exit code 0 and wrote 11 result files. The 70 reports:
+
+| Inspection | Reports | Where |
+| --- | ---: | --- |
+| Unused CSS selector | 20 | `src/style.css`: classes and ids that the scripts add when they build the screens. The inspection reads only the two HTML pages, so it does not see them. |
+| Unknown file in a style rule | 9 | `src/style.css`: pictures that the build copies to the page root. |
+| Unresolved custom property | 8 | `src/style.css`: properties that `src/screens.ts` sets at run time. |
+| Fractional pixel length | 5 | `src/style.css`: exact fractions of the design grid. |
+| Duplicated code | 8 | `src/booth/booth.ts` (3), `src/playbill.ts` (3) and `src/dance/art.ts` (2). |
+| Grammar and style (Grazie) | 16 | the font licence texts (8), comments in the vendored QR encoder (6), one comment in `src/dance/mark-layout.ts` and one in `src/screens.ts`, where Enter is the name of a key. |
+| Unused global symbol | 3 | the vendored QR encoder, exports we do not use |
+| Deprecated symbol | 1 | `event.keyCode` in `src/screens.ts`. We read it on purpose: in Safari it is the only sign of the Enter that ends a typed Japanese word. |
+
+Two more runs on the same files gave the same 70. Nothing was changed because of this run.
+
 ## 0.5.0 after the fault hunt (23 December 2026, 12:20 PM)
 
 [scripts/inspect.ps1](../scripts/inspect.ps1) ran WebStorm 2026.3.1 with the [Contest profile](../.idea/inspectionProfiles/Contest.xml) on `src` again, after [the fault hunt](AIR-FAULT-HUNT.md) and the fixes of that day. It finished in 56 seconds with exit code 0 and wrote 10 result files. The 70 reports:
@@ -19,7 +36,7 @@ Nothing was changed because of this run.
 
 It ran again at 4:00 PM on the final code of that day: 70 reports. One more unused selector (`.long-name`, which `src/screens.ts` gives to a long name) and one report less on the vendored QR encoder.
 
-On December 24 it ran on the final code: 71 reports. The report on the vendored QR encoder is back. WebStorm lists it in some runs and leaves it out in others.
+On December 24 at 5:12 AM it listed 71 reports. The report on the vendored QR encoder was back. WebStorm lists it in some runs and leaves it out in others.
 
 ## 0.5.0 (20 December 2026, 5:40 PM)
 

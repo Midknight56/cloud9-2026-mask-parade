@@ -17,6 +17,7 @@ const out = path.resolve(process.argv[2]);
 const version = process.argv[3] || '0.5.0';
 const ORIGIN = 'http://127.0.0.1:4296';
 const VIEWER = 'http://127.0.0.1:8791';
+const LIVE = 'https://mask-parade.pages.dev'; // the QR code opens the live page, so a viewer can scan it from the film
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // empty the output folder (not the folder itself: Windows refuses to delete a folder that a shell stands in)
@@ -92,6 +93,8 @@ await context.addInitScript(INIT);
 const outside = [];
 await context.route('**/*', (route) => {
   const u = route.request().url();
+  // the booth file names the live address, as on the live page; nothing else in the package is changed
+  if (u === ORIGIN + '/booth.json') return route.fulfill({ json: { ...JSON.parse(fs.readFileSync(path.join(pkg, 'booth.json'), 'utf8')), site: LIVE } });
   if (u.startsWith(ORIGIN + '/') || u.startsWith(VIEWER + '/')) return route.continue();
   outside.push(u); return route.abort('internetdisconnected');
 });
@@ -177,11 +180,11 @@ async function visitor(label, startAt, seed, wrongAct, initials) {
 
 await visitor('v1', 1.0, 0x51a3, -1, 'AB');
 await recorder('board1', marquee);
-const link = await game.evaluate(() => document.getElementById('playbill-qr').dataset.link);
+const { link, matrix } = await game.evaluate(() => ({ ...document.getElementById('playbill-qr').dataset }));
 await at(mark['v1-results'] + 9.0);                 // the score screen resets by itself after 8 seconds
 await stopRecorder('board1');
 const card = await context.newPage();
-await card.goto(link);
+await card.goto(link.replace(LIVE, ORIGIN));   // the same page and the same link text, from this PC
 mark['card-open'] = now() - t0;
 // record only once the page shows its text, so the take starts on the finished playbill
 await card.waitForSelector('#playbill-content:not([hidden])', { timeout: 8000 });
@@ -208,6 +211,17 @@ const audio = await game.evaluate(() => window.__stopRec());
 fs.writeFileSync(path.join(out, 'game.webm'), Buffer.from(audio, 'base64'));
 await stopRecorder('game');
 fs.writeFileSync(path.join(out, 'marks.json'), JSON.stringify({ t0, mark, outside, pageErrors, link }, null, 2));
+// the code of visitor 1 once more, large, for the scene with the page it opens
+const codePage = await context.newPage();
+await codePage.setContent('<style>body{margin:0;background:transparent}canvas{display:block;padding:10px;background:#fff;border:2px solid #BFE9FF}</style><canvas></canvas>');
+await codePage.evaluate((list) => {
+  const dot = 7, quiet = 4, canvas = document.querySelector('canvas');
+  canvas.width = canvas.height = (list.length + quiet * 2) * dot;
+  const pen = canvas.getContext('2d');
+  list.forEach((row, y) => [...row].forEach((dark, x) => { if (dark === '1') pen.fillRect((x + quiet) * dot, (y + quiet) * dot, dot, dot); }));
+}, matrix.trim().split('\n'));
+await codePage.locator('canvas').screenshot({ path: path.join(out, 'code.png'), omitBackground: true });
+await codePage.close();
 
 const viewer = await context.newPage();
 async function show(name, file, seconds, range = {}) {

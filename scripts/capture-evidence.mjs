@@ -29,6 +29,8 @@ await new Promise((resolveClose, reject) => probe.close(error => error ? reject(
 const url = `http://127.0.0.1:${port}/`;
 let server, browser;
 const errors = [];
+// The QR code in the pictures opens the live page, so a reader can scan it.
+const booth = { ...JSON.parse(await readFile(join(serverRoot, 'booth.json'), 'utf8')), site: 'https://mask-parade.pages.dev' };
 // Milliseconds of show time since the visitor pressed Start. The page clock only moves when this script moves it.
 let shown = 0;
 
@@ -67,6 +69,7 @@ async function newContext(options) {
   const context = await browser.newContext(options);
   await context.route('**/*', route => new URL(route.request().url()).origin === new URL(url).origin
     ? route.continue() : route.abort());
+  await context.route('**/booth.json', route => route.fulfill({ json: booth }));
   await context.addInitScript(fixedDraws);
   return context;
 }

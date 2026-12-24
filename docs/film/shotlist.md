@@ -7,7 +7,7 @@ Made by `docs/film/capture.mjs` (real headless Chrome on the packaged build, two
 | 0:00 to 0:39 | game page | Visitor 1: curtain, three dances (cut), picking masks |
 | 0:39 to 0:53 | game page | The last dance, the playbill, the QR code, initials |
 | 0:53 to 0:57 | second screen marquee | The board updates by itself |
-| 0:57 to 1:02 | playbill page | Opened from the game's QR link |
+| 0:57 to 1:02 | playbill page | Opened from the game's QR link. The code stands beside it, large: it opens the same playbill on the live page |
 | 1:02 to 1:23 | game page | Visitor 2 back to back, one wrong pick |
 | 1:23 to 1:35 | game page | The last dance and the second playbill |
 | 1:35 to 1:40 | second screen marquee | Both guests ranked |

@@ -202,7 +202,7 @@
     "measurement": {
       "decoder": "OK",
       "points": 1294,
-      "link": "http://127.0.0.1:52221/playbill.html#ver=1&day=2026-12-24&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+      "link": "http://127.0.0.1:64604/playbill.html#ver=1&day=2026-12-24&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
     }
   },
   {
@@ -212,7 +212,7 @@
     "measurement": {
       "decoder": "OK",
       "points": 1294,
-      "link": "http://127.0.0.1:52221/playbill.html#ver=1&day=2026-12-24&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+      "link": "http://127.0.0.1:64604/playbill.html#ver=1&day=2026-12-24&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
     }
   },
   {
@@ -497,14 +497,14 @@
       "warmupVisitors": 100,
       "visitors": 100,
       "topRows": 10,
-      "gameDataAt10": 1260992,
-      "gameDataAt100": 1253748,
-      "gameDataDeltaPercent": -0.5744683550728316,
-      "compiledCodeAt10": 1765284,
-      "compiledCodeAt100": 1854296,
-      "heapAt10": 3744036,
-      "heapAt100": 3831224,
-      "heapDeltaPercent": 2.3287169247304247,
+      "gameDataAt10": 1261176,
+      "gameDataAt100": 1254048,
+      "gameDataDeltaPercent": -0.5651867780547679,
+      "compiledCodeAt10": 1770788,
+      "compiledCodeAt100": 1861624,
+      "heapAt10": 3749192,
+      "heapAt100": 3838708,
+      "heapDeltaPercent": 2.387607783223692,
       "domNodesAt10": 230,
       "domNodesAt100": 230
     }
@@ -517,14 +517,14 @@
       "warmupVisitors": 100,
       "visitors": 100,
       "topRows": 10,
-      "gameDataAt10": 1262324,
-      "gameDataAt100": 1255140,
-      "gameDataDeltaPercent": -0.5691090401513399,
-      "compiledCodeAt10": 1766516,
-      "compiledCodeAt100": 1855572,
-      "heapAt10": 3747488,
-      "heapAt100": 3834800,
-      "heapDeltaPercent": 2.329880709424553,
+      "gameDataAt10": 1262508,
+      "gameDataAt100": 1255456,
+      "gameDataDeltaPercent": -0.5585707179677277,
+      "compiledCodeAt10": 1773784,
+      "compiledCodeAt100": 1862796,
+      "heapAt10": 3754744,
+      "heapAt100": 3842672,
+      "heapDeltaPercent": 2.3417841535934274,
       "domNodesAt10": 230,
       "domNodesAt100": 230
     }
