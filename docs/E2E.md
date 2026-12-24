@@ -2,7 +2,7 @@
 
 Run: `npm run test:e2e` (both sizes). It tests the packaged `private/mask-parade-0.5.0.zip` in headless Chrome, muted, with every request outside the booth address blocked and counted. Raw rows: [e2e-results.json](e2e-results.json).
 
-Result: 36 of 36 rows pass (18 rows at 1280x720 and 18 at 1920x1080). Outside requests: 0. From guest 10 to guest 100 the game's own data changed by -0.57 percent at 1280x720 and -0.56 percent at 1920x1080 (the limit is 1), and the memory of the whole page by +2.39 and +2.34 percent (the limit is 10).
+Result: 36 of 36 rows pass (18 rows at 1280x720 and 18 at 1920x1080). Outside requests: 0. From guest 10 to guest 100 the game's own data changed by -0.57 percent at 1280x720 and -0.57 percent at 1920x1080 (the limit is 1), and the memory of the whole page by +2.39 and +3.33 percent (the limit is 10).
 
 **Row 17 since 23 December.** Row 17 looks for a leak: 100 guests play one after the other. It used to compare one number, the memory of the whole page, with a limit of 5 percent. Chrome 159 came to the test PC on 22 December. With it the same old code grew by 5.14 percent, not 3.78, so the row failed with no change in the game. Memory snapshots at guest 10 and guest 50 show why: the code that Chrome compiles for itself grew by 106,660 bytes, and the game's data did not grow. The row now measures the game's own data (objects, lists, text and functions) with a limit of 1 percent, in [scripts/heap-by-kind.mjs](../scripts/heap-by-kind.mjs). A leak made on purpose, one kept result row for each of 90 guests, reads 3.16 percent and fails. The old limit let that leak pass at 1.80 percent.
 

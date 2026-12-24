@@ -211,7 +211,8 @@ try {
   // The second screen shows the board.
   const board = await context.newPage();
   watch(board);
-  await board.goto(url + '?marquee');
+  // This page loads its own mask picture, so the picture waits until the line is quiet.
+  await board.goto(url + '?marquee', { waitUntil: 'networkidle' });
   await expect(board.locator('body')).toContainText('AB');
   await capture(board, '12-second-screen-board');
   await board.close();

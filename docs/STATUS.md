@@ -14,7 +14,7 @@ The same day we reloaded the page in the middle of a show. The title came back w
 
 Last, a record picture of the phone title showed four blue dancers in place of the real ones. The game draws such stand-ins until its pictures are loaded, and it opened the start button before that. So a visitor who pressed it in the first seconds got the whole show with stand-ins. Now the button waits for the pictures, 20 seconds at most. The page also stopped loading three pictures (4.2 MB) that this layout never draws. On a line of 10 Mbit/s the button opens after 2.7 seconds.
 
-Then we played the show on a real phone, a Galaxy A05 with Chrome: six dances at 58 to 59 pictures a second, upright and on its side. It showed two faults. On its side, the stage stood 56 pixels too low, because it was centred in the height that the phone has without its browser bar. The Confirm button was below the glass. On an upright phone, the card of the second screen stood behind the page header. Both are fixed. The layout check imitates the browser bar now, at five sizes.
+Then we played the show on a real phone, a Galaxy A05 with Chrome: six dances at 58 to 59 pictures a second, upright and on its side. It showed two faults. On its side, the stage stood 56 pixels too low, because it was centred in the height that the phone has without its browser bar. The Confirm button was below the edge of the screen. On an upright phone, the card of the second screen stood behind the page header. Both are fixed. The layout check imitates the browser bar now, at five sizes.
 
 The QR code on the score screen had uneven dots: some were one and a half times as wide as others. The window sets the size of the code, and the style asked for hard pixels. The dots are equal now at every window size. In simulated phone pictures the code can be read from farther away.
 
@@ -32,7 +32,7 @@ Every suite below ran again on the final code, then the package and the end to e
 | `npm run test:screens` | the seven dialogs are clean at 44 sizes, the second screen with 0, 3, 4, 5 and 10 places at 61 sizes |
 | `npm run test:slow` | a ranked show on a processor six times slower, with one picture held for 0.6 seconds, reaches the board; a break of 1.5 seconds pauses the show |
 | `npm run test:first-visit` | on a line of 10 Mbit/s, a visitor who presses the start button as soon as it works gets the real cast; with a picture that never arrives, the show opens after 20 seconds with the drawn cast |
-| `npm run package` | 56 files, 7,216,565 bytes, SHA-256 `640af5c073e1f9e91a723fa68ad7bf240062fc865cc34e5975ff3583180b94ad` |
+| `npm run package` | 56 files, 7,216,805 bytes, SHA-256 `769a38514f6ea5698adfcc0be29e667a16c0da3a646a80694ff61c4de3da3221` |
 | `npm run test:e2e` | 36 of 36 rows pass, 0 outside requests; from guest 10 to guest 100 the game's own data changed by -0.57 percent at 1280 by 720 and -0.56 percent at 1920 by 1080 ([E2E.md](E2E.md)) |
 
 The 0.4.0 note below gives a dancer height ratio of 1.521 at 1920 by 1080. The 0.5.0 layout makes it 1.592. The [WebStorm record](WEBSTORM.md) has a new inspection run on this source: 70 reports.
