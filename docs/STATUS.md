@@ -12,7 +12,7 @@ On December 24 we played a show on a processor six times slower. Its first pictu
 
 The same day we reloaded the page in the middle of a show. The title came back with "Play seat in use", because the page's own old claim locked it out, and only the button "Check play seat" helped. A reload keeps the seat now. A second stage window takes a free seat by itself.
 
-Last, a record picture of the phone title showed four blue dancers in place of the real ones. The game draws such stand-ins until its pictures are loaded, and it opened the start button before that. So a visitor who pressed it in the first seconds got the whole show with stand-ins. Now the button waits for the pictures, 20 seconds at most. The page also stopped loading three pictures (4.2 MB) that this layout never draws. On a line of 10 Mbit/s the button opens after 2.6 seconds.
+Last, a record picture of the phone title showed four blue dancers in place of the real ones. The game draws such stand-ins until its pictures are loaded, and it opened the start button before that. So a visitor who pressed it in the first seconds got the whole show with stand-ins. Now the button waits for the pictures, 20 seconds at most. The page also stopped loading three pictures (4.2 MB) that this layout never draws. On a line of 10 Mbit/s the button opens after 2.7 seconds.
 
 Every suite below ran again on the final code, then the package and the end to end run. The table holds the numbers of that day.
 
@@ -21,17 +21,17 @@ Every suite below ran again on the final code, then the package and the end to e
 | `npm test` | 55 tests pass |
 | `npx tsc --noEmit` | clean |
 | `npm run build` | 55 files |
-| `npm run test:stage` | passes; the first key press shows a change in 29.1 ms (4 dancers), 36.0 ms (5) and 53.8 ms (6) on a PC that was busy with other work; the six dancer dances draw each lantern over the dancers and the others keep it behind them |
+| `npm run test:stage` | passes; the first key press shows a change in 32.9 ms (4 dancers), 38.1 ms (5) and 35.2 ms (6) on a PC that was busy with other work; the six dancer dances draw each lantern over the dancers and the others keep it behind them |
 | `npm run test:browser` | passes, with a reload in the middle of a show; the dancer height at 1920 by 1080 is 1.592 times the 0.3.1 height (1.309 at 1280 by 720 and 1.352 at 1024 by 768) |
 | `npm run test:look` | passes; the stage floor sharpness is 0.950 of the reference |
 | `npm run test:layout` | 1,406 live layouts pass at 38 sizes; the title and the score screen are clean at 44 sizes; the lantern audit fails each of its 5 wrong placements |
 | `npm run test:screens` | the seven dialogs are clean at 44 sizes, the second screen with 0, 3, 4, 5 and 10 places at 61 sizes |
 | `npm run test:slow` | a ranked show on a processor six times slower, with one picture held for 0.6 seconds, reaches the board; a break of 1.5 seconds pauses the show |
 | `npm run test:first-visit` | on a line of 10 Mbit/s, a visitor who presses the start button as soon as it works gets the real cast; with a picture that never arrives, the show opens after 20 seconds with the drawn cast |
-| `npm run package` | 56 files, 7,215,210 bytes, SHA-256 `f135ac4c5a7d672dcf098b929c0db4dc03e2b2adce206e368183e1d3ae982f33` |
-| `npm run test:e2e` | 36 of 36 rows pass, 0 outside requests; from guest 10 to guest 100 the game's own data changed by -0.08 percent at 1280 by 720 and -0.46 percent at 1920 by 1080 ([E2E.md](E2E.md)) |
+| `npm run package` | 56 files, 7,216,477 bytes, SHA-256 `28ad2d4966250e468bd9a9dc56fc9124d36d5d515219de23b88f661bd34e419d` |
+| `npm run test:e2e` | 36 of 36 rows pass, 0 outside requests; from guest 10 to guest 100 the game's own data changed by -0.57 percent at 1280 by 720 and -0.57 percent at 1920 by 1080 ([E2E.md](E2E.md)) |
 
-The 0.4.0 note below gives a dancer height ratio of 1.521 at 1920 by 1080. The 0.5.0 layout makes it 1.592. The [WebStorm record](WEBSTORM.md) has a new inspection run on this source: 70 reports.
+The 0.4.0 note below gives a dancer height ratio of 1.521 at 1920 by 1080. The 0.5.0 layout makes it 1.592. The [WebStorm record](WEBSTORM.md) has a new inspection run on this source: 71 reports.
 
 ## 0.4.0 work
 
