@@ -34,7 +34,7 @@ Every suite below ran again on the final code, then the package and the end to e
 | `npm run test:screens` | the seven dialogs are clean at 44 sizes, the second screen with 0, 3, 4, 5 and 10 places at 61 sizes |
 | `npm run test:slow` | a ranked show on a processor six times slower, with one picture held for 0.6 seconds, reaches the board; a break of 1.5 seconds pauses the show |
 | `npm run test:first-visit` | on a line of 10 Mbit/s, a visitor who presses the start button as soon as it works gets the real cast; with a picture that never arrives, the show opens after 20 seconds with the drawn cast |
-| `npm run package` | 56 files, 7,216,805 bytes, SHA-256 `769a38514f6ea5698adfcc0be29e667a16c0da3a646a80694ff61c4de3da3221` |
+| `npm run package` | 56 files, 7,219,821 bytes, SHA-256 `684cb5c4af1326b67f62dbec89a6b5dbdc5b21f63cd67e414388054543ef3ae1` |
 | `npm run test:e2e` | 36 of 36 rows pass, 0 outside requests; from guest 10 to guest 100 the game's own data changed by -0.57 percent at 1280 by 720 and -0.56 percent at 1920 by 1080 ([E2E.md](E2E.md)) |
 
 The 0.4.0 note below gives a dancer height ratio of 1.521 at 1920 by 1080. The 0.5.0 layout makes it 1.592. The [WebStorm record](WEBSTORM.md) has a new inspection run on this source: 70 reports.
