@@ -78,5 +78,5 @@ try {
   if (dirname(resolvedCopy) !== tempRoot || !basename(resolvedCopy).startsWith('mask-parade-package-')) {
     throw new Error('Unexpected temporary build folder');
   }
-  await rm(resolvedCopy, { recursive: true });
+  await rm(resolvedCopy, { recursive: true, maxRetries: 10, retryDelay: 200 });   // Windows can hold the folder for a moment
 }

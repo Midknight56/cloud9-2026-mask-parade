@@ -770,7 +770,7 @@ try {
   }
   const resolvedTemporary = resolve(temporary);
   if (resolvedTemporary.startsWith(resolve(tmpdir()) + '\\') && resolvedTemporary.includes('mask-parade-e2e-')) {
-    await rm(resolvedTemporary, { recursive: true, force: true });
+    await rm(resolvedTemporary, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });   // Windows can hold the folder for a moment
   }
   results.sort((a, b) => Number(a.name.split('.')[0]) - Number(b.name.split('.')[0]) ||
     viewports.indexOf(a.viewport) - viewports.indexOf(b.viewport));

@@ -188,7 +188,7 @@ test('QR matrices decode to six different playbill links when OpenCV is availabl
       else assert.equal(output, 'OK');
     }
   } finally {
-    rmSync(tempDir, { recursive: true, force: true });
+    rmSync(tempDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
   console.log(`QR decode checks: ${6 - skipped.count} passed, ${skipped.count} skipped`);
 });

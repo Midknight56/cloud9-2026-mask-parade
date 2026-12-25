@@ -1,0 +1,181 @@
+<!doctype html>
+<!-- The drawn scenes of the film and of the gallery, in the game's own look. capture.mjs and gallery.mjs serve this file beside the built game (dist).
+     ?s=story | fair | phone&link=<the live link> | offline&requests=<n> | outside | tools | fault | fault&fixed=1
+     &still=1 shows the finished picture. &hold=1 waits for the class "go" on <html>. Every number comes from the game's own code or from the files in docs. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mask Parade: film scene</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  html, body { width: 1920px; height: 1080px; min-height: 0; overflow: hidden; margin: 0; }
+  body { background: linear-gradient(rgba(7,11,26,.80), rgba(7,11,26,.90)), url('/arena-bg.jpg') center / cover; color: var(--ivory); font: 600 30px/1.25 Rajdhani, sans-serif; }
+  .scene { position: absolute; inset: 0; }
+  .scene > * { position: absolute; }
+  h1, h2, .big { font-family: Teko, sans-serif; font-weight: 600; line-height: .95; margin: 0; text-transform: uppercase; letter-spacing: .02em; }
+  h1 { left: 110px; top: 66px; font-size: 100px; } h1 b { color: var(--gold); font-weight: 600; }
+  .note { left: 112px; font-size: 32px; color: #C9D3EA; }
+  .source { left: 112px; bottom: 44px; font-size: 26px; color: #A9B6D3; }
+  .frame { border: 2px solid rgba(191,233,255,.75); background: rgba(7,12,30,.90); clip-path: polygon(22px 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 22px); }
+  .gold { color: var(--gold-bright); } .dim { color: #A9B6D3; } .bad { color: #FF9A8A; } .good { color: #8FE3B0; }
+  .in { opacity: 0; animation: in .55s cubic-bezier(.2,.8,.3,1) forwards; animation-delay: var(--at, 0s); }
+  @keyframes in { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+  html.hold:not(.go) .scene * { animation-play-state: paused !important; }
+  html.still .scene * { animation-duration: 1ms !important; animation-delay: 0s !important; }
+  canvas { display: block; }
+  /* story */
+  .year { left: 110px; top: 150px; font: 700 300px/.8 Teko, sans-serif; color: var(--gold); }
+  .tube { left: 860px; top: 96px; width: 930px; height: 660px; border-radius: 46px; background: linear-gradient(#39415c, #1c2236); box-shadow: 0 40px 90px rgba(0,0,0,.6), inset 0 0 0 3px rgba(255,255,255,.08); }
+  .tube canvas { position: absolute; left: 44px; top: 40px; width: 842px; height: 560px; border-radius: 34px; background: #04060D; box-shadow: inset 0 0 60px rgba(0,0,0,.9); }
+  .tube i { position: absolute; right: 60px; bottom: 16px; width: 14px; height: 14px; border-radius: 50%; background: #8FE3B0; }
+  .bar { left: 112px; width: 1680px; height: 74px; } .bar b { position: absolute; left: 0; top: 0; height: 74px; display: block; background: var(--c); transform-origin: left; }
+  .bar span { position: absolute; left: 26px; top: 0; font: 600 44px/80px Teko, sans-serif; color: var(--t); white-space: nowrap; } .bar em { position: absolute; font: 700 84px/84px Teko, sans-serif; font-style: normal; color: var(--c); }
+  .bar b { animation: grow .7s cubic-bezier(.2,.8,.3,1) both; animation-delay: var(--at, 0s); } @keyframes grow { from { transform: scaleX(0); } }
+  /* phone */
+  .phone { width: 452px; height: 900px; border-radius: 62px; background: #0B1020; box-shadow: 0 0 0 4px #5C6A8E, 0 40px 90px rgba(0,0,0,.65); }
+  .phone iframe { position: absolute; left: 20px; top: 20px; width: 412px; height: 860px; border: 0; border-radius: 44px; background: #070B1A; }
+  .code { background: #fff; padding: 26px; } .code canvas { width: 560px; height: 560px; image-rendering: pixelated; }
+  /* rows */
+  table { border-collapse: collapse; font: 600 33px/1 Rajdhani, sans-serif; } th { text-align: left; color: var(--gold-bright); font: 600 36px/1 Teko, sans-serif; letter-spacing: .03em; padding: 0 34px 14px; }
+  td { padding: 13px 34px 12px; border-top: 1px solid rgba(191,233,255,.25); }
+  .screen { background: #0B1020; border-radius: 18px; padding: 14px; box-shadow: 0 0 0 3px #5C6A8E, 0 34px 80px rgba(0,0,0,.6); } .screen img { display: block; width: 100%; border-radius: 8px; }
+  .foot { width: 220px; height: 60px; background: linear-gradient(#39415c, #1c2236); clip-path: polygon(28% 0, 72% 0, 100% 100%, 0 100%); }
+  .tool { width: 1700px; height: 222px; } .tool h2 { position: absolute; left: 44px; top: 54px; font-size: 80px; } .tool h2 small { display: block; font: 600 32px/1 Rajdhani, sans-serif; text-transform: none; letter-spacing: 0; color: #A9B6D3; margin-top: 6px; }
+  .tool p { position: absolute; margin: 0; top: 48px; } .tool p b { display: block; font: 600 118px/.8 Teko, sans-serif; color: var(--gold); } .tool p span { font-size: 34px; }
+  .key { width: 210px; height: 118px; border-radius: 18px; background: linear-gradient(#FFFFFF, #D7DEEE); color: #0B1020; font: 600 46px/118px Teko, sans-serif; text-align: center; box-shadow: 0 12px 0 #8692B2; }
+  .key.in { animation-name: press; } @keyframes press { 0% { opacity: 0; transform: translateY(-20px); } 45% { opacity: 1; transform: none; } 70% { transform: translateY(10px); box-shadow: 0 2px 0 #8692B2; } 100% { opacity: 1; transform: none; } }
+  .box { width: 640px; height: 300px; } .box label { position: absolute; left: 36px; top: 30px; font: 600 46px/1 Teko, sans-serif; color: var(--gold-bright); } .box output { position: absolute; left: 36px; top: 96px; width: 566px; height: 96px; border: 2px solid var(--beam); background: var(--midnight); font: 700 68px/96px Rajdhani, sans-serif; padding-left: 26px; box-sizing: border-box; }
+  .row { width: 760px; height: 116px; font: 600 60px/120px Teko, sans-serif; background: linear-gradient(90deg, rgba(20,38,74,.96), rgba(16,28,58,.96)); border: 2px solid rgba(191,233,255,.6); clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
+  .row b { position: absolute; left: 30px; color: var(--gold); font-weight: 600; } .row span { position: absolute; left: 140px; } .row em { position: absolute; right: 50px; font-style: normal; color: var(--gold-bright); }
+  .verdict { width: 118px; height: 118px; border-radius: 50%; } .verdict.no { background: #FF9A8A; } .verdict.yes { background: #8FE3B0; }
+  .verdict svg { display: block; width: 100%; height: 100%; fill: none; stroke: #070B1A; stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<div class="scene" id="scene"></div>
+<script type="module">
+  import { ACTS, makeDance, makePerformance } from '/dance/paths.js'
+  import { validateGeometry, validateCueIndependence } from '/dance/validate.js'
+  import { CENTER, MIN_SEPARATION } from '/dance/stage.js'
+  import { qrMatrix } from '/booth/booth.js'
+  const q = new URLSearchParams(location.search), still = q.has('still'), scene = document.getElementById('scene')
+  for (const name of ['still', 'hold']) if (q.has(name)) document.documentElement.classList.add(name)
+  const put = (html) => scene.insertAdjacentHTML('beforeend', html)
+  const text = async (file) => { const r = await fetch('/docs/' + file); if (!r.ok) throw new Error(file); return r.text() }
+  const need = (value, what) => { if (value === undefined || value === null || Number.isNaN(value)) throw new Error('missing: ' + what); return value }
+  const seconds = (() => { let first; return () => { if (still) return 60; if (q.has('hold') && !document.documentElement.classList.contains('go')) return 0; first ??= performance.now(); return (performance.now() - first) / 1000 } })()
+  const loop = (draw) => { const step = () => { draw(seconds()); requestAnimationFrame(step) }; step() }
+  const picture = (src) => new Promise((done, fail) => { const image = new Image(); image.onload = () => done(image); image.onerror = () => fail(new Error(src)); image.src = src })
+
+  const SCENES = {
+    async story() {
+      // The test of 1988: ten identical objects move at random, five of them were shown first. Source: the study's summary on PubMed.
+      put(`<h2 class="year in">1988</h2>
+        <p class="note in" style="top:430px;--at:.25s;font-size:46px;width:680px;line-height:1.16;margin:0">Ten identical objects move at random. <span class="gold">Follow five of them.</span></p>
+        <div class="tube in"><canvas width="1684" height="1120"></canvas><i></i></div>
+        <div class="bar in" style="top:796px;--at:5.1s;--c:#7F8DAE;--t:#fff"><b style="width:672px"></b><span>If the mind jumps from one to the next</span><em style="left:700px">40% at most</em></div>
+        <div class="bar in" style="top:890px;--at:5.9s;--c:#F2C14E;--t:#070B1A"><b style="width:1462px"></b><span>What people got right</span><em style="left:1490px">87%</em></div>
+        <p class="source in" style="--at:.6s;margin:0">Source: Zenon Pylyshyn and R. W. Storm, Spatial Vision 3(3), 1988 (PubMed 3153671)</p>`)
+      const canvas = scene.querySelector('canvas'), pen = canvas.getContext('2d'), W = canvas.width, H = canvas.height
+      let seed = 7; const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
+      const dots = Array.from({ length: 10 }, (_, i) => ({ x: 220 + (i % 5) * 310, y: i < 5 ? 330 : 780, angle: random() * 6.283, speed: 200 + random() * 70, pick: [1, 3, 4, 5, 8].includes(i) }))
+      let last = 0
+      const move = (dt) => { for (const d of dots) {
+        d.x += Math.cos(d.angle) * d.speed * dt; d.y += Math.sin(d.angle) * d.speed * dt
+        if (d.x < 90 || d.x > W - 90) { d.angle = Math.PI - d.angle; d.x = Math.min(W - 90, Math.max(90, d.x)) }
+        if (d.y < 90 || d.y > H - 90) { d.angle = -d.angle; d.y = Math.min(H - 90, Math.max(90, d.y)) }
+        for (const o of dots) if (o !== d) { const far = Math.hypot(d.x - o.x, d.y - o.y); if (far < 130) d.angle = Math.atan2(d.y - o.y, d.x - o.x) }
+      } }
+      if (still) for (let i = 0; i < 260; i++) move(1 / 60)
+      loop((t) => {
+        const run = Math.min(t, 5.4)
+        if (!still) { let dt = Math.max(0, run - Math.max(last, 1.7)); while (dt > 0) { move(Math.min(dt, 1 / 60)); dt -= 1 / 60 } last = Math.max(last, run) }
+        pen.clearRect(0, 0, W, H)
+        for (const d of dots) {
+          const shown = d.pick && (t < 1.6 || t > 5.4)
+          pen.fillStyle = shown ? '#FFE08A' : '#F6F1E4'; pen.beginPath(); pen.arc(d.x, d.y, 34, 0, 7); pen.fill()
+          if (shown) { pen.strokeStyle = '#F2C14E'; pen.lineWidth = 9; pen.beginPath(); pen.arc(d.x, d.y, 60, 0, 7); pen.stroke() }
+        }
+      })
+    },
+    async fair() {
+      // The real paths of the last dance, drawn by the game's own code, and the result of its own checks.
+      const { variants, minimumGap: gap } = validateGeometry(), { combinations: groups } = validateCueIndependence()   // the whole check, about 5 seconds
+      put(`<h1 class="in">Is it <b>fair?</b> The code checks</h1>
+        <div class="frame in" style="left:112px;top:196px;width:960px;height:760px;--at:.2s"><canvas width="960" height="760"></canvas></div>
+        <div class="in" style="left:1140px;top:210px;--at:.5s"><p class="big gold" style="font-size:210px">${variants.toLocaleString('en-US')}</p><p style="margin:0;font-size:40px">variants of the six dances walked</p></div>
+        <div class="in" style="left:1140px;top:480px;--at:1.0s"><p class="big gold" style="font-size:150px">${gap.toFixed(2)}</p><p style="margin:0;font-size:40px">smallest gap between two dancers<br><span class="dim">on a stage 1,000 wide. The limit is ${MIN_SEPARATION}.</span></p></div>
+        <div class="in" style="left:1140px;top:750px;--at:4.4s"><p class="big gold" style="font-size:110px">No shortcut</p><p style="margin:0;font-size:36px;width:640px">In all ${groups.toLocaleString('en-US')} groups the lantern ends on each number equally often.</p></div>`)
+      const canvas = scene.querySelector('canvas'), pen = canvas.getContext('2d'), mask = await picture('/MP-02-ivory.png'), gold = await picture('/MP-02-gold.png')
+      const at = (p) => [480 + (p.x - CENTER.x) * 1.38, 402 + (p.y - CENTER.y) * 1.3]
+      loop((t) => {
+        const turn = still ? 3 : Math.floor(t / 2.1) % 8, part = still ? 0.62 : Math.min(1, (t % 2.1) / 1.9)
+        const dance = makeDance(5, { motif: (turn * 3) % 8, shift: 1 + turn % 5, offset: turn % 6, cue: (turn * 5) % 12 })
+        pen.clearRect(0, 0, 960, 760)
+        dance.marks.forEach((_, slot) => {
+          pen.strokeStyle = dance.targets.includes(slot) ? 'rgba(242,193,78,.95)' : 'rgba(191,233,255,.42)'; pen.lineWidth = dance.targets.includes(slot) ? 6 : 3; pen.beginPath()
+          for (let i = 0; i <= 120; i++) { const [x, y] = at(dance.position(slot, i / 120)); i ? pen.lineTo(x, y) : pen.moveTo(x, y) } pen.stroke()
+        })
+        dance.marks.forEach((_, slot) => { const [x, y] = at(dance.position(slot, part)); pen.drawImage(dance.targets.includes(slot) ? gold : mask, x - 58, y - 82, 116, 132) })
+      })
+    },
+    async phone() {
+      const link = need(q.get('link'), 'link'), rows = qrMatrix(link), size = rows.length + 8
+      put(`<h1 class="in">Scan it, <b>keep the playbill</b></h1><p class="note in" style="top:176px;--at:.15s;margin:0">No app and no account. This code works from your screen too.</p>
+        <div class="code in" style="left:150px;top:268px;--at:.2s"><canvas width="${size}" height="${size}"></canvas></div>
+        <svg class="in" style="left:830px;top:480px;--at:.5s" width="260" height="140" viewBox="0 0 260 140"><path d="M8 70h206M160 18l58 52-58 52" fill="none" stroke="#F2C14E" stroke-width="18"/></svg>
+        <div class="phone in" style="left:1230px;top:90px;--at:.75s"><iframe src="/playbill.html#${link.split('#')[1]}"></iframe></div>`)
+      const pen = scene.querySelector('canvas').getContext('2d'); pen.fillStyle = '#fff'; pen.fillRect(0, 0, size, size); pen.fillStyle = '#000'
+      rows.forEach((row, y) => row.forEach((dark, x) => { if (dark) pen.fillRect(x + 4, y + 4, 1, 1) }))
+      await new Promise((done) => { const frame = scene.querySelector('iframe'); frame.addEventListener('load', done, { once: true }) })
+    },
+    async offline() {
+      const requests = need(q.get('requests'), 'requests'), checks = JSON.parse(await text('e2e-results.json')), passed = checks.filter((row) => row.status === 'PASS').length
+      put(`<h1 class="in">One booth PC, <b>one folder</b></h1><p class="note in" style="top:176px;--at:.15s;margin:0">Two screens, one browser. The game asks the internet for nothing.</p>
+        <div class="screen in" style="left:112px;top:250px;width:840px;--at:.25s"><img src="/take/shot-game.jpg"></div><div class="foot in" style="left:422px;top:742px;--at:.25s"></div>
+        <div class="screen in" style="left:1010px;top:250px;width:782px;--at:.5s"><img src="/take/shot-board.jpg"></div><div class="foot in" style="left:1291px;top:710px;--at:.5s"></div>
+        <div class="in" style="left:112px;top:850px;--at:1.0s"><p class="big gold" style="font-size:200px;display:inline-block">${requests}</p><p style="display:inline-block;margin:0 0 0 34px;font-size:42px;line-height:1.1">requests to<br>the internet</p></div>
+        <div class="in" style="left:640px;top:850px;--at:5s"><p class="big gold" style="font-size:200px;display:inline-block">${passed} of ${checks.length}</p><p style="display:inline-block;margin:0 0 0 34px;font-size:42px;line-height:1.1">checks pass. One of them<br>plays 100 guests in a row.</p></div>`)
+      await Promise.all([...scene.querySelectorAll('img')].map((image) => image.decode()))
+    },
+    async outside() {
+      const rows = [...(await text('OUTSIDE-CHECK.md')).matchAll(/^\| (\d+) \| (\d+) \| (\d+) \|$/gm)].map((m) => m.slice(1).map(Number)), same = rows.filter((r) => r[1] === r[2]).length
+      if (rows.length !== 10) throw new Error('rows: ' + rows.length)
+      put(`<h1 class="in">Checked against <b>a public table</b></h1><p class="note in" style="top:176px;--at:.15s;margin:0">How many letters fit in a QR code of each size. Somebody else wrote this table.</p>
+        <div class="frame in" style="left:112px;top:250px;width:1050px;height:730px;--at:.25s"><table style="margin:34px 0 0 20px;width:1000px"><tr><th>QR size</th><th>Public table</th><th>Our code</th><th></th></tr>${rows.map((r, i) => `<tr class="in" style="--at:${(.4 + i * .12).toFixed(2)}s"><td>Version ${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[1] === r[2] ? 'good' : 'bad'}">${r[1] === r[2] ? 'match' : 'differs'}</td></tr>`).join('')}</table></div>
+        <div class="in" style="left:1250px;top:300px;--at:.8s"><p class="big gold" style="font-size:210px;white-space:nowrap">${same} of ${rows.length}</p><p style="margin:0;font-size:46px">sizes match</p></div>
+        <p class="in" style="left:1250px;top:640px;width:560px;margin:0;font-size:38px;--at:1.4s">A second program, OpenCV, reads the codes of the game. It gets the same link.</p>
+        <p class="source" style="margin:0">Table: thonky.com, QR code character capacities</p>`)
+    },
+    async tools() {
+      const log = (await text('JETBRAINS-LOG.md')).split('\n').filter((r) => r.startsWith('| 2026') && !/read only the loose fault report|nothing to read/.test(r))
+      const tasks = log.filter((r) => r.includes('| Junie task (')).length, reviews = log.filter((r) => r.includes('| Junie review (')).length
+      const newest = (await text('WEBSTORM.md')).split('\n## ')[1], groups = [...newest.matchAll(/^\| (?!Inspection|---)[^|]+\| (\d+) \|/gm)].map((m) => +m[1]), storm = groups.reduce((a, b) => a + b, 0)
+      if (!storm) throw new Error('no WebStorm reports')
+      const hunt = [...(await text('AIR-FAULT-HUNT.md')).matchAll(/^\| \d \|.*?\| (Yes|No|Setup|As designed) \|/gm)].map((m) => m[1]), real = hunt.filter((x) => x === 'Yes').length
+      const row = (top, at, name, sub, ...cells) => `<div class="tool frame in" style="left:112px;top:${top}px;--at:${at}s"><h2>${name}<small>${sub}</small></h2>${cells.map(([n, words], i) => `<p style="left:${600 + i * 550}px"><b>${n}</b><span>${words}</span></p>`).join('')}</div>`
+      put(`<h1 class="in">Built with <b>JetBrains tools</b></h1>` + row(210, .2, 'Junie', 'coding agent', [tasks, 'tasks from written task files'], [reviews, 'reviews of our code'])
+        + row(468, 2.4, 'WebStorm', 'code editor for web apps', [storm, 'reports about the source'], [groups.length, 'groups, each with a written answer'])
+        + row(726, 4.6, 'JetBrains Air', 'an agent hunts for faults', [hunt.length, 'possible faults checked'], [real, 'real ones, with every test green']))
+    },
+    async fault() {
+      const fixed = q.has('fixed'), old = q.get('old') || 'Copper Wren 101', points = q.get('points') || '1,070'
+      const board = (name) => `<b>01</b><span>${name}</span><em>${points}</em>`
+      put(`<h1 class="in">${fixed ? 'Fixed: <b>Enter saves</b>' : 'The fault: <b>Enter did nothing</b>'}</h1><p class="note in" style="top:176px;--at:.1s;margin:0">${fixed ? 'A new test failed first. Now it passes.' : 'Every test was green. A guest who pressed Enter lost the initials.'}</p>
+        <div class="box frame in" style="left:112px;top:330px;--at:.2s"><label>Your initials</label><output>AB</output><p style="position:absolute;left:36px;top:206px;margin:0" class="dim">The guest types two letters.</p></div>
+        <div class="key in" style="left:330px;top:716px;--at:${still ? 0 : 1.0}s;animation-duration:.9s">ENTER</div>
+        <svg class="in" style="left:800px;top:500px;--at:1.6s" width="180" height="110" viewBox="0 0 180 110"><path d="M6 55h140M104 14l44 41-44 41" fill="none" stroke="#F2C14E" stroke-width="15"/></svg>`)
+      if (!fixed) put(`<p class="big in" style="left:1030px;top:322px;font-size:62px;--at:1.8s">On the board</p><div class="row in" style="left:1030px;top:400px;--at:2.0s">${board(old)}</div><div class="verdict no in" style="left:1350px;top:572px;--at:2.6s"><svg viewBox="0 0 100 100"><path d="M32 32 68 68M68 32 32 68"/></svg></div>
+        <p class="in" style="left:1030px;top:730px;width:760px;margin:0;font-size:42px;text-align:center;--at:2.8s">Nothing was saved. The random name stayed.</p>`)
+      else put(`<p class="big dim in" style="left:1030px;top:270px;font-size:52px;--at:.3s">Before</p><div class="row in" style="left:1030px;top:330px;--at:.4s;opacity:.6">${board(old)}</div><div class="verdict no in" style="left:1192px;top:254px;width:66px;height:66px;--at:.6s"><svg viewBox="0 0 100 100"><path d="M32 32 68 68M68 32 32 68"/></svg></div>
+        <p class="big in" style="left:1030px;top:560px;font-size:62px;--at:1.8s">After</p><div class="row in" style="left:1030px;top:636px;--at:2.0s;box-shadow:0 0 0 3px #8FE3B0">${board('AB')}</div><div class="verdict yes in" style="left:1190px;top:536px;width:86px;height:86px;--at:2.5s"><svg viewBox="0 0 100 100"><path d="M27 52 44 69 74 34"/></svg></div>`)
+    },
+  }
+  try {
+    await SCENES[q.get('s')]()
+    await document.fonts.load('600 40px Teko'); await document.fonts.load('700 40px Teko'); await document.fonts.load('600 40px Rajdhani'); await document.fonts.load('700 40px Rajdhani'); await document.fonts.ready
+    window.__ready = true
+  } catch (error) { document.title = 'scene error: ' + error.message; throw error }
+</script>
+</body>
+</html>

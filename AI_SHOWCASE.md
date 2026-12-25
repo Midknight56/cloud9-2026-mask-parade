@@ -1,6 +1,6 @@
 # Mask Parade workflow evidence
 
-Every claim here has a row in [docs/JETBRAINS-LOG.md](docs/JETBRAINS-LOG.md). The Junie task files are in [docs/tasks](docs/tasks).
+The runs of the JetBrains tools are logged in [docs/JETBRAINS-LOG.md](docs/JETBRAINS-LOG.md). The Junie task files are in [docs/tasks](docs/tasks).
 
 ## Tools
 
@@ -18,7 +18,7 @@ On 23 December, with every test green, a coding agent ran inside JetBrains Air. 
 
 - A Junie task added a booth config reader that accepted an empty booth name. The lead found it by reading the diff and added a test.
 - Playbill links carry the guest name. Nothing limited its length or letters, so a long name could make the QR code too large to scan. Junie's review of the sister project found the same fault in the code it wrote there. The lead fixed both: names are letters, digits and spaces, 24 at most. A test checks it.
-- The new look shows headings in capitals. The Junie task for it had no end to end step, and the lead's run of the 36 rows failed 28 of them: the test read the shown words (`PICK THEIR MASKS`) and expected the real ones (`Pick their masks`). The test now reads the page's words. Every later Junie task has the packaged end to end run in its done-when.
+- The new look shows headings in capitals. The Junie task for it had no end to end step, and the lead's run of the 36 rows failed 28 of them: the test read the shown words (`PICK THEIR MASKS`) and expected the real ones (`Pick their masks`). The test now reads the page's words. The look tasks after it ask for the packaged end to end run before they are done.
 - Junie's review of the staff PIN called it exposed. That is true: `booth.json` is a readable file. The README now says the PIN only keeps a guest from tapping the staff page by mistake.
 
 ## One mistake that was ours
