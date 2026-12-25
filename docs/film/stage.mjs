@@ -100,7 +100,8 @@ export async function play(game, { seed, wrong = -1, dances = 6, at = async () =
     const { answer, count } = answers[dance];
     const picks = dance === wrong ? [Array.from({ length: count }, (_, i) => i + 1).find((n) => !answer.includes(n)), ...answer.slice(1)] : answer;
     await sleep(460 + (dance % 2) * 160);
-    for (const number of picks) { await press(game, `#marks [data-body="${number}"]`); await at('pick', dance); await sleep(260); }
+    // The film shows both ways to answer: the number in dances 1 and 2, then the dancer and the number in dance 3, then the dancer.
+    for (const [i, number] of picks.entries()) { await press(game, `#marks [data-${dance < 2 || (dance === 2 && i === 1) ? 'choose' : 'body'}="${number}"]`); await at('pick', dance); await sleep(260); }
     await press(game, '#confirm');
     await at('picked', dance);
     await game.locator('.reveal-chip').first().waitFor({ state: 'attached', timeout: 12000 });

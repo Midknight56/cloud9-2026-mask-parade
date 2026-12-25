@@ -121,7 +121,7 @@
     },
     async phone() {
       const link = need(q.get('link'), 'link'), rows = qrMatrix(link), size = rows.length + 8
-      put(`<h1 class="in">Scan it, <b>keep the playbill</b></h1><p class="note in" style="top:176px;--at:.15s;margin:0">No app and no account. This code works from your screen too.</p>
+      put(`<h1 class="in">Scan it, <b>keep the playbill</b></h1><p class="note in" style="top:176px;--at:.15s;margin:0">No app and no account. The phone uses its own connection.</p>
         <div class="code in" style="left:150px;top:268px;--at:.2s"><canvas width="${size}" height="${size}"></canvas></div>
         <svg class="in" style="left:830px;top:480px;--at:.5s" width="260" height="140" viewBox="0 0 260 140"><path d="M8 70h206M160 18l58 52-58 52" fill="none" stroke="#F2C14E" stroke-width="18"/></svg>
         <div class="phone in" style="left:1230px;top:90px;--at:.75s"><iframe src="/playbill.html#${link.split('#')[1]}"></iframe></div>`)
@@ -131,7 +131,7 @@
     },
     async offline() {
       const requests = need(q.get('requests'), 'requests'), checks = JSON.parse(await text('e2e-results.json')), passed = checks.filter((row) => row.status === 'PASS').length
-      put(`<h1 class="in">One booth PC, <b>one folder</b></h1><p class="note in" style="top:176px;--at:.15s;margin:0">Two screens, one browser. The game asks the internet for nothing.</p>
+      put(`<h1 class="in">One booth PC, <b>one folder</b></h1><p class="note in" style="top:176px;--at:.15s;margin:0">Two screens, one browser. Only the guest's phone goes online.</p>
         <div class="screen in" style="left:112px;top:250px;width:840px;--at:.25s"><img src="/take/shot-game.jpg"></div><div class="foot in" style="left:422px;top:742px;--at:.25s"></div>
         <div class="screen in" style="left:1010px;top:250px;width:782px;--at:.5s"><img src="/take/shot-board.jpg"></div><div class="foot in" style="left:1291px;top:710px;--at:.5s"></div>
         <div class="in" style="left:112px;top:850px;--at:1.0s"><p class="big gold" style="font-size:200px;display:inline-block">${requests}</p><p style="display:inline-block;margin:0 0 0 34px;font-size:42px;line-height:1.1">requests to<br>the internet</p></div>
