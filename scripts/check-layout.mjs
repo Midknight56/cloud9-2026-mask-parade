@@ -103,6 +103,27 @@ function auditScore() {
   return faults;
 }
 
+// Runs in the page. On a phone held upright the playbill fills the screen with no scroll. Its letters can be read and its code
+// can be scanned at arm's length.
+function auditPlaybill() {
+  const size = `at ${innerWidth} by ${innerHeight}`, faults = [];
+  const card = document.querySelector('#results-panel').getBoundingClientRect();
+  if (Math.abs(card.top) > 1 || Math.abs(card.bottom - innerHeight) > 1) faults.push(`the playbill ends at ${card.bottom.toFixed(0)} px ${size}`);
+  if (document.documentElement.scrollHeight > innerHeight + 1) faults.push(`the playbill needs a scroll ${size}`);
+  const code = document.querySelector('#playbill-qr').getBoundingClientRect();
+  if (code.width < 140) faults.push(`the code is ${code.width.toFixed(0)} px wide ${size}`);
+  for (const node of document.querySelectorAll('#results-panel :is(p, dt, dd, li, label, button, h2, span)')) {
+    const letters = parseFloat(getComputedStyle(node).fontSize);
+    if (node.getClientRects().length && node.textContent.trim() && letters < 11.5) faults.push(`"${node.textContent.trim().slice(0, 20)}" has letters of ${letters.toFixed(1)} px ${size}`);
+  }
+  for (const node of document.querySelectorAll('#initials label, .playbill-qr p')) {
+    const words = document.createRange(); words.selectNodeContents(node);
+    if (words.getClientRects().length > 1) faults.push(`"${node.textContent.trim()}" breaks into two lines ${size}`);
+  }
+  return faults;
+}
+const uprightPhones = [[344,740], [360,620], [360,640], [375,667], [390,664], [393,727], [402,714], [412,780], [412,915], [430,932]];
+
 async function checkScore(page) {
   const faults = [];
   // The initials box closes after 6 seconds. Hold the clock while the sizes are measured.
@@ -115,12 +136,18 @@ async function checkScore(page) {
       === (document.getElementById('results-extras').parentElement.id === 'results-slot'), null, { polling: 10 });
     faults.push(...await page.evaluate(auditScore), ...await page.evaluate(auditGaps, '#results-panel'), ...await page.evaluate(auditGaps, '#results-slot'));
   }
+  for (const [width, height] of uprightPhones) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });
+    await page.waitForFunction(() => document.getElementById('results-extras').parentElement.id !== 'results-slot', null, { polling: 10 });
+    faults.push(...await page.evaluate(auditPlaybill), ...await page.evaluate(auditScore), ...await page.evaluate(auditGaps, '#results-panel'));
+  }
   await page.evaluate(() => { Date.now = window.realNow; });
   for (const fault of faults) console.log(`The score screen: ${fault}`);
   assert.equal(faults.length, 0, 'The score screen');
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });
-  console.log(`The score screen is clean at ${screenSizes.length} sizes.`);
+  console.log(`The score screen is clean at ${screenSizes.length} sizes, and the playbill fills ${uprightPhones.length} upright phones.`);
 }
 
 async function checkTitle(page, what) {

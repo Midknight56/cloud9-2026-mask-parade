@@ -1259,6 +1259,47 @@ html.reduced-decoration .game { background-image: none; }
   .game[data-screen="results"] .ticket > #again { grid-area: again; justify-self: end; min-height: 32px; padding: .2rem .55rem; font-size: .78rem; }
   .game[data-screen="results"] .ticket > .reset-note { grid-area: reset; margin: 0; font-size: .54rem; }
 }
+/* A phone held upright: the playbill fills the screen, so its letters and the code are easy to read and to scan. */
+@media (max-width: 600px) and (max-aspect-ratio: 5 / 4) and (min-height: 600px) {
+  .game[data-screen="results"] .ticket {
+    --s: clamp(14.4px, min(2.35svh, 4.3vw), 20px);
+    grid-template-areas:
+      "eyebrow again"
+      "title title"
+      "points points"
+      "speed speed"
+      "best best"
+      "metrics metrics"
+      "tallies tallies"
+      "note note"
+      "qr initials"
+      "tip tip"
+      "reset reset";
+    min-height: 100svh;
+    align-content: space-between;
+    padding: calc(var(--s) * .55) calc(var(--s) * .8);
+  }
+  .game[data-screen="results"] .ticket > .eyebrow { font-size: calc(var(--s) * .9); }
+  .game[data-screen="results"] .ticket > #again { min-height: 44px; font-size: calc(var(--s) * 1.05); }
+  .game[data-screen="results"] .ticket > #result-title { font-size: calc(var(--s) * 1.95); }
+  .game[data-screen="results"] .ticket > #result-points { font-size: calc(var(--s) * 3.4); }
+  .game[data-screen="results"] .ticket > #result-speed,
+  .game[data-screen="results"] .ticket > #playbill-best,
+  .game[data-screen="results"] .ticket > #result-note,
+  .game[data-screen="results"] .ticket > #result-tip { font-size: calc(var(--s) * .95); }
+  .game[data-screen="results"] .ticket-metrics div { min-height: calc(var(--s) * 3); }
+  .game[data-screen="results"] .ticket-metrics dt { font-size: calc(var(--s) * .85); }
+  .game[data-screen="results"] .ticket-metrics dd { font-size: calc(var(--s) * 1.2); }
+  .game[data-screen="results"] .tallies li { min-height: calc(var(--s) * 2); font-size: calc(var(--s) * .95); }
+  .game[data-screen="results"] .ticket .playbill-qr canvas { width: min(100%, calc(var(--s) * 10)) !important; }
+  .game[data-screen="results"] .ticket .playbill-qr p { font-size: calc(var(--s) * .85); }
+  .game[data-screen="results"] .ticket .initials-box { gap: calc(var(--s) * .4) max(12px, calc(var(--s) * .75)); padding: calc(var(--s) * .5); }
+  .game[data-screen="results"] .ticket .initials-box label { font-size: calc(var(--s) * .95); }
+  .game[data-screen="results"] .ticket .initials-box p { font-size: calc(var(--s) * .8); }
+  .game[data-screen="results"] .ticket .initials-box input { min-height: 44px; font-size: max(16px, calc(var(--s) * 1.1)); }
+  .game[data-screen="results"] .ticket .initials-box .button { min-height: 44px; font-size: calc(var(--s) * .95); }
+  .game[data-screen="results"] .ticket > .reset-note { font-size: calc(var(--s) * .8); }
+}
 
 /* Live show. One design unit is a pixel at 1920 by 1080. */
 #act-marker, #act-name, #scenery, #spotlights, #timeline:empty { display: none; }
