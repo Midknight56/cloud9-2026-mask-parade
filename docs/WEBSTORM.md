@@ -1,5 +1,23 @@
 # WebStorm inspection record
 
+## 0.5.0 (25 December 2026, 1:22 AM)
+
+[scripts/inspect.ps1](../scripts/inspect.ps1) ran WebStorm 2026.3.1 with the [Contest profile](../.idea/inspectionProfiles/Contest.xml) on `src`, on a clean copy that holds only the tracked files, after the changes of a blind check. It ended with exit code 0. The 76 reports:
+
+| Inspection | Reports | Where |
+| --- | ---: | --- |
+| Unused CSS selector | 22 | `src/style.css`: classes and ids that the scripts add when they build the screens. The inspection reads only the two HTML pages, so it does not see them. |
+| Unknown file in a style rule | 9 | `src/style.css`: pictures that the build copies to the page root. |
+| Unresolved custom property | 8 | `src/style.css`: properties that `src/screens.ts` sets at run time. |
+| Fractional pixel length | 6 | `src/style.css`: exact fractions of the design grid. |
+| Overwritten property | 4 | `src/style.css`: two heights are written twice on purpose. A browser that does not know the unit `svh` keeps the first one. |
+| Duplicated code | 8 | `src/booth/booth.ts` (3), `src/playbill.ts` (3) and `src/dance/art.ts` (2). |
+| Grammar and style (Grazie) | 16 | the font licence texts (8), comments in the vendored QR encoder (6), one comment in `src/dance/mark-layout.ts` and one in `src/screens.ts`, where Enter is the name of a key. |
+| Unused global symbol | 2 | the vendored QR encoder, exports we do not use |
+| Deprecated symbol | 1 | `event.keyCode` in `src/screens.ts`. We read it on purpose: in Safari it is the only sign of the Enter that ends a typed Japanese word. |
+
+The six new reports are two selectors that the scripts add, one fraction and the two double heights. One report on the QR encoder is gone. Nothing was changed because of this run.
+
 ## 0.5.0, final code (24 December 2026, 8:53 AM)
 
 [scripts/inspect.ps1](../scripts/inspect.ps1) ran WebStorm 2026.3.1 with the [Contest profile](../.idea/inspectionProfiles/Contest.xml) on `src` again, on a clean copy that holds only the tracked files. It finished in 40 seconds with exit code 0 and wrote 11 result files. The 70 reports:

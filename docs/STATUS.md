@@ -39,7 +39,7 @@ Every suite below ran again on the final code, then the package and the end to e
 | `npm run package` | 56 files, 7,219,821 bytes, SHA-256 `684cb5c4af1326b67f62dbec89a6b5dbdc5b21f63cd67e414388054543ef3ae1` |
 | `npm run test:e2e` | 36 of 36 rows pass, 0 outside requests; from guest 10 to guest 100 the game's own data changed by -0.08 percent at both sizes ([E2E.md](E2E.md)) |
 
-The 0.4.0 note below gives a dancer height ratio of 1.521 at 1920 by 1080. The 0.5.0 layout makes it 1.592. The [WebStorm record](WEBSTORM.md) has a new inspection run on this source: 70 reports.
+The 0.4.0 note below gives a dancer height ratio of 1.521 at 1920 by 1080. The 0.5.0 layout makes it 1.592. The [WebStorm record](WEBSTORM.md) has a new inspection run on this source: 76 reports.
 
 ## 0.4.0 work
 
