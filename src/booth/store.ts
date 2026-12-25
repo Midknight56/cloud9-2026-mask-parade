@@ -91,6 +91,11 @@ function complete(transaction: IDBTransaction): Promise<void> {
 }
 
 export class BoothStore {
+  private readonly openJobs = new Set<IDBTransaction>();
+  private asleep = false;
+  private naps = 0;
+  private awake = Promise.resolve();
+  private wakeUp?: () => void;
   private constructor(private readonly db: IDBDatabase) {}
 
   static async open(): Promise<BoothStore> {
@@ -126,8 +131,44 @@ export class BoothStore {
 
   close() { this.db.close(); }
 
+  private begin(tables: string | string[], mode: IDBTransactionMode, options?: IDBTransactionOptions): IDBTransaction {
+    if (this.asleep) throw new Error('The page went to sleep');
+    const tx = this.db.transaction(tables, mode, options);
+    this.openJobs.add(tx);
+    for (const end of ['complete', 'abort']) tx.addEventListener(end, () => this.openJobs.delete(tx));
+    return tx;
+  }
+
+  // The browser can keep a page that the guest leaves, for the Back button. That page sleeps at once, also in the middle of a
+  // store job. In Safari every other page then waits behind that job. So the page stops its jobs before it sleeps.
+  sleep() {
+    if (this.asleep) return;
+    this.asleep = true;
+    this.naps++;
+    this.awake = new Promise(resolve => { this.wakeUp = resolve; });
+    for (const tx of this.openJobs) {
+      try { tx.abort(); } catch { /* this job is already at its end */ }
+    }
+  }
+
+  wake() {
+    this.asleep = false;
+    this.wakeUp?.();
+  }
+
+  // The guest can leave in the moment of a save. A save that the sleep stopped starts again when the page wakes.
+  private async lasting<T>(save: () => Promise<T>): Promise<T> {
+    for (;;) {
+      await this.awake;
+      const naps = this.naps;
+      try { return await save(); } catch (error) {
+        if (naps === this.naps) throw error;
+      }
+    }
+  }
+
   async claim(owner: string, now = Date.now()): Promise<boolean> {
-    const tx = this.db.transaction('meta', 'readwrite');
+    const tx = this.begin('meta', 'readwrite');
     const store = tx.objectStore('meta');
     const changed = complete(tx);
     const task = async () => {
@@ -141,7 +182,7 @@ export class BoothStore {
   }
 
   async relinquish(owner: string) {
-    const tx = this.db.transaction('meta', 'readwrite');
+    const tx = this.begin('meta', 'readwrite');
     const store = tx.objectStore('meta');
     const changed = complete(tx);
     const task = async () => {
@@ -151,8 +192,12 @@ export class BoothStore {
     await Promise.all([task(), changed]);
   }
 
-  async seal(owner: string, ticket: Ticket, liveDay = localDay()): Promise<'saved' | 'duplicate' | 'lost-seat'> {
-    const tx = this.db.transaction(['meta', 'results', 'staff'], 'readwrite', { durability: 'strict' });
+  seal(owner: string, ticket: Ticket, liveDay = localDay()) {
+    return this.lasting(() => this.sealOnce(owner, ticket, liveDay));
+  }
+
+  private async sealOnce(owner: string, ticket: Ticket, liveDay: string): Promise<'saved' | 'duplicate' | 'lost-seat'> {
+    const tx = this.begin(['meta', 'results', 'staff'], 'readwrite', { durability: 'strict' });
     const changed = complete(tx);
     const task = async () => {
       const scores = tx.objectStore('results');
@@ -179,13 +224,16 @@ export class BoothStore {
   }
 
   async standings(day = localDay()): Promise<Place[]> {
-    const tx = this.db.transaction('results', 'readonly');
+    const tx = this.begin('results', 'readonly');
     return rankEntries(await request<Entry[]>(tx.objectStore('results').index('board').getAll(boardKey(day))));
   }
 
-  async setAlias(key: string, initials: string): Promise<'saved' | 'missing'> {
-    if (!isValidInitials(initials)) return 'missing';
-    const tx = this.db.transaction('results', 'readwrite', { durability: 'strict' });
+  async setAlias(key: string, initials: string) {
+    return isValidInitials(initials) ? this.lasting(() => this.setAliasOnce(key, initials)) : 'missing';
+  }
+
+  private async setAliasOnce(key: string, initials: string): Promise<'saved' | 'missing'> {
+    const tx = this.begin('results', 'readwrite', { durability: 'strict' });
     const changed = complete(tx);
     const task = async () => {
       const results = tx.objectStore('results');
@@ -204,7 +252,7 @@ export class BoothStore {
   }
 
   async purge(day = localDay()) {
-    const tx = this.db.transaction(['results', 'staff'], 'readwrite');
+    const tx = this.begin(['results', 'staff'], 'readwrite');
     this.removeOld(tx, day, expirationDay());
     await complete(tx);
   }
@@ -212,7 +260,7 @@ export class BoothStore {
   async clearDay(day: string, owner: string) {
     if (!OPERATOR_SESSION) throw new DOMException('Only the operator stage can clear scores.', 'NotAllowedError');
     // A confirmation dialog may outlive its day or its play seat.
-    const tx = this.db.transaction(['meta', 'results', 'staff'], 'readwrite');
+    const tx = this.begin(['meta', 'results', 'staff'], 'readwrite');
     const changed = complete(tx);
     const check = request<Lease | undefined>(tx.objectStore('meta').get(LEASE_KEY)).then(lease => {
       if (!lease || lease.owner !== owner || lease.expires <= Date.now() || day !== localDay()) {

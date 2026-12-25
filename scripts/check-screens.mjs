@@ -114,7 +114,70 @@ try {
     await pocket.close();
   }
 
+  // The browser keeps a page that the guest leaves, for the Back button. That page sleeps. Safari lets every other page wait behind
+  // a store job of a sleeping page, so the page stops its open jobs, starts no new one, and goes on when it wakes.
+  for (const address of ['', '?marquee']) {
+    const page = await open('blank.txt');
+    await page.addInitScript(() => {
+      const begin = IDBDatabase.prototype.transaction;
+      window.boothJobs = [];
+      IDBDatabase.prototype.transaction = function (...names) {
+        const work = begin.apply(this, names);
+        const job = { asleep: window.boothAsleep === true, end: '' };
+        window.boothJobs.push(job);
+        for (const end of ['complete', 'abort']) work.addEventListener(end, () => { job.end ||= end; });
+        // The page goes to sleep while this job is open
+        if (window.boothSleepNext) {
+          window.boothSleepNext = false;
+          queueMicrotask(() => {
+            window.boothAsleep = true;
+            window.boothStopped = job;
+            window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+          });
+        }
+        return work;
+      };
+    });
+    await page.goto(url + address);
+    const ready = () => address ? expect(page.locator('#marquee-empty')).toHaveText('The board is waiting for its first playbill.') : expect(page.locator('#start')).toBeEnabled();
+    await ready();
+    await page.evaluate(() => { window.boothSleepNext = true; });
+    await page.waitForFunction(() => window.boothStopped);
+    await page.waitForTimeout(1600);
+    const slept = await page.evaluate(() => ({ open: window.boothStopped.end, started: window.boothJobs.filter(job => job.asleep).length }));
+    assert.deepEqual(slept, { open: 'abort', started: 0 }, `${address || 'the stage'} keeps store jobs while the page sleeps`);
+    await page.evaluate(() => {
+      window.boothAsleep = false;
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    await page.waitForFunction(() => window.boothJobs.some((job, index) => index > window.boothJobs.indexOf(window.boothStopped) && job.end === 'complete'));
+    await ready();
+    // The guest leaves in the moment of the save. The score is on the board after the page wakes.
+    if (address) {
+      const kept = await page.evaluate(async () => {
+        const { BoothStore, boardKey, localDay, ticketKey } = await import('/booth/store.js');
+        const store = await BoothStore.open(), owner = 'sleeper', day = localDay();
+        try {
+          if (!await store.claim(owner)) throw new Error('No seat for the sleeper');
+          const first = window.boothJobs.length;
+          const saving = store.seal(owner, { entry: { key: ticketKey(day, 'sleeper'), board: boardKey(day), day,
+            finish: Date.now(), alias: 'Golden Plover 888', points: 1286, hits: 10, perfect: 6 }, seed: '0'.repeat(24), log: [] }).catch(error => error.message);
+          while (window.boothJobs.length === first) await Promise.resolve();
+          store.sleep();
+          await new Promise(resolve => setTimeout(resolve, 400));
+          const open = window.boothJobs[first].end;
+          store.wake();
+          return { open, saved: await saving, places: (await store.standings(day)).length };
+        } finally { store.close(); }
+      });
+      assert.deepEqual(kept, { open: 'abort', saved: 'saved', places: 1 }, 'the sleep lost a score');
+    }
+    await page.context().close();
+  }
+
   const guest = await open('');
+  // An iPhone draws a bare arrow sign as a blue picture. The mark U+FE0E behind the sign asks for the plain one.
+  assert.deepEqual(await guest.evaluate(() => document.body.textContent.match(/[\p{Emoji}--[0-9#*\u00a9\u00ae\u2122]](?!\ufe0e)/gv) ?? []), [], 'an iPhone draws a picture for these signs');
   await expect(guest.locator('#start')).toBeEnabled();
   for (const [what, button] of [['The rules', '#help'], ['The guest settings', '#settings'], ['The credits', '#credits']]) {
     await guest.locator(button).click();

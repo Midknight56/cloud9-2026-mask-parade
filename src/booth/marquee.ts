@@ -12,6 +12,7 @@ export async function openMarquee() {
   const dateLabel = byId('marquee-day');
   let store: BoothStore | undefined;
   let refreshing = false;
+  let naps = 0;
   let until = 0;
   let cachedCue = '';
   let poller = 0;
@@ -19,6 +20,7 @@ export async function openMarquee() {
   const refresh = async () => {
     if (refreshing) return;
     refreshing = true;
+    const asked = naps;
     const now = new Date();
     const config = await loadBoothConfig();
     applyBooth(config);
@@ -31,6 +33,8 @@ export async function openMarquee() {
       byId('marquee-total').textContent = `${entries.length} finished ${entries.length === 1 ? 'show' : 'shows'}`;
       empty.textContent = entries.length ? '' : 'The board is waiting for its first playbill.';
     } catch {
+      // A read that the sleep stopped says nothing about the store. The page reads again when it wakes.
+      if (asked !== naps) return;
       setBoothBest(config);
       store?.close();
       store = undefined;
@@ -59,6 +63,7 @@ export async function openMarquee() {
     }
   });
   const loop = () => {
+    store?.wake();
     channel ??= connect();
     clearInterval(poller);
     clearInterval(stageTimer);
@@ -67,7 +72,11 @@ export async function openMarquee() {
     void refresh();
   };
   window.addEventListener('focus', refresh);
-  window.addEventListener('pagehide', () => {
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) {
+      naps++;
+      store?.sleep();
+    }
     channel?.close();
     channel = undefined;
     clearInterval(poller);

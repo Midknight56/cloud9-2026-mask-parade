@@ -99,6 +99,7 @@ class Theatre {
   private initialsUntil = 0;
   private initialsShow?: Show;
   private pinApproved = false;
+  private naps = 0;
 
   constructor(art: StageArt) {
     this.art = art;
@@ -117,13 +118,19 @@ class Theatre {
       if (!this.show) void this.claim();
       else void this.readStandings();
     });
-    window.addEventListener('pagehide', () => {
+    window.addEventListener('pagehide', event => {
       this.clearInitials();
       this.interrupt('The play window was hidden.');
       try { sessionStorage.setItem(SEAT_KEY, this.owner); } catch { /* a new name waits until the old claim ends */ }
-      void this.store?.relinquish(this.owner).catch(() => undefined);
+      // A page that sleeps keeps its seat for the few seconds of the claim.
+      if (event.persisted) {
+        this.naps++;
+        this.store?.sleep();
+      } else void this.store?.relinquish(this.owner).catch(() => undefined);
     });
-    window.addEventListener('pageshow', () => {
+    window.addEventListener('pageshow', event => {
+      this.store?.wake();
+      if (event.persisted) void this.readStandings();
       takeSeatName();
       if (this.ready && !this.show) void this.claim();
     });
@@ -206,13 +213,17 @@ class Theatre {
     if (!this.ready || this.acquiring) return;
     this.acquiring = true;
     const previous = this.seat;
+    const naps = this.naps;
     try {
       this.store ??= await BoothStore.open();
       this.seat = await this.store.claim(this.owner) ? 'owned' : 'spectator';
     } catch {
-      this.store?.close();
-      this.store = undefined;
-      this.seat = 'storage';
+      // A claim that the sleep stopped says nothing about the store.
+      if (naps === this.naps) {
+        this.store?.close();
+        this.store = undefined;
+        this.seat = 'storage';
+      }
     } finally {
       this.acquiring = false;
     }
