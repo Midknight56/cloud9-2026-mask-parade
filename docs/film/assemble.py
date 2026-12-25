@@ -58,12 +58,13 @@ WRONG = M["v2-reveal2"]
 shot("story", "story", M["story"], 9.6)
 shot("run", "game", V1 - 8.9, 8.9 + 29.0)                                        # the title, the start and dances 1 to 3
 shot("last", "game", V1 + 47.0, M["r1"] - V1 - 47.0 + 0.6)                       # dance 6
-shot("result", "game", M["r1"] + 0.6, M["saved"] + 1.9 - M["r1"] - 0.6, (0.5, 1.35, 0.5, 0.52))
-shot("board", "board", M["saved"] - 1.2, 4.2)
+shot("result", "game", M["r1"] + 0.6, 3.7, (0.2, 1.55, 1.0, 0.5))                 # the result card stands at the right
+shot("initials", "game", M["r1"] + 4.3, M["saved"] + 1.9 - M["r1"] - 4.3, (0.1, 1.6, 0.0, 1.0))  # the box for the initials: lower left
+shot("board", "board", M["saved"] - 1.2, 4.2, (0.3, 1.45, 0.5, 0.48))
 shot("phone", "phone", M["phone"], 6.4)
 shot("next", "game", V2 - 1.5, 4.6)
 shot("wrong", "game", WRONG - 5.2, 5.2 + 0.5 + 2.2, None, (5.2 + 0.45, 2.2))      # dance 2 of the next guest, and what the game says about it
-shot("ranks", "board", M["r2"] - 0.4, 4.4)
+shot("ranks", "board", M["r2"] - 0.4, 4.4, (0.3, 1.45, 0.5, 0.48))
 shot("reset", "game", M["reset"] - 2.1, 4.6)
 shot("practice", "game", M["practice-marks"] - 3.6, 7.2)
 shot("staff", "staff", M["staff"], M["cleared"] + 2.3 - M["staff"])
@@ -88,16 +89,16 @@ captions = [  # from, to, words. The words between stars are in the gold of the 
     (T("run", V1 + 19.9), T("run", V1 + 24.4), "From the third dance on, you follow *two lanterns*."),
     (T("run", V1 + 24.9), T("run", V1 + 28.9), "Press the dancer *or the number*. Both count."),
     (T("last") + 0.2, T("last") + 4.8, "The last dance hides two lanterns *among six masks*."),
-    (T("result") - 0.5, T("result", M["r1"] + 4.3), "The result: *ten of ten lanterns*, the points and the daily rank."),
-    (T("result", M["r1"] + 4.3), T("board"), "Top ten? *Type your initials* and press Enter."),
+    (T("result") - 0.5, T("initials"), "The result: *ten of ten lanterns*, the points and the daily rank."),
+    (T("initials"), T("board"), "Top ten? *Type your initials* and press Enter."),
     (T("board"), T("phone"), "The crowd sees it at once on *the second screen*."),
     (T("phone") + 0.1, T("next"), "The QR code opens *the same playbill on a phone*. No app to install."),
     (T("next") + 0.1, T("next") + 4.5, "The next guest presses start. *Nothing is left* from the last one."),
     (T("wrong") + 2.6, T("ranks"), "This guest picks a wrong mask: *0 points* for this dance."),
-    (T("ranks") + 0.1, T("reset"), "The board ranks both guests by points, *then by answer time*."),
+    (T("ranks") + 0.1, T("reset"), "The board ranks *both guests* by points."),
     (T("reset") + 0.1, T("practice"), "Nobody there? The title comes back *after 15 seconds*."),
-    (T("practice") + 0.1, T("practice") + 4.6, "*Practice* is slower, and it never touches the board."),
-    (T("staff") + 0.3, T("fair") - 0.2, "A new day? Staff type a PIN, and *the board is empty again*."),
+    (T("practice") + 0.1, T("practice") + 4.6, "*Practice* is slower, and it is not ranked."),
+    (T("staff") + 0.3, T("fair") - 0.2, "Staff type a PIN, and *the board is empty again*."),
     (T("fair") + 0.1, T("fair") + 5.5, "Is it fair? The code walks *all 1,232 variants* of the dances."),
     (T("fair") + 5.5, T("offline"), "The start gives no hint: *each number is equally likely* at the end."),
     (T("offline") + 0.1, T("offline") + 5.45, "One PC runs both screens. This recording made *0 requests to the internet*."),
