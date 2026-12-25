@@ -53,11 +53,9 @@ export function applyBooth(config: BoothConfig) {
   setBoothBest(config);
 }
 
-// null is a successful empty read, undefined means the board is unavailable.
+// The gold box in the show has the same rule as the title: no score yet, no box.
 export function liveTarget(config: BoothConfig, dailyBest?: number | null) {
-  if (config.best === 0) return '';
-  const target = config.best ?? dailyBest;
-  return target === undefined ? '' : (target ?? 0).toLocaleString('en');
+  return (config.best ?? dailyBest)?.toLocaleString('en').replace(/^0$/u, '') ?? '';
 }
 
 export function setBoothBest(config: BoothConfig, dailyBest?: number | null) {

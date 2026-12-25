@@ -164,7 +164,7 @@ test('QR matrices are square, deterministic, borderless, and within version 10',
   assert.equal(matrix[0][matrix.length - 1], true);
   assert.equal(matrix[matrix.length - 1][0], true);
   assert.deepEqual(qrMatrix(link), matrix);
-  assert.equal(INITIALS_MS, 6000);
+  assert.equal(INITIALS_MS, 10000);
   assert.equal(QR_QUIET, 4);
 });
 
@@ -234,8 +234,8 @@ test('local settings load offline and survive a bad refresh', async t => {
 test('daily target respects the booth, absent storage, empty days and zero scores', () => {
   const config = parseBoothConfig({});
   assert.equal(liveTarget(config), '');
-  assert.equal(liveTarget(config, null), '0', 'an empty board is a number, not a word');
-  assert.equal(liveTarget(config, 0), '0');
+  assert.equal(liveTarget(config, null), '', 'an empty board has nothing to beat');
+  assert.equal(liveTarget(config, 0), '');
   assert.equal(liveTarget(config, 812), '812');
   assert.equal(liveTarget({...config, best:0}, null), '');
   assert.equal(liveTarget({...config, best:0}, 812), '');

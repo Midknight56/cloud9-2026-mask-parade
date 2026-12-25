@@ -322,7 +322,7 @@ export class Screens {
     this.updatePlaybill(show, config, aliasName);
     this.closeInitials();
     byId('result-title').focus({ preventScroll: true });
-    this.announce(`Final playbill. ${result.total} points. ${result.perfect} perfect dances.`);
+    this.announce(`Final playbill. ${result.total} points. ${result.perfect} perfect ${result.perfect === 1 ? 'dance' : 'dances'}.`);
   }
 
   ranking(place?: Place) {
@@ -396,6 +396,7 @@ export class Screens {
     for (const [number, button] of this.buttons) {
       button.setAttribute('aria-pressed', String(show.chosen.has(number)));
       button.disabled = show.locked;
+      this.marks.querySelector<HTMLElement>(`[data-body="${number}"]`)!.hidden = show.locked;
       byId('spotlights').children[number - 1].classList.toggle('lit', show.chosen.has(number));
     }
     for (const [number, button] of this.pickButtons) {
@@ -494,6 +495,15 @@ export class Screens {
       button.append(label);
       this.buttons.set(number, button);
       this.marks.append(button);
+      if (!reveal) {
+        // A guest at a touch screen presses the dancer, not the sign. That press counts for the number.
+        const body = document.createElement('div');
+        body.className = 'body-press';
+        body.dataset.body = String(number);
+        body.dataset.fresh = '';
+        body.setAttribute('aria-hidden', 'true');
+        this.marks.prepend(body);
+      }
       const beam = document.createElement('i');
       beam.style.left = button.style.left;
       beam.style.top = button.style.top;
@@ -541,7 +551,10 @@ export class Screens {
       beam.style.setProperty('--width', size.width*field.width/1000+'px');
       beam.style.setProperty('--feet', size.feet*field.height/600+'px');
       beam.style.setProperty('--pool', (count===6 ? 163 : 240)*field.width/1530+'px');
-      return standingBounds(point,field,count);
+      const body = standingBounds(point,field,count);
+      const press = this.marks.querySelector<HTMLElement>(`[data-body="${i + 1}"]`);
+      if (press) Object.assign(press.style, { left: body.left - field.left + 'px', top: body.top - field.top + 'px', width: body.right - body.left + 'px', height: body.bottom - body.top + 'px' });
+      return body;
     });
     const limits = {left: stage.left + 16, right: stage.right - 16, top: stage.top + 16, bottom: stage.bottom - 16};
     const scale = Math.min(stage.width / 1920, stage.height / 1080);

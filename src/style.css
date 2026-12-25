@@ -481,7 +481,7 @@ dialog :is(p, ol):not(.eyebrow) { margin-bottom: .65rem; }
   }
 }
 
-/* The playbill resets after eight seconds. Give it priority over the final bow. */
+/* The playbill resets after fifteen seconds. Give it priority over the final bow. */
 @media (max-height: 569px), (max-width: 690px) and (max-height: 780px) {
   .game[data-screen="results"] { grid-template-columns: 1fr; max-width: 420px; margin-inline: auto; }
   [data-screen="results"] .stage-side { display: none; }
@@ -941,7 +941,8 @@ html.reduced-decoration .game { background-image: none; }
   pointer-events: none;
   touch-action: manipulation;
 }
-.marks .mark { pointer-events: auto; }
+.marks .mark, .body-press { pointer-events: auto; }
+.body-press { position: absolute; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .stage-call, #art-fallback { z-index: 4; }
 :where([data-layout="bleed"]) .mast {
   position: absolute;

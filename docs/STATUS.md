@@ -20,6 +20,8 @@ We also tested the show in Safari on a Mac and on a simulated iPhone. Safari kee
 
 The QR code on the score screen had uneven dots: some were one and a half times as wide as others. The window sets the size of the code, and the style asked for hard pixels. The dots are equal now at every window size. In simulated phone pictures the code can be read from farther away.
 
+On December 25 a blind check followed: readers that had never seen the game played it and read its texts. A press on a dancer counts now, not only a press on its number. On an upright phone the playbill fills the screen, with bigger letters and a bigger code. The score screen stays for 15 seconds in place of 8 and the initials box for 10 in place of 6, so a guest has time to scan the code. An empty board shows no score to beat.
+
 Every suite below ran again on the final code, then the package and the end to end run. The table holds the numbers of that day.
 
 | Check | Result |
@@ -30,7 +32,7 @@ Every suite below ran again on the final code, then the package and the end to e
 | `npm run test:stage` | passes; the first key press shows a change in 34.2 ms (4 dancers), 43.5 ms (5) and 41.7 ms (6) on a PC that was busy with other work; the six dancer dances draw each lantern over the dancers and the others keep it behind them |
 | `npm run test:browser` | passes, with a reload in the middle of a show; the dots of the QR code are equal at four booth sizes, measured on a picture of the screen; the dancer height at 1920 by 1080 is 1.592 times the 0.3.1 height (1.309 at 1280 by 720 and 1.352 at 1024 by 768) |
 | `npm run test:look` | passes; the stage floor sharpness is 0.950 of the reference |
-| `npm run test:layout` | 1,406 live layouts pass at 38 sizes; the title and the score screen are clean at 44 sizes; the lantern audit fails each of its 5 wrong placements |
+| `npm run test:layout` | 1,406 live layouts pass at 38 sizes; a press on any dancer counts for its number; the title and the score screen are clean at 44 sizes, and the playbill fills 10 upright phones; the lantern audit fails each of its 5 wrong placements |
 | `npm run test:screens` | the seven dialogs are clean at 44 sizes, the second screen with 0, 3, 4, 5 and 10 places at 61 sizes |
 | `npm run test:slow` | a ranked show on a processor six times slower, with one picture held for 0.6 seconds, reaches the board; a break of 1.5 seconds pauses the show |
 | `npm run test:first-visit` | on a line of 10 Mbit/s, a visitor who presses the start button as soon as it works gets the real cast; with a picture that never arrives, the show opens after 20 seconds with the drawn cast |

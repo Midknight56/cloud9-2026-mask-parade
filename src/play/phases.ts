@@ -6,7 +6,8 @@ export type Mode = 'ranked' | 'practice' | 'temporary';
 export type Move = 'picked' | 'removed' | 'over' | 'locked' | 'ignored';
 export interface Timing { cue: number; track: number; answer: number; reveal: number; }
 export const READY_MS = 2000;
-export const RESULTS_MS = 8000;
+// Long enough to take out a phone and scan the code. A press starts the next guest at once.
+export const RESULTS_MS = 15000;
 export const INTERRUPT_MS = 10000;
 // One picture moves the show by MAX_GAP at most. A longer stall than STALL_MS is a real break.
 export const MAX_GAP = 250;

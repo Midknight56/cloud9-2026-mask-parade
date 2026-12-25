@@ -247,7 +247,7 @@ try {
     const boardDelayEstimate = performance.now() - observed;
     const marqueeEpochMs = await board.evaluate(turn => window.boardMeasures[turn], turn);
     assert.ok(Number.isFinite(marqueeEpochMs), 'Missing marquee mutation timestamp');
-    if (accelerated) await advance(stage, 8001);
+    if (accelerated) await advance(stage, 15001);
     // Measure the transition in the page. A retry late in a long locator wait can
     // be half a second apart, the entire margin above the eight-second hold.
     if (!accelerated) {

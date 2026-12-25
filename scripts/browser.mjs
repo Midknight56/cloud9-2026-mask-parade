@@ -683,7 +683,7 @@ async function probePlaybill(page, scenario) {
   });
   assert.equal(count, scenario === 'focus' ? 0 : 1);
   await capture(page, 'playbill-' + scenario);
-  await go(page, late ? 3300 : 8100);
+  await go(page, late ? 10300 : 15100);
   await expect(page.locator('#title-panel')).toBeVisible();
 }
 
@@ -1138,7 +1138,7 @@ async function probeBoothWiring(browser) {
   await expect(page.locator('#initials')).toBeVisible();
   const secondRandomAlias = await page.locator('#result-note').textContent();
   assert.ok(secondRandomAlias && secondRandomAlias !== 'ABC');
-  await go(page, 6001);
+  await go(page, 10001);
   await expect(page.locator('#initials')).toBeHidden();
   await expect(page.locator('#result-note')).toHaveText(secondRandomAlias);
   const secondEntry = (await getStandings(page)).find(entry => entry.key !== savedKey);
@@ -1233,7 +1233,7 @@ async function probeBoothWiring(browser) {
   const practicePoints = await controlledShow(practice, 'keyboard', [1000, 0], false, 0, 10100, 14800, 90800, 5200);
   await expect(practice.locator('#playbill-qr-wrap')).toBeHidden();
   await expect(practice.locator('#initials')).toBeHidden();
-  await go(practice, 8010);
+  await go(practice, 15010);
   await practice.locator('#start').click({ force: true });
   await expect(practice.locator('#play-mode')).toHaveText('Temporary results');
   const temporaryPoints = await controlledShow(practice);
@@ -1375,7 +1375,7 @@ try {
   await capture(board, 'ev-second-1920x1080');
   await board.setViewportSize({ width: 1280, height: 720 });
   await capture(board, 'ev-second-1280x720');
-  await go(page, 8010);
+  await go(page, 15010);
   await expect(page.locator('#title-panel')).toBeVisible();
   await expect(page.locator('#marks')).toBeHidden();
   await expect(page.locator('#results-panel')).toBeHidden();
@@ -1401,6 +1401,16 @@ try {
   });
   if (trace) console.log('[flow] second ranked show setup');
   await go(page, 7110);
+  // A press on the dancer counts as a press on the number, and a double press counts once.
+  const dancer = await page.evaluate(() => {
+    const mark = document.querySelector('#marks [data-choose="1"]'), field = document.querySelector('#marks').getBoundingClientRect();
+    return { x: field.left + Number.parseFloat(mark.style.left) * field.width / 100, y: field.top + Number.parseFloat(mark.style.top) * field.height / 100 };
+  });
+  await page.mouse.click(dancer.x, dancer.y);
+  await expect(page.locator('#selection-count')).toHaveText('Choose 1 · 1 chosen');
+  await expect(page.locator('#marks [data-choose="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.dblclick(dancer.x, dancer.y, { delay: 25 });
+  await expect(page.locator('#selection-count')).toHaveText('Choose 1 · 0 chosen');
   const firstMask = page.getByRole('button', { name: 'Mask 1', exact: true });
   await firstMask.dblclick({ force: true, delay: 25 });
   await expect(page.locator('#selection-count')).toHaveText('Choose 1 · 1 chosen');
@@ -1428,7 +1438,7 @@ try {
   await go(page, 56100);
   await expect(page.locator('#result-note')).toContainText('No masks chosen');
   assert.equal((await getStandings(page)).length, 2);
-  await go(page, 8000);
+  await go(page, 15000);
   await expect(page.locator('#home-leaders li')).toHaveCount(2);
   await page.locator('#settings').click({ force: true });
   await expect(page.locator('#clear-board')).toHaveCount(0);
@@ -1557,7 +1567,7 @@ try {
   const touch = await controlledShow(testPage, 'touch');
   await expect(testPage.locator('#result-note')).not.toContainText('Sealing');
   await expect(testPage.locator('#result-rank')).not.toHaveText('—');
-  await go(testPage, 8010);
+  await go(testPage, 15010);
   await expect(testPage.locator('#title-panel')).toBeVisible();
   await testPage.evaluate(() => {
     window.testPad = { index: 0, connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
@@ -1574,7 +1584,7 @@ try {
   await expect(testPage.locator('#phase-title')).toHaveText('Places, please');
   const controller = await controlledShow(testPage, 'controller');
   await expect(testPage.locator('#result-rank')).not.toHaveText('—');
-  await go(testPage, 8010);
+  await go(testPage, 15010);
   await padButton(testPage, 0, ms => go(testPage, ms));
   await expect(testPage.locator('#phase-title')).toHaveText('Places, please');
   await testPage.evaluate(() => { window.testPad.connected = false; });

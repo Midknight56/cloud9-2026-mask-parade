@@ -360,13 +360,13 @@ try {
         await perfectRun(page);
         const randomName = (await page.locator('#result-note').innerText()).trim();
         assert.ok(randomName.length > 0 && randomName !== 'AB', `Expected a generated alias, got ${randomName}`);
-        await advance(page, 6001);
+        await advance(page, 10001);
         await expect(page.locator('#initials')).toBeHidden();
         await expect(page.locator('#result-note')).toHaveText(randomName);
         const [row] = await getStandings(page);
         assert.equal(row.alias, randomName);
         assertNoErrors(errors);
-        return { initialsVisibleAfterMs: 6001, alias: row.alias };
+        return { initialsVisibleAfterMs: 10001, alias: row.alias };
       } finally { await context.close(); }
     });
 
@@ -409,7 +409,7 @@ try {
         await perfectRun(page, '#start', { responseDelay: 1 });
         await expect(board.locator('#full-leaders li')).toHaveCount(1);
         await expect(board.locator('#marquee-total')).toHaveText('1 finished show');
-        await advance(page, 8001);
+        await advance(page, 15001);
         await expect(page.locator('#title-panel')).toBeVisible();
         await perfectRun(page, '#start', { responseDelay: 2 });
         await expect(board.locator('#full-leaders li')).toHaveCount(2);
@@ -465,14 +465,14 @@ try {
       } finally { await context.close(); }
     });
 
-    await recordRow('9. Eight second auto reset', viewport, async () => {
+    await recordRow('9. Fifteen second auto reset', viewport, async () => {
       const { context, page, errors } = await newBoothPage(viewport);
       try {
         await page.goto(url);
         await installClock(page);
         await perfectRun(page);
         await expect(page.locator('#playbill-qr-wrap')).toBeVisible();
-        await advance(page, 8000);
+        await advance(page, 15000);
         await expect(page.locator('#title-panel')).toBeVisible();
         await expect(page.locator('#results-panel')).toBeHidden();
         // The QR code stands on the stage, outside the score panel. The next guest must not find the last guest's code.
@@ -482,7 +482,7 @@ try {
           note: document.getElementById('result-note').textContent }));
         assert.deepEqual(left, { qrLink: '', qrWidth: 0, initialsHidden: true, note: '' });
         assertNoErrors(errors);
-        return { resetAfterShowMs: 8000, screen: await page.locator('#game').getAttribute('data-screen'), leftOnTitle: left };
+        return { resetAfterShowMs: 15000, screen: await page.locator('#game').getAttribute('data-screen'), leftOnTitle: left };
       } finally { await context.close(); }
     });
 
@@ -544,7 +544,7 @@ try {
         const practicePoints = await finishCurrentRun(page, practiceAnswers, { elapsed: 1000 });
         await expect(page.locator('#result-note')).toContainText('Unranked.');
         assert.equal((await getAllStored(page)).length, 0, 'The interrupted run was ranked after practice resume.');
-        await advance(page, 8001);
+        await advance(page, 15001);
         await expect(page.locator('#title-panel')).toBeVisible();
         await page.locator('#start').click({ force: true });
         await expect(page.locator('#phase-title')).toHaveText('Places, please');
@@ -671,7 +671,7 @@ try {
           await expect(page.locator('#phase-title')).toHaveText('Places, please');
           await finishCurrentRun(page, answers, { responseDelay: visitor % 2 ? 20 : 40 });
           await expect(page.locator('#result-rank')).not.toHaveText('—');
-          await advance(page, 8001);
+          await advance(page, 15001);
         }
         await expect(page.locator('#title-panel')).toBeVisible();
         await clearTestBoard(page);
@@ -701,7 +701,7 @@ try {
             domCounts[visitor] = await page.evaluate(() => document.querySelectorAll('*').length);
           }
           if (visitor < 100) {
-            await advance(page, 8001);
+            await advance(page, 15001);
             await expect(page.locator('#title-panel')).toBeVisible();
           }
         }

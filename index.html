@@ -101,13 +101,13 @@
             <div id="initials" class="initials-box" hidden>
               <label for="initials-input">Your initials</label>
               <input id="initials-input" type="text" maxlength="3" autocapitalize="characters" autocomplete="off" inputmode="text">
-              <p><span id="initials-countdown">6</span> s left</p>
+              <p><span id="initials-countdown">10</span> s left</p>
               <button id="initials-save" class="button outline" type="button">Save</button>
             </div>
           </div>
           <p id="result-tip" class="ticket-tip"></p>
           <button id="again" class="button gold" type="button" data-fresh>Again <span aria-hidden="true">↻</span></button>
-          <p class="reset-note" aria-hidden="true">Next guest in <span id="reset-seconds">8</span> s</p>
+          <p class="reset-note" aria-hidden="true">Next guest in <span id="reset-seconds">15</span> s</p>
         </section>
 
         <section id="spectator-panel" class="panel" aria-labelledby="spectator-title" hidden>
@@ -180,7 +180,7 @@
   <template id="settings-copy">
     <label class="check-row"><span><strong>Sound</strong><small>Music and stage bells</small></span><input id="sound-setting" type="checkbox"></label>
     <label class="check-row"><span><strong>Music</strong><small>Turn off for stage bells only</small></span><input id="music-setting" type="checkbox"></label>
-    <label class="check-row"><span><strong>Reduced decoration</strong><small>Fewer moving effects around the dancers</small></span><input id="decor-setting" type="checkbox"></label>
+    <label class="check-row"><span><strong>Reduced decoration</strong><small>A plain stage with less movement</small></span><input id="decor-setting" type="checkbox"></label>
     <label class="check-row"><span><strong>High contrast</strong><small>Brighter text and control outlines</small></span><input id="contrast-setting" type="checkbox"></label>
     <p id="audio-state" class="note" role="status"></p>
     <p class="note">The board keeps the last seven booth days. Play uses guest aliases.</p>

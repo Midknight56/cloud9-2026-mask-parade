@@ -32,7 +32,7 @@ export class Inputs {
     const pressed = this.pointers.get(button);
     this.pointers.delete(button);
     if (event.detail === 0) return !pressed; // Browser accessibility activation or a keyboard-generated click.
-    if (event.detail > 1 && pressed?.pointerType === 'mouse' && button.hasAttribute('data-choose')) return false;
+    if (event.detail > 1 && pressed?.pointerType === 'mouse' && button.matches('[data-choose], [data-body]')) return false;
     return Boolean(pressed && pressed.phase === phase && performance.now() - pressed.time < 1100);
   }
 

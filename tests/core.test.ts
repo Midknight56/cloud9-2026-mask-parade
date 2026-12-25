@@ -70,7 +70,7 @@ test('ranked intervals advance before taking fresh input at a boundary', () => {
   assert.equal(sceneAt(10000, RANKED).phase, 'reveal');
   assert.equal(sceneAt(55999, RANKED).phase, 'reveal');
   assert.equal(sceneAt(56000, RANKED).phase, 'results');
-  assert.equal(sceneAt(64000, RANKED).phase, 'expired');
+  assert.equal(sceneAt(71000, RANKED).phase, 'expired');
   const show = launch();
   assert.equal(show.toggle(1, '0-answer', 7999.999), 'ignored');
   assert.equal(show.toggle(1, '0-answer', 8000), 'picked');
@@ -283,7 +283,7 @@ test('the playbill keeps the first cause of a lost rank, with no change to the a
 test('a lease outage after the last dance preserves the saved ranking and date', () => {
   const show = launch();
   assert.equal(show.toggle(1, '0-answer', 8000), 'picked');
-  for (const [elapsed, phase] of [[56000, 'results'], [64000, 'expired']] as const) {
+  for (const [elapsed, phase] of [[56000, 'results'], [70999, 'results'], [71000, 'expired']] as const) {
     show.advance(show.anchor + elapsed);
     assert.equal(show.scene.phase, phase);
     assert.equal(show.canRank, true);

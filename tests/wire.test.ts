@@ -74,7 +74,7 @@ test('Enter prevents form submission and activates only outside repeat and compo
 });
 
 test('score to beat is hidden when none is set or the best is zero', async () => {
-  const { setBoothBest } = await import('../src/booth/config.ts');
+  const { liveTarget, setBoothBest } = await import('../src/booth/config.ts');
   const nodes: Record<string, { textContent: string }> = { 'booth-best': { textContent: 'x' }, 'playbill-best': { textContent: 'x' } };
   (globalThis as unknown as { document: unknown }).document = { getElementById: (id: string) => nodes[id] ?? null };
   const config = { name: 'n', accent: '#c9a24a', logo: '', best: null, site: '', pin: '' };
@@ -88,6 +88,9 @@ test('score to beat is hidden when none is set or the best is zero', async () =>
   assert.equal(nodes['booth-best'].textContent, 'Score to beat 348');
   setBoothBest({ ...config, best: 500 }, 348);
   assert.equal(nodes['playbill-best'].textContent, 'Score to beat 500');
+  // The gold box in the show keeps the same rule: an empty board has nothing to beat.
+  assert.deepEqual([liveTarget(config, null), liveTarget(config, 0), liveTarget(config), liveTarget({ ...config, best: 0 }, 348)], ['', '', '', '']);
+  assert.deepEqual([liveTarget(config, 1286), liveTarget({ ...config, best: 500 }, 348)], ['1,286', '500']);
 });
 
 test('Enter in the initials box saves them, as the Save button does', async t => {

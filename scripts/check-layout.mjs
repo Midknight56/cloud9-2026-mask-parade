@@ -122,11 +122,33 @@ function auditPlaybill() {
   }
   return faults;
 }
+// Runs in the page. A guest at a touch screen presses the dancer. That press counts for the dancer's number, and the place that
+// takes it covers no button. The middle of a dancer comes from the number sign: the sign is hung from that point.
+async function auditPress() {
+  const { standingBounds } = await import('/dance/figure.js'), { stops } = await import('/dance/formation.js');
+  const field = document.querySelector('#marks').getBoundingClientRect(), size = `at ${innerWidth} by ${innerHeight}`;
+  const faults = [], marks = [...document.querySelectorAll('#marks .mark[data-choose]')];
+  marks.forEach((mark, i) => {
+    const body = standingBounds(stops(marks.length)[i], field, marks.length), x = (body.left + body.right) / 2;
+    for (const part of [.15, .5, .8]) {
+      const y = body.top + part * (body.bottom - body.top);
+      const place = document.elementFromPoint(x, y)?.closest('[data-body], [data-choose]');
+      if ((place?.dataset.body ?? place?.dataset.choose) !== mark.dataset.choose) faults.push(`a press on dancer ${mark.dataset.choose} at ${100 * part} % does nothing ${size}`);
+    }
+  });
+  for (const control of document.querySelectorAll('#pause, #confirm, #pick-bar .pick, #marks .mark')) {
+    const box = control.getBoundingClientRect();
+    for (const [across, down] of [[.5, .5], [.3, .3], [.7, .3], [.3, .7], [.7, .7]]) {
+      if (!control.contains(document.elementFromPoint(box.left + across * box.width, box.top + down * box.height))) faults.push(`${control.id || control.getAttribute('aria-label')} is covered ${size}`);
+    }
+  }
+  return faults;
+}
 const uprightPhones = [[344,740], [360,620], [360,640], [375,667], [390,664], [393,727], [402,714], [412,780], [412,915], [430,932]];
 
 async function checkScore(page) {
   const faults = [];
-  // The initials box closes after 6 seconds. Hold the clock while the sizes are measured.
+  // The initials box closes after 10 seconds. Hold the clock while the sizes are measured.
   await page.evaluate(() => { const now = Date.now(); window.realNow = Date.now; Date.now = () => now; });
   for (const [width, height] of screenSizes) {
     await page.setViewportSize({ width, height });
@@ -239,7 +261,7 @@ try {
     for (const id of ['scenery','spotlights']) await expect(page.locator('#'+id)).toHaveCSS('display','none');
     await expect(page.locator('#game')).toHaveCSS('background-image','none');
   }
-  await page.evaluate(()=>window.advanceLayout(54000));
+  await page.evaluate(()=>window.advanceLayout(61000));
   await page.locator('#settings').click({ force: true });
   await page.locator('#decor-setting').uncheck({ force: true });
   await page.getByRole('button', { name: 'Done', exact: true }).click({ force: true });
@@ -473,9 +495,9 @@ try {
   await expect(page.locator('#timeline span')).toHaveCount(0);
   await expect(page.locator('#initials')).toBeVisible();
   await checkScore(page);
-  // The score screen goes back to the title after 8 seconds. The next guest must find a clean title at every size.
+  // The score screen goes back to the title after 15 seconds. The next guest must find a clean title at every size.
   await expect(page.locator('#playbill-qr-wrap')).toBeVisible();
-  await page.evaluate(() => window.advanceLayout(8100));
+  await page.evaluate(() => window.advanceLayout(15100));
   await expect(page.locator('#title-panel')).toBeVisible();
   await checkTitle(page, 'after a run');
   const paths = Array.from({length:6},(_,act)=>sweep(act));
@@ -487,6 +509,9 @@ try {
     const { setBoothBest } = await import('/booth/config.js');
     const { parseBoothConfig } = await import('/booth/booth.js');
     setBoothBest(parseBoothConfig({}),null);
+    if (!document.getElementById('play-best').hidden) throw Error('An empty board has nothing to beat');
+    // The live layouts are measured with the box and the widest number that a run can give.
+    setBoothBest(parseBoothConfig({}),1300);
     const screens = new Screens();
     let i = 0;
     const run = makePerformance('', limit => {
@@ -525,7 +550,7 @@ try {
     };
     await document.fonts.ready;
   });
-  await expect(page.locator('#play-best-points')).toHaveText('0');
+  await expect(page.locator('#play-best-points')).toHaveText('1,300');
   await page.evaluate(() => window.renderTitle('spectator'));
   await expect(page.locator('#spectator-panel')).toBeVisible();
   await checkTitle(page, 'of a spectator');
@@ -552,7 +577,7 @@ try {
         }
         if (state==='wrong5') await expect(page.locator('.pick.wrong')).toHaveAttribute('data-pick','5');
         const problems = await page.evaluate(auditShow,paths[act]);
-        if (state === 'normal') problems.push(...await page.evaluate(auditGaps, '#game'));
+        if (state === 'normal') problems.push(...await page.evaluate(auditGaps, '#game'), ...await page.evaluate(auditPress));
         if (problems.length) failures.push({width,height,act:act+1,state,problems});
       }
     }

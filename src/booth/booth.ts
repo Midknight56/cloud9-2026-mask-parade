@@ -225,5 +225,5 @@ export function canTakeInitials(rank: number): boolean {
   return Number.isInteger(rank) && rank >= 1 && rank <= 10;
 }
 
-export const INITIALS_MS = 6000;
+export const INITIALS_MS = 10000;
 export const QR_QUIET = 4;

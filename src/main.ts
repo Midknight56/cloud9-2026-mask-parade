@@ -489,6 +489,7 @@ class Theatre {
       return;
     }
     this.hiddenAt = wallTime;
+    const practice = show.mode === 'practice';
     show.interrupt(wallTime, reason);
     this.sound.stop();
     this.screens.updateMode(show);
@@ -501,7 +502,7 @@ class Theatre {
     timer.id = 'pause-time';
     timer.textContent = '10 s';
     wait.append(timer);
-    body.append(paragraph(reason + ' This turn is now unranked.'), wait, resume, restart);
+    body.append(paragraph(reason + (practice ? '' : ' This turn is now unranked.')), wait, resume, restart);
     resume.addEventListener('click', () => this.resume());
     restart.addEventListener('click', () => this.idle(true));
   }
@@ -588,12 +589,12 @@ class Theatre {
     fresh('again', () => this.start(this.show?.mode === 'practice' ? 'practice' : 'ranked'));
     fresh('confirm', () => this.handle('confirm'));
     fresh('claim', () => this.claim());
-    const choose = (event: MouseEvent, node: HTMLButtonElement, number: string | undefined) => {
+    const choose = (event: MouseEvent, node: HTMLElement, number: string | undefined) => {
       if (number && this.input.validClick(event, node)) this.handle({ floor: Number(number) });
     };
     this.screens.marks.addEventListener('click', event => {
-      const node = event.target instanceof HTMLElement ? event.target.closest<HTMLButtonElement>('[data-choose]') : null;
-      if (node) choose(event, node, node.dataset.choose);
+      const node = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-choose], [data-body]') : null;
+      if (node) choose(event, node, node.dataset.choose ?? node.dataset.body);
     });
     this.screens.pickBar.addEventListener('click', event => {
       const node = event.target instanceof HTMLElement ? event.target.closest<HTMLButtonElement>('.pick') : null;
