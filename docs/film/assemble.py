@@ -70,7 +70,7 @@ shot("staff", "staff", M["staff"], M["cleared"] + 2.3 - M["staff"])
 shot("fair", "fair", M["fair"], 9.8)
 shot("offline", "offline", M["offline"], 10.8)
 shot("outside", "outside", M["outside"], 6.4)
-shot("tools", "tools", M["tools"], 11.2)
+shot("tools", "tools", M["tools"], 11.6)
 shot("fault", "fault", M["fault"], 6.6)
 shot("fixed", "fixed", M["fixed"], 6.0)
 shot("close", "game", M["title"] + 0.6, 5.0)
@@ -89,22 +89,22 @@ captions = [  # from, to, words. The words between stars are in the gold of the 
     (T("run", V1 + 24.9), T("run", V1 + 28.9), "Press the dancer *or the number*. Both count."),
     (T("last") + 0.2, T("last") + 4.8, "The last dance hides two lanterns *among six masks*."),
     (T("result") - 0.5, T("result", M["r1"] + 4.3), "The result: *ten of ten lanterns*, the points and the daily rank."),
-    (T("result", M["r1"] + 4.3), T("board"), "A guest in the top ten *adds initials*."),
-    (T("board"), T("phone"), "The board on *the second screen* updates by itself."),
-    (T("phone") + 0.1, T("next"), "Scan the code, and *the playbill opens on a phone*. No app, no account."),
+    (T("result", M["r1"] + 4.3), T("board"), "Top ten? *Type your initials* and press Enter."),
+    (T("board"), T("phone"), "The crowd sees it at once on *the second screen*."),
+    (T("phone") + 0.1, T("next"), "The QR code opens *the same playbill on a phone*. No app to install."),
     (T("next") + 0.1, T("next") + 4.5, "The next guest presses start. *Nothing is left* from the last one."),
     (T("wrong") + 2.6, T("ranks"), "This guest picks a wrong mask: *0 points* for this dance."),
     (T("ranks") + 0.1, T("reset"), "The board ranks both guests by points, *then by answer time*."),
     (T("reset") + 0.1, T("practice"), "Nobody there? The title comes back *after 15 seconds*."),
     (T("practice") + 0.1, T("practice") + 4.6, "*Practice* is slower, and it never touches the board."),
-    (T("staff") + 0.3, T("fair") - 0.2, "Staff clear the board *with a PIN*, ready for a new day."),
+    (T("staff") + 0.3, T("fair") - 0.2, "A new day? Staff type a PIN, and *the board is empty again*."),
     (T("fair") + 0.1, T("fair") + 5.5, "Is it fair? The code walks *all 1,232 variants* of the dances."),
     (T("fair") + 5.5, T("offline"), "The start gives no hint: *each number is equally likely* at the end."),
     (T("offline") + 0.1, T("offline") + 5.45, "One PC runs both screens. This recording made *0 requests to the internet*."),
     (T("offline") + 5.45, T("outside"), "{passed} of {rows} checks pass. One of them plays *100 guests in a row*."),
     (T("outside") + 0.1, T("tools"), "A public table lists how much a QR code can hold. *Ours match, 10 of 10*."),
-    (T("tools") + 0.1, T("tools") + 6.2, "JetBrains *Junie* did {tasks} tasks and {reviews} reviews. *WebStorm* checked the source."),
-    (T("tools") + 6.2, T("fault"), "With every test green, *JetBrains Air* still found four real faults."),
+    (T("tools") + 0.1, T("tools") + 6.6, "{tasks} task files went to *Junie*, and it reviewed the code {reviews} times. *WebStorm* read the source."),
+    (T("tools") + 6.6, T("fault"), "With every test green, *JetBrains Air* still found four real faults."),
     (T("fault") + 0.1, T("fixed"), "One of the four: a guest pressed Enter, and *the initials were lost*."),
     (T("fixed") + 0.1, T("close"), "Now *Enter saves*. The new test failed first, and it passes now."),
     (T("close") + 0.1, total, "Mask Parade: *follow the lantern*, find the mask, next guest."),
