@@ -902,6 +902,12 @@ async function probeSeat(browser) {
   await context.close();
 }
 
+function readQr(matrixPath, link) {
+  const said = execFileSync('python', ['-I', 'tests/qr_decode_check.py', matrixPath, link], { encoding: 'utf8' }).trim();
+  if (said === 'SKIP no cv2') console.log('SKIP: reading the QR code needs OpenCV for Python (python -m pip install opencv-python).');
+  else assert.equal(said, 'OK');
+}
+
 async function probeBoothWiring(browser) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const outbound = [];
@@ -986,7 +992,7 @@ async function probeBoothWiring(browser) {
   assert.ok(qrState.link && qrState.matrix, 'QR canvas must expose the link and module matrix');
   const matrixPath = `${evidence}/playbill-matrix.txt`;
   await writeFile(matrixPath, qrState.matrix + '\n');
-  assert.equal(execFileSync('python', ['-I', 'tests/qr_decode_check.py', matrixPath, qrState.link], { encoding: 'utf8' }).trim(), 'OK');
+  readQr(matrixPath, qrState.link);
   const original = await getStandings(page);
   assert.equal(original.length, 1);
   const randomAlias = original[0].alias;
@@ -1006,7 +1012,7 @@ async function probeBoothWiring(browser) {
   const updatedQr = await qr.evaluate(canvas => ({ link: canvas.dataset.link, matrix: canvas.dataset.matrix }));
   assert.ok(updatedQr.link && updatedQr.matrix);
   await writeFile(matrixPath, updatedQr.matrix + '\n');
-  assert.equal(execFileSync('python', ['-I', 'tests/qr_decode_check.py', matrixPath, updatedQr.link], { encoding: 'utf8' }).trim(), 'OK');
+  readQr(matrixPath, updatedQr.link);
   const updated = await getStandings(page);
   assert.equal(updated[0].key, savedKey, 'changing initials must preserve the ticket key');
   assert.equal(updated[0].alias, 'ABC');
