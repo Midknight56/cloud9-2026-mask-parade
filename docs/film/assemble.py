@@ -67,7 +67,8 @@ shot("wrong", "game", WRONG - 5.2, 5.2 + 0.5 + 2.2, None, (5.2 + 0.45, 2.2))    
 shot("ranks", "board", M["r2"] - 0.4, 4.4, (0.3, 1.45, 0.5, 0.48))
 shot("reset", "game", M["reset"] - 2.1, 4.6)
 shot("practice", "game", M["practice-marks"] - 3.6, 7.2)
-shot("staff", "staff", M["staff"], M["cleared"] + 2.3 - M["staff"])
+shot("staff", "staff", M["staff"] + 0.9, 4.75, (0.0, 1.6, 0.5, 0.5), (1.32, 1.5))  # the typed PIN stands for a second and a half
+shot("cleared", "board", M["cleared"] + 0.25, 2.5, (0.0, 1.45, 0.5, 0.48))        # the second screen after it: no name is left
 shot("fair", "fair", M["fair"], 9.8)
 shot("offline", "offline", M["offline"], 10.8)
 shot("outside", "outside", M["outside"], 6.4)
@@ -92,8 +93,8 @@ captions = [  # from, to, words. The words between stars are in the gold of the 
     (T("result") - 0.5, T("initials"), "The result: *ten of ten lanterns*, the points and the daily rank."),
     (T("initials"), T("board"), "Top ten? *Type your initials* and press Enter."),
     (T("board"), T("phone"), "The crowd sees it at once on *the second screen*."),
-    (T("phone") + 0.1, T("next"), "The QR code opens *the same playbill on a phone*. No app to install."),
-    (T("next") + 0.1, T("next") + 4.5, "The next guest presses start. *Nothing is left* from the last one."),
+    (T("phone") + 0.1, T("next"), "The QR code *holds the whole result*. A phone opens it with no app."),
+    (T("next") + 0.1, T("next") + 4.5, "The next guest presses start, and *begins at zero*."),
     (T("wrong") + 2.6, T("ranks"), "This guest picks a wrong mask: *0 points* for this dance."),
     (T("ranks") + 0.1, T("reset"), "The board ranks *both guests* by points."),
     (T("reset") + 0.1, T("practice"), "Nobody there? The title comes back *after 15 seconds*."),
@@ -136,7 +137,7 @@ def clip(item):
     ticks = round(seconds * FPS)
     lines = []
     for i in range(ticks + 1):
-        t = i / FPS
+        t = i / FPS if number else max(i / FPS, 0.5)  # the film does not open on an empty picture
         if hold and t > hold[0]:
             t = max(hold[0], t - hold[1])
         k = max(0, bisect.bisect_right(times, start + t) - 1)

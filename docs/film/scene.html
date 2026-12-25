@@ -104,7 +104,7 @@
       put(`<h1 class="in">Is it <b>fair?</b> The code checks</h1>
         <div class="frame in" style="left:112px;top:196px;width:960px;height:760px;--at:.2s"><canvas width="960" height="760"></canvas></div>
         <div class="in" style="left:1140px;top:210px;--at:.5s"><p class="big gold" style="font-size:210px">${variants.toLocaleString('en-US')}</p><p style="margin:0;font-size:40px">variants of the six dances walked</p></div>
-        <div class="in" style="left:1140px;top:480px;--at:1.0s"><p class="big gold" style="font-size:150px">${gap.toFixed(2)}</p><p style="margin:0;font-size:40px">smallest gap between two dancers<br><span class="dim">on a stage 1,000 wide. The limit is ${MIN_SEPARATION}.</span></p></div>
+        <div class="in" style="left:1140px;top:480px;--at:1.0s"><p class="big gold" style="font-size:150px">${gap >= MIN_SEPARATION ? 0 : need(null, 'a gap over the limit')}</p><p style="margin:0;font-size:40px">of them let two dancers<br>come too close</p></div>
         <div class="in" style="left:1140px;top:750px;--at:4.4s"><p class="big gold" style="font-size:110px">No shortcut</p><p style="margin:0;font-size:36px;width:640px">In all ${groups.toLocaleString('en-US')} groups the lantern ends on each number equally often.</p></div>`)
       const canvas = scene.querySelector('canvas'), pen = canvas.getContext('2d'), mask = await picture('/MP-02-ivory.png'), gold = await picture('/MP-02-gold.png')
       const at = (p) => [480 + (p.x - CENTER.x) * 1.38, 402 + (p.y - CENTER.y) * 1.3]
@@ -121,7 +121,7 @@
     },
     async phone() {
       const link = need(q.get('link'), 'link'), rows = qrMatrix(link), size = rows.length + 8
-      put(`<h1 class="in">Scan it, <b>keep the playbill</b></h1><p class="note in" style="top:176px;--at:.15s;margin:0">No app and no account. The phone uses its own connection.</p>
+      put(`<h1 class="in">Scan it, <b>keep the playbill</b></h1><p class="note in" style="top:176px;--at:.15s;margin:0">The link holds the whole result, so the booth PC sends nothing.</p>
         <div class="code in" style="left:150px;top:268px;--at:.2s"><canvas width="${size}" height="${size}"></canvas></div>
         <svg class="in" style="left:830px;top:480px;--at:.5s" width="260" height="140" viewBox="0 0 260 140"><path d="M8 70h206M160 18l58 52-58 52" fill="none" stroke="#F2C14E" stroke-width="18"/></svg>
         <div class="phone in" style="left:1230px;top:90px;--at:.75s"><iframe src="/playbill.html#${link.split('#')[1]}"></iframe></div>`)
