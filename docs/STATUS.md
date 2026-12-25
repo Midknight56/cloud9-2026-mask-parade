@@ -20,7 +20,7 @@ We also tested the show in Safari on a Mac and on a simulated iPhone. Safari kee
 
 The QR code on the score screen had uneven dots: some were one and a half times as wide as others. The window sets the size of the code, and the style asked for hard pixels. The dots are equal now at every window size. In simulated phone pictures the code can be read from farther away.
 
-On December 25 a blind check followed: readers that had never seen the game played it and read its texts. A press on a dancer counts now, not only a press on its number. On an upright phone the playbill fills the screen, with bigger letters and a bigger code. The score screen stays for 15 seconds in place of 8 and the initials box for 10 in place of 6, so a guest has time to scan the code. An empty board shows no score to beat.
+On December 25 a blind check followed: the game was played and its texts were read with no knowledge of the project. A press on a dancer counts now, not only a press on its number. On an upright phone the playbill fills the screen, with bigger letters and a bigger code. The score screen stays for 15 seconds in place of 8 and the initials box for 10 in place of 6, so a guest has time to scan the code. An empty board shows no score to beat.
 
 Every suite below ran again on the final code, then the package and the end to end run. The table holds the numbers of that day.
 
