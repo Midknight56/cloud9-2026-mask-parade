@@ -1,19 +1,36 @@
-# Film shot list (Mask Parade 0.5.0, 2:40)
+# Shot list: the Mask Parade film
 
-Made by `docs/film/capture.mjs` (real headless Chrome on the packaged build, two visitors really play) and `docs/film/assemble.py` (cuts, captions, sound). The only help for the player: the random source is fixed for one call at each start, so the script knows the right masks, like a guest who tracks well. The second visitor picks one wrong mask on purpose. Middle dances of each show are cut for time. The voice is the free Kokoro voice (`af_heart`). Captions are in [captions.srt](captions.srt), the same text as the burned in captions and the spoken lines. Each clip has its exact frame count, so the cuts, the captions and the sound stay in step (the film is 159.8 seconds). The same capture run saves sharp stills for the gallery: the second screen with both guests, the playbill page and the top of two repo files.
+Every shot of the game, the board and the staff page is a screen recording of the packaged build (0.5.0), 1920 by 1080, 30 frames a second. Two guests really play. The film shows dances 1 to 3 and dance 6 of the first guest, then the start and dance 2 of the next one. Captions 1, 2, 14 and 21 to 29 are pictures from `scene.html`: they are drawn from the files in this repository, or they show the real phone page. Captions are burned in and the same text is in `captions.srt`. The voice is the free Kokoro voice `af_heart` (Apache 2.0). The sound is the game itself, and `tune.py` plays the waltz of the game under the pictures.
 
-| Time | Picture | What it shows |
+| Time | Caption (and voice) | On screen |
 | --- | --- | --- |
-| 0:00 to 0:39 | game page | Visitor 1: curtain, three dances (cut), picking masks |
-| 0:39 to 0:53 | game page | The last dance, the playbill, the QR code, initials |
-| 0:53 to 0:57 | second screen marquee | The board updates by itself |
-| 0:57 to 1:02 | playbill page | Opened from the game's QR link. The code stands beside it, large: it opens the same playbill on the live page |
-| 1:02 to 1:23 | game page | Visitor 2 back to back, one wrong pick |
-| 1:23 to 1:35 | game page | The last dance and the second playbill |
-| 1:35 to 1:40 | second screen marquee | Both guests ranked |
-| 1:40 to 1:49 | game page | Slow practice |
-| 1:49 to 2:05 | repo files | End to end results and the outside check |
-| 2:05 to 2:20 | repo files | Junie task file, JETBRAINS-LOG.md, .junie/guidelines.md |
-| 2:20 to 2:26 | repo file | AIR-FAULT-HUNT.md: the fault and the test that failed first |
-| 2:26 to 2:32 | repo file | WebStorm report |
-| 2:32 to 2:40 | game page | Close |
+| 0:00 to 0:04 | A study from 1988: can you follow five of ten moving dots? | Story scene: ten dots that move, drawn after the study of 1988 |
+| 0:04 to 0:09 | A mind that jumps would get 40 percent at most. People got 87. | Five of the dots get a ring. Two bars: 40 percent at most, and 87 percent |
+| 0:09 to 0:14 | Mask Parade turns that test into a one minute game for a Cloud9 booth. | The title screen of the packaged game |
+| 0:14 to 0:19 | A guest has one minute, so the game must explain itself at once. | The guest presses "Take your seat". The curtain rises |
+| 0:19 to 0:24 | The lantern shows who to follow. Then the masks change places. | Dance 1: the lantern, then the masks change places |
+| 0:25 to 0:28 | Where did your dancer stop? Pick the number. | The answer: the guest presses a number |
+| 0:28 to 0:34 | Each dancer you find scores 100. A fast right answer adds up to 50. | Dance 2. The list at the left keeps the points of dance 1: 100, and 35 for speed |
+| 0:38 to 0:42 | From the third dance on, you follow two lanterns. | Dance 3: two lanterns |
+| 0:43 to 0:47 | Press the dancer or the number. Both count. | The guest presses a dancer and a number. Both are found |
+| 0:47 to 0:52 | The last dance hides two lanterns among six masks. | Dance 6: two lanterns and six masks |
+| 0:57 to 1:01 | The result: ten of ten lanterns, the points and the daily rank. | Close: the result card with 1,187 points, 10 of 10 lanterns and daily place 1 |
+| 1:01 to 1:05 | Top ten? Type your initials and press Enter. | Close: the guest types AB and presses Enter |
+| 1:05 to 1:09 | The crowd sees it at once on the second screen. | The board on the second screen shows AB |
+| 1:09 to 1:15 | The QR code opens the same playbill on a phone. No app to install. | The QR code of this playbill, large, and the page that it opens on a phone |
+| 1:15 to 1:20 | The next guest presses start. Nothing is left from the last one. | The next guest starts at 0 points |
+| 1:23 to 1:28 | This guest picks a wrong mask: 0 points for this dance. | Dance 2 of this guest: the wrong pick, the missed bearer and 0 points. The picture is held for two seconds |
+| 1:28 to 1:32 | The board ranks both guests by points. | The board with both guests |
+| 1:32 to 1:37 | Nobody there? The title comes back after 15 seconds. | The title comes back by itself |
+| 1:37 to 1:41 | Practice is slower, and it is not ranked. | Practice, with the label "Unranked practice" |
+| 1:44 to 1:50 | Staff type a PIN, and the board is empty again. | Staff page: the PIN, the question, then the empty board |
+| 1:51 to 1:56 | Is it fair? The code walks all 1,232 variants of the dances. | Fairness scene: the routes of one dance, and the numbers of the fairness test |
+| 1:56 to 2:00 | The start gives no hint: each number is equally likely at the end. | The same scene: in all 2,208 groups the lantern ends on each number equally often |
+| 2:00 to 2:06 | One PC runs both screens. This recording made 0 requests to the internet. | Two screens on one PC, and the requests to the internet that were counted |
+| 2:06 to 2:11 | 36 of 36 checks pass. One of them plays 100 guests in a row. | The result of the end to end test |
+| 2:11 to 2:17 | A public table lists how much a QR code can hold. Ours match, 10 of 10. | The public table beside our numbers |
+| 2:18 to 2:24 | 14 task files went to Junie, and it reviewed the code 7 times. WebStorm read the source. | Tools scene: Junie, then WebStorm, then Air |
+| 2:24 to 2:29 | With every test green, JetBrains Air still found four real faults. | JetBrains Air: 4 real faults |
+| 2:29 to 2:36 | One of the four: a guest pressed Enter, and the initials were lost. | The fault: Enter saved nothing, and the random name stayed |
+| 2:36 to 2:42 | Now Enter saves. The new test failed first, and it passes now. | The board before and after the fix |
+| 2:42 to 2:47 | Mask Parade: follow the lantern, find the mask, next guest. | The title screen |
