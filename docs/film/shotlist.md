@@ -1,6 +1,6 @@
 # Shot list: the Mask Parade film
 
-Every shot of the game, the board and the staff page is a screen recording of the packaged build (0.5.0), 1920 by 1080, 30 frames a second. Two guests really play. The film shows dances 1 to 3 and dance 6 of the first guest, then the start and dance 2 of the next one. Captions 1, 2, 14 and 21 to 29 are pictures from `scene.html`: they are drawn from the files in this repository, or they show the real phone page. Captions are burned in and the same text is in `captions.srt`. The voice is the free Kokoro voice `af_heart` (Apache 2.0). The sound is the game itself, and `tune.py` plays the waltz of the game under the pictures.
+Every shot of the game, the board and the staff page is a screen recording of the packaged build (0.5.0), 1920 by 1080, 30 frames a second. Two guests really play. The film shows dances 1 to 3 and dance 6 of the first guest, then the start and dance 2 of the next one. Captions 1, 2, 14 and 21 to 29 are pictures from `scene.html`: they are drawn from the files in this repository, the opening story comes from the public source named in `docs/story.json`, or they show the real phone page. Captions are burned in and the same text is in `captions.srt`. The voice is the free Kokoro voice `af_heart` (Apache 2.0). The sound is the game itself, and `tune.py` plays the waltz of the game under the pictures.
 
 | Time | Caption (and voice) | On screen |
 | --- | --- | --- |
