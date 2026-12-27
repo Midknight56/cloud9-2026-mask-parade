@@ -17,20 +17,20 @@ Every shot of the game, the board and the staff page is a screen recording of th
 | 0:57 to 1:01 | The result: ten of ten lanterns, the points and the daily rank. | Close: the result card with 1,187 points, 10 of 10 lanterns and daily place 1 |
 | 1:01 to 1:05 | Top ten? Type your initials and press Enter. | Close: the guest types AB and presses Enter |
 | 1:05 to 1:09 | The crowd sees it at once on the second screen. | The board on the second screen shows AB |
-| 1:09 to 1:15 | The QR code opens the same playbill on a phone. No app to install. | The QR code of this playbill, large, and the page that it opens on a phone |
-| 1:15 to 1:20 | The next guest presses start. Nothing is left from the last one. | The next guest starts at 0 points |
+| 1:10 to 1:16 | The QR code holds the whole result. A phone opens it with no app. | The QR code of this playbill, large, and the page that it opens on a phone |
+| 1:16 to 1:20 | The next guest presses start, and begins at zero. | The next guest starts at 0 points |
 | 1:23 to 1:28 | This guest picks a wrong mask: 0 points for this dance. | Dance 2 of this guest: the wrong pick, the missed bearer and 0 points. The picture is held for two seconds |
-| 1:28 to 1:32 | The board ranks both guests by points. | The board with both guests |
-| 1:32 to 1:37 | Nobody there? The title comes back after 15 seconds. | The title comes back by itself |
-| 1:37 to 1:41 | Practice is slower, and it is not ranked. | Practice, with the label "Unranked practice" |
-| 1:44 to 1:50 | Staff type a PIN, and the board is empty again. | Staff page: the PIN, the question, then the empty board |
-| 1:51 to 1:56 | Is it fair? The code walks all 1,232 variants of the dances. | Fairness scene: the routes of one dance, and the numbers of the fairness test |
-| 1:56 to 2:00 | The start gives no hint: each number is equally likely at the end. | The same scene: in all 2,208 groups the lantern ends on each number equally often |
-| 2:00 to 2:06 | One PC runs both screens. This recording made 0 requests to the internet. | Two screens on one PC, and the requests to the internet that were counted |
-| 2:06 to 2:11 | 36 of 36 checks pass. One of them plays 100 guests in a row. | The result of the end to end test |
-| 2:11 to 2:17 | A public table lists how much a QR code can hold. Ours match, 10 of 10. | The public table beside our numbers |
-| 2:18 to 2:24 | 14 task files went to Junie, and it reviewed the code 7 times. WebStorm read the source. | Tools scene: Junie, then WebStorm, then Air |
-| 2:24 to 2:29 | With every test green, JetBrains Air still found four real faults. | JetBrains Air: 4 real faults |
-| 2:29 to 2:36 | One of the four: a guest pressed Enter, and the initials were lost. | The fault: Enter saved nothing, and the random name stayed |
-| 2:36 to 2:42 | Now Enter saves. The new test failed first, and it passes now. | The board before and after the fix |
-| 2:42 to 2:47 | Mask Parade: follow the lantern, find the mask, next guest. | The title screen |
+| 1:29 to 1:33 | The board ranks both guests by points. | The board with both guests |
+| 1:33 to 1:37 | Nobody there? The title comes back after 15 seconds. | The title comes back by itself |
+| 1:38 to 1:42 | Practice is slower, and it is not ranked. | Practice, with the label "Unranked practice" |
+| 1:45 to 1:52 | Staff type a PIN, and the board is empty again. | Staff page: the PIN, the question, then the empty board |
+| 1:52 to 1:57 | Is it fair? The code walks all 1,232 variants of the dances. | Fairness scene: the routes of one dance, and the numbers of the fairness test |
+| 1:57 to 2:02 | The start gives no hint: each number is equally likely at the end. | The same scene: in all 2,208 groups the lantern ends on each number equally often |
+| 2:02 to 2:07 | One PC runs both screens. This recording made 0 requests to the internet. | Two screens on one PC, and the requests to the internet that were counted |
+| 2:07 to 2:12 | 36 of 36 checks pass. One of them plays 100 guests in a row. | The result of the end to end test |
+| 2:13 to 2:19 | A public table lists how much a QR code can hold. Ours match, 10 of 10. | The public table beside our numbers |
+| 2:19 to 2:25 | 14 task files went to Junie, and it reviewed the code 7 times. WebStorm read the source. | Tools scene: Junie, then WebStorm, then Air |
+| 2:25 to 2:30 | With every test green, JetBrains Air still found four real faults. | JetBrains Air: 4 real faults |
+| 2:31 to 2:37 | One of the four: a guest pressed Enter, and the initials were lost. | The fault: Enter saved nothing, and the random name stayed |
+| 2:37 to 2:43 | Now Enter saves. The new test failed first, and it passes now. | The board before and after the fix |
+| 2:43 to 2:48 | Mask Parade: follow the lantern, find the mask, next guest. | The title screen |

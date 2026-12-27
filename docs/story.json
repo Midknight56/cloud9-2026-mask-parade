@@ -38,7 +38,7 @@
     },
     {
       "thing": "the playbill on a phone",
-      "at": "1:10"
+      "at": "1:11"
     },
     {
       "thing": "the wrong pick and the missed bearer",
@@ -46,11 +46,11 @@
     },
     {
       "thing": "the practice show",
-      "at": "1:38"
+      "at": "1:39"
     },
     {
       "thing": "the staff page with the PIN",
-      "at": "1:45"
+      "at": "1:46"
     }
   ],
   "full_use": [
@@ -80,15 +80,15 @@
     },
     {
       "step": "open the playbill on a phone",
-      "at": "1:10"
+      "at": "1:11"
     },
     {
       "step": "hand over to the next guest",
-      "at": "1:16"
+      "at": "1:17"
     },
     {
       "step": "clear the board with the PIN",
-      "at": "1:48"
+      "at": "1:49"
     }
   ],
   "real_data": {
