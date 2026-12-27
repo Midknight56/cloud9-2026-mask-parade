@@ -18,6 +18,8 @@ Mask Parade is a visual tracking game for a guest at an event booth. Spot one or
 
 ## Take your seat
 
+**Play it in the browser:** <https://mask-parade.pages.dev/> (no login). **Film, 2:49:** <https://youtu.be/6S7cPNDco0A>. **Download:** <https://github.com/Midknight56/cloud9-2026-mask-parade/releases/latest>
+
 Use Node.js 22.18 or newer and a current browser with Canvas 2D. We tested in Chrome on a PC and on an Android phone, and in Safari on a Mac and on a simulated iPhone.
 
 **Offline ZIP.** Extract the whole folder. From the folder containing `serve.mjs`, run `node serve.mjs`. Leave the terminal open. With Node installed, the game needs no network or extra packages.
