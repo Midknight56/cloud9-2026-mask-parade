@@ -5,7 +5,7 @@
     "status": "PASS",
     "measurement": {
       "seat": "owned",
-      "skill": "Track the carry through the fight.",
+      "skill": "Like tracking the carry in a team fight.",
       "pageErrors": 0,
       "consoleErrors": 0
     }
@@ -16,7 +16,7 @@
     "status": "PASS",
     "measurement": {
       "seat": "owned",
-      "skill": "Track the carry through the fight.",
+      "skill": "Like tracking the carry in a team fight.",
       "pageErrors": 0,
       "consoleErrors": 0
     }
@@ -89,9 +89,9 @@
           "visible": true,
           "inside": true,
           "box": {
-            "left": 1116.21875,
+            "left": 1113.546875,
             "top": 544.53125,
-            "right": 1125.046875,
+            "right": 1127.71875,
             "bottom": 562.53125
           }
         }
@@ -144,9 +144,9 @@
           "visible": true,
           "inside": true,
           "box": {
-            "left": 1653.828125,
+            "left": 1651.15625,
             "top": 745.25,
-            "right": 1662.65625,
+            "right": 1665.328125,
             "bottom": 763.25
           }
         }
@@ -182,7 +182,7 @@
     "viewport": "1280x720",
     "status": "PASS",
     "measurement": {
-      "initialsVisibleAfterMs": 6001,
+      "initialsVisibleAfterMs": 10001,
       "alias": "Copper Wren 101"
     }
   },
@@ -191,7 +191,7 @@
     "viewport": "1920x1080",
     "status": "PASS",
     "measurement": {
-      "initialsVisibleAfterMs": 6001,
+      "initialsVisibleAfterMs": 10001,
       "alias": "Copper Wren 101"
     }
   },
@@ -202,7 +202,7 @@
     "measurement": {
       "decoder": "OK",
       "points": 1294,
-      "link": "http://127.0.0.1:56437/playbill.html#ver=1&day=2026-12-24&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+      "link": "http://127.0.0.1:54748/playbill.html#ver=1&day=2026-12-27&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
     }
   },
   {
@@ -212,7 +212,7 @@
     "measurement": {
       "decoder": "OK",
       "points": 1294,
-      "link": "http://127.0.0.1:56437/playbill.html#ver=1&day=2026-12-24&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
+      "link": "http://127.0.0.1:54748/playbill.html#ver=1&day=2026-12-27&who=Copper%20Wren%20101&pts=1294&bon=294&hit=10&prf=6&ms=6&fnd=1,1,2,2,2,2"
     }
   },
   {
@@ -282,11 +282,11 @@
     }
   },
   {
-    "name": "9. Eight second auto reset",
+    "name": "9. Fifteen second auto reset",
     "viewport": "1280x720",
     "status": "PASS",
     "measurement": {
-      "resetAfterShowMs": 8000,
+      "resetAfterShowMs": 15000,
       "screen": "title",
       "leftOnTitle": {
         "qrLink": "",
@@ -297,11 +297,11 @@
     }
   },
   {
-    "name": "9. Eight second auto reset",
+    "name": "9. Fifteen second auto reset",
     "viewport": "1920x1080",
     "status": "PASS",
     "measurement": {
-      "resetAfterShowMs": 8000,
+      "resetAfterShowMs": 15000,
       "screen": "title",
       "leftOnTitle": {
         "qrLink": "",
@@ -497,14 +497,14 @@
       "warmupVisitors": 100,
       "visitors": 100,
       "topRows": 10,
-      "gameDataAt10": 1256296,
-      "gameDataAt100": 1255260,
-      "gameDataDeltaPercent": -0.08246464209071748,
-      "compiledCodeAt10": 1733412,
-      "compiledCodeAt100": 1892748,
-      "heapAt10": 3711076,
-      "heapAt100": 3871880,
-      "heapDeltaPercent": 4.333082911802399,
+      "gameDataAt10": 1256392,
+      "gameDataAt100": 1255344,
+      "gameDataDeltaPercent": -0.08341345694655808,
+      "compiledCodeAt10": 1797828,
+      "compiledCodeAt100": 1842364,
+      "heapAt10": 3776368,
+      "heapAt100": 3822028,
+      "heapDeltaPercent": 1.2090982658469724,
       "domNodesAt10": 230,
       "domNodesAt100": 230
     }
@@ -517,14 +517,14 @@
       "warmupVisitors": 100,
       "visitors": 100,
       "topRows": 10,
-      "gameDataAt10": 1256296,
-      "gameDataAt100": 1255260,
-      "gameDataDeltaPercent": -0.08246464209071748,
-      "compiledCodeAt10": 1733500,
-      "compiledCodeAt100": 1893644,
-      "heapAt10": 3711360,
-      "heapAt100": 3873184,
-      "heapDeltaPercent": 4.360234523193654,
+      "gameDataAt10": 1256408,
+      "gameDataAt100": 1255328,
+      "gameDataDeltaPercent": -0.08595933804942343,
+      "compiledCodeAt10": 1757364,
+      "compiledCodeAt100": 1842272,
+      "heapAt10": 3735452,
+      "heapAt100": 3821144,
+      "heapDeltaPercent": 2.2940195724640553,
       "domNodesAt10": 230,
       "domNodesAt100": 230
     }

@@ -1,5 +1,9 @@
 # WebStorm inspection record
 
+## 0.5.0, the code of the final package (27 December 2026, 3:18 PM)
+
+[scripts/inspect.ps1](../scripts/inspect.ps1) ran WebStorm 2026.3.1 with the [Contest profile](../.idea/inspectionProfiles/Contest.xml) on `src` once more, on a clean copy that holds only the tracked files. It ended with exit code 0 and 76 reports of the same nine kinds as in the table below. Two numbers moved: 20 unused CSS selectors (before: 22) and 4 unused symbols of the vendored QR encoder (before: 2). Nothing was changed because of this run.
+
 ## 0.5.0 (25 December 2026, 1:22 AM)
 
 [scripts/inspect.ps1](../scripts/inspect.ps1) ran WebStorm 2026.3.1 with the [Contest profile](../.idea/inspectionProfiles/Contest.xml) on `src`, on a clean copy that holds only the tracked files, after the changes of a blind check. It ended with exit code 0. The 76 reports:

@@ -21,6 +21,8 @@ test('the original destination number owns one standing figure, through both joi
         return {x,y};
       });
       assert.equal(new Set(expected.map(p=>p.x)).size,count);
+      for (const [i,a] of expected.entries()) for (const b of expected.slice(i+1))
+        assert.ok(Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))>=66,'two pick targets overlap at the end');
       for (const [slot,end] of expected.entries()) {
         const at = (t:number) => d.position(slot,t);
         assert.deepEqual(at(0),d.marks[slot]);
