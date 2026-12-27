@@ -22,6 +22,8 @@ The QR code on the score screen had uneven dots: some were one and a half times 
 
 On December 25 a blind check followed: the game was played and its texts were read with no knowledge of the project. A press on a dancer counts now, not only a press on its number. On an upright phone the playbill fills the screen, with bigger letters and a bigger code. The score screen stays for 15 seconds in place of 8 and the initials box for 10 in place of 6, so a guest has time to scan the code. An empty board shows no score to beat.
 
+On December 27 the title says what the game feels like: tracking the carry in a team fight. That line takes two rows at 1024 by 768, so the ornament above it is hidden there.
+
 Every suite below ran again on the final code, then the package and the end to end run. The table holds the numbers of that day.
 
 | Check | Result |
@@ -36,7 +38,7 @@ Every suite below ran again on the final code, then the package and the end to e
 | `npm run test:screens` | the seven dialogs are clean at 44 sizes, the second screen with 0, 3, 4, 5 and 10 places at 61 sizes |
 | `npm run test:slow` | a ranked show on a processor six times slower, with one picture held for 0.6 seconds, reaches the board; a break of 1.5 seconds pauses the show |
 | `npm run test:first-visit` | on a line of 10 Mbit/s, a visitor who presses the start button as soon as it works gets the real cast; with a picture that never arrives, the show opens after 20 seconds with the drawn cast |
-| `npm run package` | 56 files, 7,219,821 bytes, SHA-256 `684cb5c4af1326b67f62dbec89a6b5dbdc5b21f63cd67e414388054543ef3ae1` |
+| `npm run package` | 56 files, 7,223,749 bytes, SHA-256 `9657e02c86e7d176f7dd84beabaf40db6b6ec7bb3b8e0379ec3a4c866e4e43f6` |
 | `npm run test:e2e` | 36 of 36 rows pass, 0 outside requests; from guest 10 to guest 100 the game's own data changed by -0.08 percent at both sizes ([E2E.md](E2E.md)) |
 
 The 0.4.0 note below gives a dancer height ratio of 1.521 at 1920 by 1080. The 0.5.0 layout makes it 1.592. The [WebStorm record](WEBSTORM.md) has a new inspection run on this source: 76 reports.
