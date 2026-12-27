@@ -642,7 +642,8 @@ try {
         assert.notEqual(newDay, oldDay);
         assert.equal((await getStandings(page, newDay)).length, 0, 'The new day board shows the prior day row.');
         await expect(page.locator('#home-leaders li')).toHaveCount(0);
-        await advance(page, 7000);
+        await expect(page.locator('#title-panel')).toBeHidden(); // the score screen stays 15 seconds
+        await advance(page, 13700);
         await expect(page.locator('#title-panel')).toBeVisible();
         await perfectRun(page);
         const current = await getStandings(page, newDay);
