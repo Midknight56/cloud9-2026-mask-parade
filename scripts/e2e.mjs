@@ -265,9 +265,9 @@ try {
         await expect(page.locator('#start')).toBeEnabled();
         await expect(page.locator('#spectator-panel')).toBeHidden();
         await expect(page.locator('#title-panel')).toBeVisible();
-        await expect(page.getByText('Track the carry through the fight.', { exact: true })).toBeVisible();
+        await expect(page.getByText('Like tracking the carry in a team fight.', { exact: true })).toBeVisible();
         assertNoErrors(errors);
-        return { seat: 'owned', skill: 'Track the carry through the fight.', pageErrors: 0, consoleErrors: 0 };
+        return { seat: 'owned', skill: 'Like tracking the carry in a team fight.', pageErrors: 0, consoleErrors: 0 };
       } finally { await context.close(); }
     });
 

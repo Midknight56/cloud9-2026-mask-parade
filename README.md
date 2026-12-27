@@ -48,7 +48,7 @@ For a source build, copy the entire `dist` folder to the booth PC and use the ZI
 
 ## Made for a booth
 
-- **Skill line.** Track the carry through the fight. People have studied how well we follow several moving targets since 1988 (Pylyshyn and Storm, Spatial Vision 3(3), 179 to 197, PubMed 3153671).
+- **Skill line.** Like tracking the carry in a team fight. People have studied how well we follow several moving targets since 1988 (Pylyshyn and Storm, Spatial Vision 3(3), 179 to 197, PubMed 3153671).
 - **Scoring.** 100 points per lantern, plus up to 50 bonus points per dance for a fast, fully correct answer. Ties on points are broken by the total answer time. Lower wins.
 - **Booth file.** `booth.json` sets the booth name, accent colour, an optional logo file path you supply, a score to beat (1,300 is the most a run can give), the public site the QR code opens, and a four digit staff PIN. No logo file is in the repo.
 - **Initials.** A top ten score can add up to three letters for ten seconds. Then the random name stays.

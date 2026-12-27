@@ -10,7 +10,7 @@ Changes for 0.5.0: the run reads the page's words with `textContent`, because th
 
 | Row | 1280x720 | 1920x1080 | Measured at 1280x720 |
 | --- | --- | --- | --- |
-| 1. Title and seat | PASS | PASS | {"seat": "owned", "skill": "Track the carry through the fight.", "pageErrors": 0, "consoleErrors": 0} |
+| 1. Title and seat | PASS | PASS | {"seat": "owned", "skill": "Like tracking the carry in a team fight.", "pageErrors": 0, "consoleErrors": 0} |
 | 2. Ranked perfect run score | PASS | PASS | {"points": 1294, "hits": 10, "speedBonus": 294, "boardPoints": 1294} |
 | 3. Score screen fits viewport | PASS | PASS | {"scrollX": 0, "scrollY": 0, "documentWidth": 1280, "documentHeight": 720, "width": 1280, "height": 720, "elements": {"#playbill-qr": {"v... |
 | 4. Save initials and open playbill | PASS | PASS | {"initials": "AB", "board": "AB", "playbill": "AB", "points": 1294, "playbillPoints": 1294} |
