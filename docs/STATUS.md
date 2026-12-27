@@ -45,7 +45,7 @@ The 0.4.0 note below gives a dancer height ratio of 1.521 at 1920 by 1080. The 0
 
 ## 0.4.0 work
 
-The playbill QR opens the page named in `booth.json` `site`. When `site` is empty it uses this page's own address, which a guest's phone can reach only on the same network or after the site is hosted.
+The playbill QR opens the page named in `booth.json` `site`. When `site` is empty it uses this page's own address, which opens only on the booth PC itself, not on a phone.
 
 At 1920 × 1080, the measured dancer-height ratio is 1.521× (138.30 px versus 90.90 px). At 1280 × 720, it is 1.207× (88.97 px versus 73.70 px). At 1024 × 768, it is 1.123× (64.13 px versus 57.10 px). The house width is 1880 px; the stage columns widen to 3.5:1 from 1100 px, 4:1 from 1280 px, and 4.9:1 from 1700 px to meet the measured thresholds. Dance paths are unchanged because the separation audit forbids scaling them.
 
